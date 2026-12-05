@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """トレンドを組み込んだ売買の検証。1時間足のデータ(fetch_hourly.py)を使う。
 
-  python trend.py explore                       # 探索期間(2021〜2023年)で、トレンドあり・なしを全て比較
-  python trend.py detail --tf 60 --htf 1440 --defn 維持1 [--mode base]   # 1つの組み合わせの、年・月・日の収益
+  python trend.py explore                       # 探索期間(2021〜2023年)で、トレンドあり・なし、元の向き・逆向きを全て比較
+  python trend.py detail --tf 60 --htf 1440 --defn 維持1 [--mode base|trend|base-inv|trend-inv]
+                                                # 1つの組み合わせの、年・月・日の収益
 
 定義:
   - トレンド = より大きな時間足の、現在の1波の向き。波は、現在のレッグの値幅に対して38.2%を超えて逆行したら確定する
     (これまでと同じ定義)。上昇の波なら上昇トレンド、下降の波なら下降トレンド。その足が確定した時点の向きだけを使う。
+  - トレンドは、大きな時間足から、買いか売りかの向きを決めるためだけに使う。エントリーも決済も、小さな時間足だけで決める。
   - トレンドあり: 小さな時間足のブレイクを、大きな時間足のトレンドの向きにだけエントリーする(上昇なら買いのみ、下降なら売りのみ)。
-    決済は、小さな時間足の逆ブレイク、または、大きな時間足の波の向きが、ポジションと逆に変わったとき。
+    決済は、小さな時間足の逆ブレイクだけ。逆ブレイクは、決済であり、損切りでもある(同じ理由)。
     決済と同じ足で、トレンドの向きと合うエントリーの条件が成立していれば、そのまま入る(ドテン)。
   - トレンドなし(base): 常にドテン(これまでの売買)。
-  - 約定は、条件が成立した足の次の足の始値(買いはask、売りはbid)。損切りなし。
+  - 逆向き(-inv): 上の売買の、売買の向きだけを反転する(買いなら売り、売りなら買い)。エントリーと決済のタイミングは同じ。
+    コスト(スプレッド)は反転しても、なくならない。元の売買が、コストより大きく負けていれば、反転で勝てる。
+  - 約定は、条件が成立した足の次の足の始値(買いはask、売りはbid)。
   - 収益: 銘柄ごとに、売買の損益を足ごとに分けて(エントリーのスプレッド・決済のスプレッドを含む)、日・月・年で複利にする。
     8銘柄に資金を等しく配分し、毎日配分を戻す。レバレッジなし。
 """
@@ -60,7 +64,7 @@ def zigzag_dir(h, l, ratio=B.RATIO):
 
 def simulate_trend(up, dn, htf, n):
     """トレンドありの売買。戻り値: [(方向, エントリー足, 決済足)](決済済みのみ)。
-    足iの終値で条件を判定し、次の足(i+1)の始値で約定する。"""
+    足iの終値で条件を判定し、次の足(i+1)の始値で約定する。決済は、小さな時間足の逆ブレイクだけ。"""
     trades = []
     pos = 0
     entry = -1
@@ -70,10 +74,10 @@ def simulate_trend(up, dn, htf, n):
         if u and d_:
             u = d_ = False            # 上下が同じ足で成立した足は、順序が判断できないため無視
         trend = int(htf[i])
-        if pos == 1 and (d_ or trend == -1):
+        if pos == 1 and d_:
             trades.append((1, entry, e))
             pos = 0
-        elif pos == -1 and (u or trend == 1):
+        elif pos == -1 and u:
             trades.append((-1, entry, e))
             pos = 0
         if pos == 0:
@@ -141,20 +145,23 @@ def load_symbol(con, sym, t0, t1, null=False, seed=2):
 
 
 def configs():
-    """(モード, 小さな時間足, 大きな時間足, 抜けの定義)の一覧"""
+    """(モード, 小さな時間足, 大きな時間足, 抜けの定義)の一覧。モードは、base / trend と、それぞれの逆向き(-inv)"""
     defs = ["ヒゲ", "実体"] + [f"維持{k}" for k in range(1, B.HOLD_MAX + 1)]
     out = []
-    for tf in SMALL_TFS:
-        for d in defs:
-            out.append(("base", tf, 0, d))
-    for tf, htf in PAIRS:
-        for d in defs:
-            out.append(("trend", tf, htf, d))
+    for inv in (False, True):
+        for tf in SMALL_TFS:
+            for d in defs:
+                out.append(("base-inv" if inv else "base", tf, 0, d))
+        for tf, htf in PAIRS:
+            for d in defs:
+                out.append(("trend-inv" if inv else "trend", tf, htf, d))
     return out
 
 
 def run_symbol(bars, dirs, cfg, d0, nd):
     mode, tf, htf, name = cfg
+    inv = mode.endswith("-inv")
+    mode = mode.replace("-inv", "")
     b = bars[tf]
     n = len(b["ts"])
     hp, lp = B.zigzag_levels(b["bh"], b["bl"])
@@ -166,10 +173,12 @@ def run_symbol(bars, dirs, cfg, d0, nd):
         d_small = env.map_to_lower(b["ts"], tf * 60, hb["ts"], htf * 60, hd)
         trades = simulate_trend(up, dn, d_small, n)
     if not trades:
-        return np.zeros(nd), np.array([])
+        return np.zeros(nd), np.zeros((0, 3))
+    if inv:
+        trades = [(-d, e, x) for d, e, x in trades]
     lr = bar_log_returns(trades, b)
-    d, net, *_ = B.trade_results(trades, b)
-    return daily_from_bars(lr, b["ts"], d0, nd), net
+    d, net, gross, cost, *_ = B.trade_results(trades, b)
+    return daily_from_bars(lr, b["ts"], d0, nd), np.column_stack([net, gross, cost])
 
 
 def portfolio_stats(daily_by_symbol, d0):
@@ -216,20 +225,28 @@ def evaluate(con, t0, t1, syms, only=None, null=False):
             daily.append(dly)
             nets.append(net)
         st = portfolio_stats(daily, d0)
-        allnet = np.concatenate([x for x in nets if len(x)]) if any(len(x) for x in nets) else np.array([])
-        st.update({"cfg": cfg, "n_trades": int(len(allnet)),
-                   "trade_mean": float(allnet.mean()) if len(allnet) else 0.0, "n_syms": len(data)})
+        allt = np.vstack([x for x in nets if len(x)]) if any(len(x) for x in nets) else np.zeros((0, 3))
+        st.update({"cfg": cfg, "n_trades": int(len(allt)), "n_syms": len(data),
+                   "trade_mean": float(allt[:, 0].mean()) if len(allt) else 0.0,
+                   "gross_mean": float(allt[:, 1].mean()) if len(allt) else 0.0,
+                   "cost_mean": float(allt[:, 2].mean()) if len(allt) else 0.0})
         out.append(st)
     return out
 
 
 def cfg_label(cfg):
     mode, tf, htf, name = cfg
-    return (f"{tf}分足・{name}・トレンドなし" if mode == "base" else f"{tf}分足・{name}・{htf}分足のトレンド")
+    inv = "・逆向き" if mode.endswith("-inv") else ""
+    return (f"{tf}分足・{name}・トレンドなし{inv}" if mode.startswith("base") else f"{tf}分足・{name}・{htf}分足のトレンド{inv}")
 
 
 def pct(x):
     return f"{x * 100:+.1f}%"
+
+
+def mean(xs):
+    xs = list(xs)
+    return float(np.mean(xs)) if xs else 0.0
 
 
 def cmd_explore(a):
@@ -243,43 +260,54 @@ def cmd_explore(a):
     flags = R.bh_flags([{"p": r["p"]} for r in res])
     for r, f in zip(res, flags):
         r["bh_pass"] = int(f)
+    byc = {r["cfg"]: r for r in res}
     res.sort(key=lambda r: -r["t"])
     os.makedirs(R.OUT_DIR, exist_ok=True)
     path = os.path.join(R.OUT_DIR, "trend_explore.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["mode", "tf", "htf", "def", "n_trades", "trade_mean_bps", "total", "years", "month_mean",
-                    "month_pos", "month_worst", "day_mean", "day_pos", "day_worst", "maxdd", "t", "p", "bh_pass"])
+        w.writerow(["mode", "tf", "htf", "def", "n_trades", "trade_mean_bps", "gross_bps", "cost_bps", "total", "years",
+                    "month_mean", "month_pos", "month_worst", "day_mean", "day_pos", "day_worst", "maxdd", "t", "p", "bh_pass"])
         for r in res:
             m, tf, htf, nm = r["cfg"]
-            w.writerow([m, tf, htf, nm, r["n_trades"], round(r["trade_mean"], 2), round(r["total"], 4),
+            w.writerow([m, tf, htf, nm, r["n_trades"], round(r["trade_mean"], 2), round(r["gross_mean"], 2),
+                        round(r["cost_mean"], 2), round(r["total"], 4),
                         " ".join(f"{y}:{v:+.3f}" for y, v in sorted(r["years"].items())), round(r["month_mean"], 5),
                         round(r["month_pos"], 3), round(r["month_worst"], 4), round(r["day_mean"], 6),
                         round(r["day_pos"], 3), round(r["day_worst"], 4), round(r["maxdd"], 4), round(r["t"], 3),
                         round(r["p"], 5), r["bh_pass"]])
     passed = [r for r in res if r["bh_pass"] and r["total"] > 0]
-    print(f"{len(syms)}銘柄に等配分(毎日配分を戻す・レバレッジなし)/ {len(res)}通り(トレンドあり{sum(1 for r in res if r['cfg'][0] == 'trend')}・なし{sum(1 for r in res if r['cfg'][0] == 'base')}) / "
+    print(f"{len(syms)}銘柄に等配分(毎日配分を戻す・レバレッジなし)/ {len(res)}通り(トレンドあり・なし、それぞれ元の向きと逆向き) / "
           f"多重検定補正後も、収益がプラスと言えるもの: {len(passed)}")
     print("\n組み合わせ | 売買 | 1回の平均(bps) | 年ごとの複利収益 | 月: 平均 プラス月 最悪 | 日: 平均 プラス日 最悪 | 最大下落 | t値")
     for r in res[:15]:
         ys = " ".join(f"{y}年{pct(v)}" for y, v in sorted(r["years"].items()))
         print(f"{cfg_label(r['cfg'])} | {r['n_trades']} | {r['trade_mean']:+.1f} | {ys} | {pct(r['month_mean'])} {r['month_pos'] * 100:.0f}% {pct(r['month_worst'])} | "
               f"{pct(r['day_mean'])} {r['day_pos'] * 100:.0f}% {pct(r['day_worst'])} | {pct(r['maxdd'])} | {r['t']:.2f}")
-    # トレンドを組み込んだ効果: 同じ小さな時間足・抜けの定義で、トレンドなしとの差。比較用(向きをランダムにしたデータ)でも同じ差を出す。
-    # 取引が減ると、コストが減るため、比較用でも差が出る。実データと比較用の差が、トレンドの効果。
-    base = {(c[1], c[3]): r for r in res for c in [r["cfg"]] if c[0] == "base"}
-    nbase = {(c[1], c[3]): r for c, r in nul.items() if c[0] == "base"}
-    print("\nトレンドを組み込んだ効果(トレンドなしとの、期間全体の複利収益の差)。比較用=各足の向きをランダムにしたデータ")
-    print("売買 | トレンド | 実データ: 差の平均 高かったもの | 比較用: 差の平均 高かったもの | 実データの差−比較用の差")
-    for tf, htf in PAIRS:
-        rd, nd_ = [], []
-        for r in res:
-            m, t, h, nm = r["cfg"]
-            if m == "trend" and t == tf and h == htf:
-                rd.append(r["total"] - base[(tf, nm)]["total"])
-                nd_.append(nul[r["cfg"]]["total"] - nbase[(tf, nm)]["total"])
-        print(f"{tf}分足 | {htf}分足 | {pct(float(np.mean(rd)))} {sum(1 for x in rd if x > 0)}/{len(rd)} | "
-              f"{pct(float(np.mean(nd_)))} {sum(1 for x in nd_ if x > 0)}/{len(nd_)} | {pct(float(np.mean(rd) - np.mean(nd_)))}")
+    # 1) トレンドを組み込んだ効果(トレンドなしとの差)。比較用=各足の向きをランダムにしたデータ
+    print("\n【トレンドを組み込んだ効果】トレンドなしとの、期間全体の複利収益の差。比較用=各足の向きをランダムにしたデータ")
+    print("向き | 売買 | トレンド | 実データ: 差の平均 高かったもの | 比較用: 差の平均 高かったもの | 実データの差−比較用の差")
+    for suffix, label in (("", "元の向き"), ("-inv", "逆向き")):
+        for tf, htf in PAIRS:
+            rd, nd_ = [], []
+            for c, r in byc.items():
+                if c[0] == "trend" + suffix and c[1] == tf and c[2] == htf:
+                    bc = ("base" + suffix, tf, 0, c[3])
+                    rd.append(r["total"] - byc[bc]["total"])
+                    nd_.append(nul[c]["total"] - nul[bc]["total"])
+            print(f"{label} | {tf}分足 | {htf}分足 | {pct(mean(rd))} {sum(1 for x in rd if x > 0)}/{len(rd)} | "
+                  f"{pct(mean(nd_))} {sum(1 for x in nd_ if x > 0)}/{len(nd_)} | {pct(mean(rd) - mean(nd_))}")
+    # 2) 逆向きの効果: 売買の向きだけを反転する。スプレッドは反転しても、なくならない。
+    print("\n【逆向きの効果】売買の向きだけを反転した場合。1回の損益は、コストを引いた後のbps(各組み合わせの平均)")
+    print("売買の種類 | 中値の1回の平均 | コスト | 元の向き: 1回の損益 期間全体の収益 | 逆向き: 1回の損益 期間全体の収益 プラスの組み合わせ | 比較用の逆向き: 期間全体の収益")
+    for kind in ("base", "trend"):
+        orig = [r for c, r in byc.items() if c[0] == kind]
+        inv = [byc[(kind + "-inv",) + r["cfg"][1:]] for r in orig]
+        ninv = [nul[(kind + "-inv",) + r["cfg"][1:]] for r in orig]
+        print(f"{'トレンドなし' if kind == 'base' else 'トレンドあり'} | {mean(r['gross_mean'] for r in orig):+.1f} | {mean(r['cost_mean'] for r in orig):.1f} | "
+              f"{mean(r['trade_mean'] for r in orig):+.1f} {pct(mean(r['total'] for r in orig))} | "
+              f"{mean(r['trade_mean'] for r in inv):+.1f} {pct(mean(r['total'] for r in inv))} {sum(1 for r in inv if r['total'] > 0)}/{len(inv)} | "
+              f"{pct(mean(r['total'] for r in ninv))}")
     print(f"\n(全組み合わせは {path} に保存しました)")
     return 0
 
@@ -287,7 +315,7 @@ def cmd_explore(a):
 def cmd_detail(a):
     con = sqlite3.connect(R.DB_PATH)
     syms = [r[0] for r in con.execute("SELECT DISTINCT symbol FROM h1 ORDER BY symbol")]
-    cfg = ("base", a.tf, 0, a.defn) if a.mode == "base" else ("trend", a.tf, a.htf, a.defn)
+    cfg = (a.mode, a.tf, 0 if a.mode.startswith("base") else a.htf, a.defn)
     t0, t1 = R.EXPLORE
     r = evaluate(con, t0, t1, syms, only={cfg})[0]
     print(f"{cfg_label(cfg)} / {r['n_syms']}銘柄に等配分 / 期間全体の複利収益 {pct(r['total'])} / 最大下落 {pct(r['maxdd'])}")
@@ -309,7 +337,7 @@ def main():
     d.add_argument("--tf", type=int, required=True)
     d.add_argument("--htf", type=int, default=0)
     d.add_argument("--defn", required=True)
-    d.add_argument("--mode", default="trend", choices=["trend", "base"])
+    d.add_argument("--mode", default="trend", choices=["trend", "base", "trend-inv", "base-inv"])
     a = p.parse_args()
     sys.exit({"explore": cmd_explore, "detail": cmd_detail}[a.cmd](a))
 
