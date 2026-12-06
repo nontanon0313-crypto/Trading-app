@@ -5,6 +5,7 @@
   python fetch_dukascopy.py check            # 全銘柄を1日分だけ取得し、形式・価格を検証(DBへは書き込まない)
   python fetch_dukascopy.py run              # 全銘柄を取得(中断しても再実行で続きから再開)
   python fetch_dukascopy.py run --start 2019-01-01 --symbols XAGUSD,USDJPY
+  python fetch_dukascopy.py run --start 2021-01-01 --end 2025-12-31   # 期間を指定(2026年は最終テスト用のため取得しない)
   python fetch_dukascopy.py status           # 取得済みの範囲・件数・容量を表示
 """
 import argparse
@@ -196,6 +197,8 @@ def cmd_run(args):
     start = dt.date.fromisoformat(args.start) if args.start else DEFAULT_START
     today = dt.datetime.now(dt.timezone.utc).date()
     end = today - dt.timedelta(days=2)
+    if args.end:
+        end = min(end, dt.date.fromisoformat(args.end))
     con = open_db()
     total_failed = 0
     for sym in syms:
@@ -265,6 +268,7 @@ def main():
     sub.add_parser("check")
     r = sub.add_parser("run")
     r.add_argument("--start")
+    r.add_argument("--end")
     r.add_argument("--symbols")
     r.add_argument("--workers", type=int, default=2)
     sub.add_parser("status")

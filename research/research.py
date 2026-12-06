@@ -81,12 +81,32 @@ def load_1m(con, sym, t0, t1, table="m1"):
     return m
 
 
+def ny_shift(ts):
+    """ニューヨーク市場の終了(東部時間17:00。日本時間で冬7時・夏6時)を0時に合わせるための秒数(夏3時間・冬2時間)"""
+    days = ts // 86400
+    u = np.unique(days)
+    dst = np.array([env.us_is_dst(dt.date(1970, 1, 1) + dt.timedelta(days=int(d))) for d in u], dtype=bool)
+    return np.where(dst[np.searchsorted(u, days)], 3 * 3600, 2 * 3600)
+
+
 def resample(m, tf_min):
+    """1分足(または1時間足)を、tf_min分の足にまとめる。
+    4時間足・日足は、ニューヨーク市場の終了(東部時間17:00)を区切りにする(OANDAのMT5のチャートと同じ)。
+    日足は、土曜にかかる足を金曜に、日曜にかかる足を月曜に含める(週明け・週末の短い足を作らない)。
+    ts=足の区切りの開始時刻、t0=足の最初の実際の足の時刻(約定する時刻の判定に使う)。"""
     sec = tf_min * 60
-    bucket = m["ts"] // sec
+    if tf_min >= 240:
+        sh = ny_shift(m["ts"])
+        bucket = (m["ts"] + sh) // sec
+        if tf_min == 1440:
+            wd = (bucket + 3) % 7                      # 月曜=0
+            bucket = np.where(wd == 5, bucket - 1, np.where(wd == 6, bucket + 1, bucket))
+    else:
+        sh = np.zeros(len(m["ts"]), dtype=np.int64)
+        bucket = m["ts"] // sec
     idx = np.flatnonzero(np.r_[True, bucket[1:] != bucket[:-1]])
     last = np.r_[idx[1:] - 1, len(bucket) - 1]
-    out = {"ts": bucket[idx] * sec}
+    out = {"ts": bucket[idx] * sec - sh[idx], "t0": m["ts"][idx]}
     for s in ("b", "a"):
         out[s + "o"] = m[s + "o"][idx]
         out[s + "c"] = m[s + "c"][last]

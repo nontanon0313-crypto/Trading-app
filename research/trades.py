@@ -8,7 +8,9 @@
 期間: 探索(2021〜2023年)と確認(2024〜2025年)を別々に測る。2026年は使わない。
 
 定義(結果を見る前に固定):
-  - 約定: シグナルは足の終値で判定し、次の足の始値で約定する。損益は、Dukascopyの中値(売値と買値の平均)の変化から、コストを引く。
+  - 足: 4時間足・日足は、ニューヨーク市場の終了(東部時間17:00)で区切る(OANDAのMT5のチャートと同じ。日曜・土曜の短い足は作らない)。
+  - 約定: シグナルは足の終値で判定し、次の足の始値で約定する。日足は、次の足の始まり(日本時間6〜7時)が売買禁止の時間のため、
+    その日の売買禁止でない最初の1時間足の始値(通常は9時)で約定する。損益は、Dukascopyの中値(売値と買値の平均)の変化から、コストを引く。
   - コスト: OANDA東京サーバー・スタンダードプランのスプレッドの最低値(ドル円0.4銭、ユーロ円0.4銭、ポンド円0.9銭、豪ドル円0.6銭、
     ユーロドル0.5pips、ポンドドル0.8pips)を、1回の売買(入ってから出るまで)で1回分払う(入りと出で半分ずつ)。
   - スワップ: 保有中は、金利差(年率%)×保有日数/365を受け取る(払う)。金利は、OECDの3か月物インターバンク金利(全通貨で同じ種類)の、
@@ -92,7 +94,7 @@ def us_data_hour(days):
 
 
 def time_masks(b, ev_hours):
-    ts = b["ts"]
+    ts = b["t0"]                                 # 約定する時刻 = 足の最初の実際の足の時刻
     hour, wday, month, mday, days = jst_parts(ts)
     night = (hour >= 4) & (hour <= 8)
     yearend = ((month == 12) & (mday >= 24)) | ((month == 1) & (mday <= 3))
@@ -103,6 +105,30 @@ def time_masks(b, ev_hours):
     hv = (hour == 9) | (hour == 10) | (hour == 3) | (hour == us_data_hour(days))
     return {"hour": hour, "wday": wday, "night": night, "ban": ban, "hv": hv, "spr": spr,
             "n_ban": {"4〜9時": int(night.sum()), "年末年始": int(yearend.sum()), "指標": int(event.sum()), "スプレッド2倍": int(spike.sum())}}
+
+
+def exec_view(b, tf, bars, ev_hours):
+    """約定する時刻・価格の配列(足ごと)。日足は、足の始まり(ニューヨーク市場の終了=日本時間6〜7時)が売買禁止の時間に入るため、
+    その日の売買禁止でない最初の1時間足の始値(通常は9時)で約定する。その日のうちに約定できなければ、その足は売買禁止とする。"""
+    tm = time_masks(b, ev_hours)
+    tm["mid"] = (b["ao"] + b["bo"]) / 2
+    tm["t0"] = b["t0"]
+    if tf != 1440 or 60 not in bars:
+        return tm
+    h = bars[60]
+    th = time_masks(h, ev_hours)
+    nh = len(h["t0"])
+    nx = np.r_[next_ok(th["ban"]), nh]
+    j = nx[np.searchsorted(h["t0"], b["t0"])]
+    jj = np.minimum(j, nh - 1)
+    nextstart = np.r_[b["t0"][1:], np.iinfo(np.int64).max]
+    ok = (j < nh) & (h["t0"][jj] < nextstart)
+    out = {k: th[k][jj] for k in ("hour", "wday", "night", "hv", "spr")}
+    out["ban"] = ~ok
+    out["mid"] = ((h["ao"] + h["bo"]) / 2)[jj]
+    out["t0"] = h["t0"][jj]
+    out["n_ban"] = {"その日に約定できない": int((~ok).sum())}
+    return out
 
 
 # ---------- 売買 ----------
@@ -221,10 +247,10 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
         b = bars[tf]
         n = len(b["ts"])
         cx = P.Ctx(b, sym, tf)
-        tm = time_masks(b, ev_hours)
+        tm = exec_view(b, tf, bars, ev_hours)
         ban, nxt = tm["ban"], next_ok(tm["ban"])
         force = np.r_[tm["night"][1:] & ~tm["night"][:-1], False]          # 次の足が4時台の最初の足
-        mid = (b["ao"] + b["bo"]) / 2
+        mid = tm["mid"]
         # 条件(シグナルの足iで分かる情報。約定の時刻に関するものは足i+1)
         htf = [env.map_to_lower(b["ts"], tf * 60, bars[h]["ts"], h * 60, dirs[h]) for h in HTF_OF[tf]]
         while len(htf) < 2:
@@ -232,7 +258,7 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
         evs = env.event_state(b["ts"], tf * 60, ev)
         vix = env.map_daily_to_bars(b["ts"], tf * 60, *macro["VIXCLS"])
         rr = env.map_daily_to_bars(b["ts"], tf * 60, *macro["DFII10"])
-        ym = (b["ts"] + JST).astype("datetime64[s]").astype("datetime64[M]").astype(np.int64)
+        ym = (tm["t0"] + JST).astype("datetime64[s]").astype("datetime64[M]").astype(np.int64)
         diff = np.array([rate_diff_month(rates, sym, int(y)) for y in ym])
         variants = ("A", "B", "C") if tf <= 60 else ("A", "B")
         info.append(f"{tf}分足{n}本 売買禁止の足: " + " ".join(f"{k}{v}" for k, v in tm["n_ban"].items()))
@@ -250,7 +276,7 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
                     gross = (mid[x] - mid[e]) / mid[e] * 1e4
                     exit_half = np.where((var != "B") & ban[x] & ~fo, np.maximum(cost_px, tm["spr"][x]), cost_px) / 2
                     cost = (cost_px / 2 + exit_half) / mid[e] * 1e4
-                    days_held = (b["ts"][x] - b["ts"][e]) / 86400.0
+                    days_held = (tm["t0"][x] - tm["t0"][e]) / 86400.0
                     swap_long = diff[e] * 100 * days_held / 365.0                 # bps(買いで受け取る値)
                     hold = days_held * 24
                     for inv in (False, True):
@@ -331,7 +357,11 @@ def cmd_run(a):
     for period, (t0, t1) in PERIODS:
         for sym in SYMS:
             t_s = time.time()
-            info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period)
+            try:
+                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period)
+            except SystemExit as e:
+                print(f"  {period} {sym}: 飛ばしました({e})", flush=True)
+                continue
             print(f"  {period} {sym}: 完了 ({time.time() - t_s:.0f}秒) " + " / ".join(info), flush=True)
     os.makedirs(R.OUT_DIR, exist_ok=True)
     path = os.path.join(R.OUT_DIR, f"trades_{a.base}.csv.gz")
