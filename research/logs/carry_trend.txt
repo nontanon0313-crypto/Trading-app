@@ -1,0 +1,17 @@
+OK USD(TB3MS): 288件 2002-01-01〜2025-12-01 最後の値=3.59
+OK JPY(IR3TIB01JPM156N): 285件 2002-04-01〜2025-12-01 最後の値=1.07273
+OK EUR(IR3TIB01EZM156N): 288件 2002-01-01〜2025-12-01 最後の値=2.0457826087
+OK GBP(IR3TIB01GBM156N): 288件 2002-01-01〜2025-12-01 最後の値=3.75
+OK AUD(IR3TIB01AUM156N): 288件 2002-01-01〜2025-12-01 最後の値=3.71
+OK VIX(VIXCLS): 6067件 2002-01-02〜2025-12-31 最後の値=14.95
+[形式] 2023年の日足を、全銘柄で取得し、1時間足から作った日足と照合します
+OK XAGUSD: 日足 309本 / 1時間足と共通 309日 / 一致率% 買値始値100 買値高値100 買値安値100 買値終値100 売値始値100 売値高値100 売値安値100 売値終値100 / 桁=1/1000
+NG XAUUSD: 取得失敗 https://datafeed.dukascopy.com/datafeed/XAUUSD/2023/ASK_candles_day_1.bi5: HTTP Error 503: Service Unavailable
+NG USDJPY: 取得失敗 https://datafeed.dukascopy.com/datafeed/USDJPY/2023/BID_candles_day_1.bi5: HTTP Error 503: Service Unavailable
+OK EURJPY: 日足 312本 / 1時間足と共通 312日 / 一致率% 買値始値100 買値高値100 買値安値100 買値終値100 売値始値100 売値高値100 売値安値100 売値終値100 / 桁=1/1000
+OK GBPJPY: 日足 311本 / 1時間足と共通 311日 / 一致率% 買値始値100 買値高値100 買値安値100 買値終値100 売値始値100 売値高値100 売値安値100 売値終値100 / 桁=1/1000
+NG AUDJPY: 取得失敗 https://datafeed.dukascopy.com/datafeed/AUDJPY/2023/BID_candles_day_1.bi5: <urlopen error timed out>
+OK EURUSD: 日足 312本 / 1時間足と共通 312日 / 一致率% 買値始値100 買値高値100 買値安値100 買値終値100 売値始値100 売値高値100 売値安値100 売値終値100 / 桁=1/100000
+OK GBPUSD: 日足 311本 / 1時間足と共通 311日 / 一致率% 買値始値100 買値高値100 買値安値100 買値終値100 売値始値100 売値高値100 売値安値100 売値終値100 / 桁=1/100000
+
+結果: 要確認
