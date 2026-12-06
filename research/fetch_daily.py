@@ -38,8 +38,8 @@ def decode_year(raw, year):
 
 def fetch_year(sym, year):
     """取引のない日(始値=高値=安値=終値で出来高0)は除く"""
-    bid, a = decode_year(FH._get(year_url(sym, year, "BID")), year)
-    ask, _ = decode_year(FH._get(year_url(sym, year, "ASK")), year)
+    bid, a = decode_year(FH._get(year_url(sym, year, "BID"), timeout=180), year)
+    ask, _ = decode_year(FH._get(year_url(sym, year, "ASK"), timeout=180), year)
     if not bid or not ask:
         return []
     am = {r[0]: r for r in ask}
