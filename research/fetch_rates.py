@@ -7,6 +7,7 @@
   USD: TB3MS(米3か月物国債の利回り) / JPY: IR3TIB01JPM156N / EUR: IR3TIB01EZM156N /
   GBP: IR3TIB01GBM156N / AUD: IR3TIB01AUM156N (OECDの3か月物インターバンク金利)
 VIX: VIXCLS(日次)
+為替(日次、ニューヨーク正午の中値。FRBのH.10): DEXJPUS(円/ドル) / DEXUSEU(ドル/ユーロ) / DEXUSUK(ドル/ポンド) / DEXUSAL(ドル/豪ドル)
 """
 import argparse
 import sqlite3
@@ -15,7 +16,8 @@ import sys
 import fetch_macro as FM
 
 SERIES = {"USD": "TB3MS", "JPY": "IR3TIB01JPM156N", "EUR": "IR3TIB01EZM156N",
-          "GBP": "IR3TIB01GBM156N", "AUD": "IR3TIB01AUM156N", "VIX": "VIXCLS"}
+          "GBP": "IR3TIB01GBM156N", "AUD": "IR3TIB01AUM156N", "VIX": "VIXCLS",
+          "円/ドル": "DEXJPUS", "ドル/ユーロ": "DEXUSEU", "ドル/ポンド": "DEXUSUK", "ドル/豪ドル": "DEXUSAL"}
 START, END = "2002-01-01", "2025-12-31"
 
 

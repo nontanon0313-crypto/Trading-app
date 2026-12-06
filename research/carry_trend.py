@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""長い期間のトレンドフォロー(時系列モメンタム)とキャリー(金利差)の検証。日足(fetch_daily.py)と金利・VIX(fetch_rates.py)を使う。
+"""長い期間のトレンドフォロー(時系列モメンタム)とキャリー(金利差)の検証。為替の日足・金利・VIXはFRED(fetch_rates.py)を使う。
 
   python carry_trend.py run      # 2003〜2025年で、全ての戦略を測る(2026年は最終テスト用に残す)
 
 定義(結果を見る前に固定):
-  - 判断: 毎月の最後の日足の終値で判断し、翌月最初の日足の始値で売買する。翌月の判断まで保有する。向きが変わらなければ売買しない。
-  - トレンド(Lか月): 判断する月末の終値が、Lか月前の月末の終値より高ければ買い、低ければ売り。L=12が本命、1・3・6は感度の確認。8銘柄全て。
+  - 価格: FREDの日次為替レート(ニューヨーク正午の中値、1日1本)。ドル円=DEXJPUS、ユーロドル=DEXUSEU、ポンドドル=DEXUSUK。
+    クロス円は同じ日の値の掛け算で作る(ユーロ円=DEXUSEU×DEXJPUS、ポンド円=DEXUSUK×DEXJPUS、豪ドル円=DEXUSAL×DEXJPUS)。
+    どれかの値が欠けている日(米国の祝日など)は使わない。銀・金はFREDに日次データがないため対象外。
+  - 判断: 毎月の最後の値で判断し、翌営業日の値で売買する。翌月の判断まで保有する。向きが変わらなければ売買しない。
+  - トレンド(Lか月): 判断する月末の値が、Lか月前の月末の値より高ければ買い、低ければ売り。L=12が本命、1・3・6は感度の確認。6銘柄全て。
   - キャリー: 判断する月の前月の短期金利で、買う通貨の金利が高い向きに保有する(例: ドル円は、ドルの金利が円より高ければ買い)。
-    通貨ペアの6銘柄のみ(銀・金は金利差がないため対象外)。
   - キャリー(VIX<20): 判断日までのVIXの直近値が20以上なら、キャリーを持たない(ノーポジション)。
-  - トレンド×キャリー: 通貨ペアの6銘柄で、トレンド(12か月)とキャリーの向きが一致するときだけ保有する。VIX<20の版も測る。
-  - スワップ: 保有中は毎日、金利差(年率)×経過日数/365を受け取る(払う)。銀・金は、買いでドル金利を払い、売りで受け取る。
+  - トレンド×キャリー: トレンド(12か月)とキャリーの向きが一致するときだけ保有する。VIX<20の版も測る。
+  - スワップ: 保有中は毎日、金利差(年率)×経過日数/365を受け取る(払う)。
     使う金利は、その日の前月の値(公表の遅れを考慮)。証券会社の上乗せ分は、0%と年1%の2通りで測る。
-  - コスト: 売買のたびに、その足の始値のスプレッドの半分(中値からの距離)を払う。1倍と3倍の2通りで測る。
+  - コスト: 売買のたびに、スプレッドの半分(中値からの距離)を払う。FREDには売値・買値がないため、Dukascopyの1時間足(取得済みの期間)の
+    始値のスプレッドの半分を中値で割った値の中央値を、銘柄ごとに全期間で使う。1倍と3倍の2通りで測る。
   - 収益: 日々の損益は、中値で評価する。戦略が対象とする銘柄に資金を等しく配分し、毎日配分を戻す。レバレッジなし。
   - 偶然かの確認: 保有する月と銘柄はそのままで、向き(買い・売り)だけをランダムにした売買を200回行い、実際の収益を上回った割合を示す。
 """
@@ -29,7 +32,10 @@ import numpy as np
 import research as R
 
 UTC = dt.timezone.utc
-SYMS = ("XAGUSD", "XAUUSD", "USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
+SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
+# 銘柄ごとの、FREDの系列の掛け算
+FX_SID = {"USDJPY": ("DEXJPUS",), "EURUSD": ("DEXUSEU",), "GBPUSD": ("DEXUSUK",),
+          "EURJPY": ("DEXUSEU", "DEXJPUS"), "GBPJPY": ("DEXUSUK", "DEXJPUS"), "AUDJPY": ("DEXUSAL", "DEXJPUS")}
 PAIR_CCY = {"USDJPY": ("USD", "JPY"), "EURJPY": ("EUR", "JPY"), "GBPJPY": ("GBP", "JPY"), "AUDJPY": ("AUD", "JPY"),
             "EURUSD": ("EUR", "USD"), "GBPUSD": ("GBP", "USD")}
 RATE_SID = {"USD": "TB3MS", "JPY": "IR3TIB01JPM156N", "EUR": "IR3TIB01EZM156N", "GBP": "IR3TIB01GBM156N", "AUD": "IR3TIB01AUM156N"}
@@ -39,20 +45,36 @@ VIX_MAX = 20.0
 N_RANDOM = 200
 
 
-def load_daily(con, sym):
+def half_spread(con, sym):
+    """Dukascopyの1時間足の始値で、(売値-買値)/2/中値 の中央値"""
     r = con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()
     if not r:
         return None
-    div = float(r[0])
-    rows = con.execute("SELECT ts,bo,bc,ao,ac FROM d1 WHERE symbol=? AND ts>=? AND ts<? ORDER BY ts", (sym, T0, T1)).fetchall()
-    if len(rows) < 300:
+    a = np.array(con.execute("SELECT bo,ao FROM h1 WHERE symbol=? AND ts<?", (sym, T1)).fetchall(), dtype=np.float64)
+    if len(a) < 1000:
         return None
-    a = np.array(rows, dtype=np.float64)
-    ts = a[:, 0].astype(np.int64)
-    bo, bc, ao, ac = a[:, 1] / div, a[:, 2] / div, a[:, 3] / div, a[:, 4] / div
-    mo, mc = (ao + bo) / 2, (ac + bc) / 2
-    ym = (ts.astype("datetime64[s]").astype("datetime64[M]").astype(np.int64))   # 1970年1月からの月数
-    return {"ts": ts, "mo": mo, "mc": mc, "hs": (ao - bo) / 2 / mo, "ym": ym}
+    hs = (a[:, 1] - a[:, 0]) / (a[:, 1] + a[:, 0])
+    return float(np.median(hs[hs > 0]))
+
+
+def load_daily(con, sym):
+    """FREDの日次為替レートから、1日1本の中値を作る。始値と終値は同じ値(その日の正午の値)として扱う。"""
+    hs = half_spread(con, sym)
+    if hs is None:
+        return None
+    sers = []
+    for sid in FX_SID[sym]:
+        sers.append(dict(con.execute("SELECT date,value FROM macro WHERE series=? AND value>0", (sid,)).fetchall()))
+    dates = sorted(set.intersection(*(set(d) for d in sers)))
+    t0, t1 = str(np.datetime64(T0, "s").astype("datetime64[D]")), str(np.datetime64(T1, "s").astype("datetime64[D]"))
+    dates = [d for d in dates if t0 <= d < t1]
+    if len(dates) < 300:
+        return None
+    px = np.array([math.prod(s[d] for s in sers) for d in dates])
+    days = np.array(dates, dtype="datetime64[D]")
+    ts = days.astype("datetime64[s]").astype(np.int64)
+    ym = days.astype("datetime64[M]").astype(np.int64)   # 1970年1月からの月数
+    return {"ts": ts, "mo": px, "mc": px, "hs": np.full(len(px), hs), "ym": ym, "hs1": hs}
 
 
 def load_monthly_rates(con):
@@ -119,6 +141,26 @@ def signals(D, sym, rates, vix, kind, L=12):
     return me, pos
 
 
+_DIFF = {}
+
+
+def rate_diff(D, sym, rates):
+    """日ごとの金利差(年率%)。その日の前月の金利を使う。同じ銘柄では使い回す。"""
+    key = (sym, id(D), id(rates))
+    if key not in _DIFF:
+        out = {}
+        for ym in np.unique(D["ym"]):
+            if sym in PAIR_CCY:
+                b, q = PAIR_CCY[sym]
+                rb, rq = rate_at(rates, b, ym), rate_at(rates, q, ym)
+                out[ym] = (rb - rq) if (rb is not None and rq is not None) else 0.0
+            else:
+                ru = rate_at(rates, "USD", ym)
+                out[ym] = -(ru if ru is not None else 0.0)
+        _DIFF[key] = np.array([out[m] for m in D["ym"]])
+    return _DIFF[key]
+
+
 def daily_returns(D, sym, rates, me, mpos, cost_mult, markup):
     """日次の収益(単純収益)。月末meの判断mposを、翌日の始値から適用する。"""
     n = len(D["ts"])
@@ -132,25 +174,15 @@ def daily_returns(D, sym, rates, me, mpos, cost_mult, markup):
     r[1:] = pp[1:] * (mo[1:] / mc[:-1] - 1) + p[1:] * (mc[1:] / mo[1:] - 1)
     r -= np.abs(p - pp) * hs * cost_mult
     days = np.r_[0, np.diff(D["ts"]) / 86400.0]
-    for t in range(1, n):
-        if p[t] == 0:
-            continue
-        ym = D["ym"][t]
-        if sym in PAIR_CCY:
-            b, q = PAIR_CCY[sym]
-            rb, rq = rate_at(rates, b, ym), rate_at(rates, q, ym)
-            diff = (rb - rq) if (rb is not None and rq is not None) else 0.0
-        else:
-            ru = rate_at(rates, "USD", ym)
-            diff = -(ru if ru is not None else 0.0)
-        r[t] += (p[t] * diff - abs(p[t]) * markup) / 100.0 * days[t] / 365.0
+    diff = rate_diff(D, sym, rates)
+    r += (p * diff - np.abs(p) * markup) / 100.0 * days / 365.0
     return r, p
 
 
 STRATS = [("トレンド12か月", "trend", 12, SYMS), ("トレンド6か月", "trend", 6, SYMS), ("トレンド3か月", "trend", 3, SYMS),
-          ("トレンド1か月", "trend", 1, SYMS), ("キャリー", "carry", 12, tuple(PAIR_CCY)),
-          ("キャリー(VIX<20)", "carry_vix", 12, tuple(PAIR_CCY)), ("トレンド×キャリー", "combo", 12, tuple(PAIR_CCY)),
-          ("トレンド×キャリー(VIX<20)", "combo_vix", 12, tuple(PAIR_CCY))]
+          ("トレンド1か月", "trend", 1, SYMS), ("キャリー", "carry", 12, SYMS),
+          ("キャリー(VIX<20)", "carry_vix", 12, SYMS), ("トレンド×キャリー", "combo", 12, SYMS),
+          ("トレンド×キャリー(VIX<20)", "combo_vix", 12, SYMS)]
 
 
 def portfolio(series):
@@ -191,7 +223,12 @@ def cmd_run(a):
     data = {s: d for s, d in data.items() if d is not None}
     rates = load_monthly_rates(con)
     vix = load_vix(con)
-    print("日足: " + " / ".join(f"{s} {dt.datetime.fromtimestamp(int(d['ts'][0]), UTC):%Y-%m}〜" for s, d in data.items()))
+    lack = [s for s in SYMS if s not in data]
+    if lack:
+        raise SystemExit(f"為替の日足、または1時間足のスプレッドが不足しています({lack})。python fetch_rates.py run を実行してください")
+    print("日足(FRED): " + " / ".join(f"{s} {dt.datetime.fromtimestamp(int(d['ts'][0]), UTC):%Y-%m-%d}〜"
+                                     f"{dt.datetime.fromtimestamp(int(d['ts'][-1]), UTC):%Y-%m-%d} {len(d['ts'])}日" for s, d in data.items()))
+    print("スプレッドの半分(中値比、Dukascopyの1時間足の中央値): " + " / ".join(f"{s} {d['hs1'] * 1e4:.2f}bp" for s, d in data.items()))
     print("金利: " + " / ".join(f"{c} {len(v)}か月" for c, v in rates.items()) + f" / VIX {len(vix[0])}日")
     missing = [c for c, v in rates.items() if not v]
     if missing or not len(vix[0]):
@@ -202,8 +239,6 @@ def cmd_run(a):
         for cost_mult, markup, tag in ((1, 0.0, "コスト1倍・上乗せ0%"), (3, 1.0, "コスト3倍・上乗せ年1%")):
             ser, mpos_all = {}, {}
             for s in syms:
-                if s not in data:
-                    continue
                 D = data[s]
                 me, mp = signals(D, s, rates, vix, kind, L)
                 r, _ = daily_returns(D, s, rates, me, mp, cost_mult, markup)
