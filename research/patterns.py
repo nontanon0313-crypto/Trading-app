@@ -2,7 +2,9 @@
 """全てのパターンを、客観的な定義にして、一括で測る。1時間足のデータ(fetch_hourly.py)を使う。
 
   python patterns.py definitions    # 全パターンの定義を表示(PATTERNS.mdと同じ内容)
-  python patterns.py explore        # 探索期間(2021〜2023年)で、全パターン×時間足×上位足の組み合わせ×決済×向きを一括で測る
+  python patterns.py explore        # 探索期間(2021〜2023年)で、全パターン×時間足×上位足の組み合わせ×決済×向きを一括で測る(1時間足のデータ。8銘柄)
+  python patterns.py explore --base m1 --symbols XAGUSD,EURUSD
+                                    # 1分足のデータで、5分足・15分足を含めて測る(1分足がそろっている銘柄のみ)
 
 共通のルール:
   - 節目 = 波動の38.2%の定義(現在のレッグの値幅に対して38.2%を超えて逆行したら確定)で確定した高値・安値。確定した時点より後の足でしか使わない。
@@ -11,7 +13,10 @@
     抜けの判定は、ヒゲ(少しでも)と実体(終値)の2通り。
   - 向き: 元の向きと、逆向き(売買の向きだけを反転。エントリーと決済のタイミングは同じ)の両方を測る。
   - 上位足の条件(複数の時間足の複合): 上位足の「現在の1波の向き」(上昇/下降)が、売買の向きと一致するときだけエントリーする。
-    1時間足は {なし, 4時間足, 日足, 4時間足かつ日足}、4時間足は {なし, 日足}、日足は {なし}。
+    条件は、なし / 上位足1つずつ / 1つ上から順に重ねたもの(全て一致)。
+    1時間足のデータ: 1時間足は {なし, 4時間足, 日足, 4時間足・日足}、4時間足は {なし, 日足}。
+    1分足のデータ(--base m1): 5分足は {なし, 15分, 1時間, 4時間, 日足, 15分・1時間, 15分・1時間・4時間, 15分・1時間・4時間・日足}、
+    15分足は {なし, 1時間, 4時間, 日足, 1時間・4時間, 1時間・4時間・日足}。1分足は、取引のない時間の足(値動きなし・出来高0)を除く。
   - 収益: 1日・1か月・1年の複利。8銘柄に等配分(毎日配分を戻す)、レバレッジなし。
   - 比較用: 各足の向きをランダムにしたデータでも同じ測定を行い、実データの結果が、偶然の範囲かを見る。
 """
@@ -28,8 +33,20 @@ import env
 import research as R
 import trend as T
 
-TFS = (60, 240, 1440)
-FILTERS = {60: ((), (240,), (1440,), (240, 1440)), 240: ((), (1440,)), 1440: ((),)}
+TFS_BY_BASE = {"h1": (60, 240, 1440), "m1": (5, 15, 60, 240, 1440)}
+TFS = TFS_BY_BASE["h1"]
+
+
+def filters_for(tfs):
+    """上位足の条件: なし / 上位足1つずつ / 1つ上から順に重ねたもの(例: 15分→15分・1時間→15分・1時間・4時間…)"""
+    out = {}
+    for tf in tfs:
+        hi = [h for h in tfs if h > tf]
+        out[tf] = [()] + [(h,) for h in hi] + [tuple(hi[:k]) for k in range(2, len(hi) + 1)]
+    return out
+
+
+FILTERS = filters_for(TFS)
 EXITS = ("ヒゲ", "実体")
 EPS = (0.25, 0.5, 1.0)          # 近さの目盛り(ATR14の倍率。全て並べる)
 ROUND_STEP = {"XAGUSD": 5.0, "XAUUSD": 100.0, "USDJPY": 1.0, "EURJPY": 1.0, "GBPJPY": 1.0, "AUDJPY": 1.0,
@@ -589,12 +606,14 @@ def add_round():
                 return longs, shorts
             x = np.linspace(0, 1, N)
             X = np.vstack([x * x, x, np.ones(N)]).T
-            pinv = np.linalg.pinv(X)
-            W = np.lib.stride_tricks.sliding_window_view(c, N)       # 窓: c[j..j+N-1]
-            coef = W @ pinv.T
-            fit = coef @ X.T
-            ss_res = ((W - fit) ** 2).sum(axis=1)
-            ss_tot = ((W - W.mean(axis=1, keepdims=True)) ** 2).sum(axis=1)
+            inv = np.linalg.inv(X.T @ X)
+            cc = c - c[0]                                    # 先頭の値で中心化(未来の値を使わない。係数a,bと決定係数は変わらない)
+            bvec = np.vstack([np.correlate(cc, X[:, k], "valid") for k in range(3)]).T
+            coef = bvec @ inv.T
+            s1 = np.convolve(cc, np.ones(N), "valid")
+            s2 = np.convolve(cc * cc, np.ones(N), "valid")
+            ss_res = s2 - (bvec * coef).sum(axis=1)
+            ss_tot = s2 - s1 * s1 / N
             with np.errstate(invalid="ignore", divide="ignore"):
                 r2 = 1 - ss_res / ss_tot
                 vx = -coef[:, 1] / (2 * coef[:, 0])
@@ -602,8 +621,7 @@ def add_round():
             nu = (coef[:, 0] < 0) & (r2 >= 0.8) & (vx >= 0.25) & (vx <= 0.75)
             rim_hi = np.lib.stride_tricks.sliding_window_view(cx.h, N).max(axis=1)
             rim_lo = np.lib.stride_tricks.sliding_window_view(cx.l, N).min(axis=1)
-            # 窓j(終端j+N-1)を、足 j+N の判定に使う(窓の最後の足を含まない未来は使わない)
-            idx = np.arange(len(W)) + N
+            idx = np.arange(len(coef)) + N                  # 窓j(終端j+N-1)を、足 j+N の判定に使う
             ok = idx < n
             idx, uu, nn, rh, rl_ = idx[ok], u[ok], nu[ok], rim_hi[ok], rim_lo[ok]
             longs[idx] = uu & (c[idx] > rh) & (c[idx - 1] <= rh)
@@ -655,7 +673,8 @@ SIGNALS.append(("エリオット波動 修正a", "エリオット波動",
 def definitions_text():
     lines = ["# 全パターンの定義", ""]
     doc = __doc__.strip().split("\n")
-    lines += ["## 共通のルール"] + [l for l in doc[6:] if l.strip()] + [""]
+    k = next(i for i, l in enumerate(doc) if l.startswith("共通のルール"))
+    lines += ["## 共通のルール"] + [l for l in doc[k + 1:] if l.strip()] + [""]
     fam = {}
     for name, family, text, _ in SIGNALS:
         fam.setdefault(family, []).append((name, text))
@@ -668,6 +687,54 @@ def definitions_text():
 
 
 # ---------- 検証 ----------
+def fast_lr(trades, b):
+    """売買の損益を足ごとの対数収益に分ける(trend.bar_log_returnsと同じ結果を、一括計算で求める)"""
+    n = len(b["ts"])
+    lr = np.zeros(n)
+    if not trades:
+        return lr
+    tr = np.asarray(trades, dtype=np.int64)
+    d, e, x = tr[:, 0], tr[:, 1], tr[:, 2]
+    L = x - e + 1
+    tot = int(L.sum())
+    st = np.repeat(np.cumsum(L) - L, L)
+    k = np.arange(tot) - st
+    t = np.repeat(e, L) + k
+    dd = np.repeat(d, L)
+    last = t == np.repeat(x, L)
+    ep = np.repeat(np.where(d == 1, b["ao"][e], b["bo"][e]), L)
+    v = np.where(dd == 1, np.where(last, b["bo"][t], b["bc"][t]) / ep, 2.0 - np.where(last, b["ao"][t], b["ac"][t]) / ep)
+    lv = np.log(v)
+    pv = np.r_[0.0, lv[:-1]]
+    pv[k == 0] = 0.0
+    np.add.at(lr, t, lv - pv)
+    return lr
+
+
+def load_m1_active(con, sym, t0, t1):
+    """1分足を読み込む。取引のない時間の足(始値=高値=安値=終値で出来高0)は除く(1時間足と同じ基準)"""
+    if t1 > R.LOCK_END:
+        raise SystemExit("2026年以降のデータは最終テスト用のため読み込めません")
+    r = con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()
+    if not r:
+        raise SystemExit(f"{sym}のデータがありません")
+    div = float(r[0])
+    q = ("SELECT ts,bo,bh,bl,bc,ao,ah,al,ac FROM m1 WHERE symbol=? AND ts>=? AND ts<? "
+         "AND NOT (bo=bh AND bo=bl AND bo=bc AND v=0) ORDER BY ts")
+    rows = []
+    cur = con.execute(q, (sym, t0, t1))
+    while True:
+        ch = cur.fetchmany(200000)
+        if not ch:
+            break
+        rows.append(np.array(ch, dtype=np.int64))
+    if not rows:
+        raise SystemExit(f"{sym}の指定期間に1分足がありません")
+    arr = np.vstack(rows)
+    m = {"ts": arr[:, 0]}
+    for k, name in enumerate(("bo", "bh", "bl", "bc", "ao", "ah", "al", "ac"), start=1):
+        m[name] = arr[:, k].astype(np.float64) / div
+    return m
 def simulate_sig(long, short, ok_l, ok_s, ex_l, ex_s, n):
     ev = np.flatnonzero(long | short | ex_l | ex_s)
     trades, pos, entry = [], 0, -1
@@ -690,44 +757,49 @@ def simulate_sig(long, short, ok_l, ok_s, ex_l, ex_s, n):
     return trades
 
 
-def prepare_symbol(con, sym, t0, t1, null, seed):
-    m = R.load_1m(con, sym, t0, t1, table="h1")
+def prepare_symbol(con, sym, t0, t1, null, seed, base, tfs):
+    m = load_m1_active(con, sym, t0, t1) if base == "m1" else R.load_1m(con, sym, t0, t1, table="h1")
     if null:
         m = T.signflip_h1(m, seed)
-    bars = {tf: R.resample(m, tf) for tf in TFS}
-    ctx = {tf: Ctx(bars[tf], sym, tf) for tf in TFS}
-    sigs = {tf: {name: fn(ctx[tf]) for name, _, _, fn in SIGNALS} for tf in TFS}
-    dirs = {tf: T.zigzag_dir(bars[tf]["bh"], bars[tf]["bl"]) for tf in (240, 1440)}
+    bars = {tf: R.resample(m, tf) for tf in tfs}
+    del m
+    ctx = {tf: Ctx(bars[tf], sym, tf) for tf in tfs}
+    sigs = {tf: {name: fn(ctx[tf]) for name, _, _, fn in SIGNALS} for tf in tfs}
+    dirs = {tf: T.zigzag_dir(bars[tf]["bh"], bars[tf]["bl"]) for tf in tfs[1:]}
     maps = {}
-    for tf in TFS:
-        for htf in (240, 1440):
+    for tf in tfs:
+        for htf in tfs:
             if htf > tf:
                 maps[(tf, htf)] = env.map_to_lower(bars[tf]["ts"], tf * 60, bars[htf]["ts"], htf * 60, dirs[htf])
     return bars, ctx, sigs, maps
 
 
-def config_list():
+def config_list(tfs=TFS):
+    flt = filters_for(tfs)
     out = []
-    for tf in TFS:
-        for flt in FILTERS[tf]:
+    for tf in tfs:
+        for f in flt[tf]:
             for ex in EXITS:
                 for name, *_ in SIGNALS:
-                    out.append((name, tf, flt, ex))
+                    out.append((name, tf, f, ex))
     return out
 
 
-def evaluate(con, t0, t1, syms, null=False):
+def evaluate(con, t0, t1, syms, base="h1", tfs=TFS, null=False):
+    import time
     d0, nd = t0 // 86400, (t1 - t0) // 86400
-    data = {}
-    for sym in syms:
-        try:
-            data[sym] = prepare_symbol(con, sym, t0, t1, null, 2 + len(data))
-        except SystemExit:
-            continue
-    cfgs = config_list()
+    cfgs = config_list(tfs)
     daily = {(c, inv): [] for c in cfgs for inv in (False, True)}
     gross = {(c, inv): [] for c in cfgs for inv in (False, True)}
-    for sym, (bars, ctx, sigs, maps) in data.items():
+    used = 0
+    for sym in syms:
+        t_s = time.time()
+        try:
+            bars, ctx, sigs, maps = prepare_symbol(con, sym, t0, t1, null, 2 + used, base, tfs)
+        except SystemExit as e:
+            print(f"  {sym}: 読み込めませんでした({e})", flush=True)
+            continue
+        used += 1
         for cfg in cfgs:
             name, tf, flt, ex = cfg
             b, cx = bars[tf], ctx[tf]
@@ -745,12 +817,16 @@ def evaluate(con, t0, t1, syms, null=False):
                     daily[(cfg, inv)].append(np.zeros(nd))
                     continue
                 tr = [(-d, e, x) for d, e, x in trades] if inv else trades
-                lr = T.bar_log_returns(tr, b)
+                lr = fast_lr(tr, b)
                 _, net, gr, co, *_ = B.trade_results(tr, b)
                 daily[(cfg, inv)].append(T.daily_from_bars(lr, b["ts"], d0, nd))
                 gross[(cfg, inv)].append(np.column_stack([net, gr, co]))
+        del bars, ctx, sigs, maps
+        print(f"  {sym}{'(比較用)' if null else ''}: 完了 ({time.time() - t_s:.0f}秒)", flush=True)
     out = []
     for key, dl in daily.items():
+        if not dl:
+            continue
         st = T.portfolio_stats(dl, d0)
         g = np.vstack(gross[key]) if gross[key] else np.zeros((0, 3))
         st.update({"cfg": key[0], "inv": key[1], "n_trades": len(g),
@@ -769,19 +845,24 @@ def label(r):
 
 def cmd_explore(a):
     con = sqlite3.connect(R.DB_PATH)
-    syms = [r[0] for r in con.execute("SELECT DISTINCT symbol FROM h1 ORDER BY symbol")]
+    tfs = TFS_BY_BASE[a.base]
+    if a.symbols:
+        syms = [x.strip().upper() for x in a.symbols.split(",")]
+    else:
+        syms = [r[0] for r in con.execute("SELECT DISTINCT symbol FROM h1 ORDER BY symbol")]
     if not syms:
-        raise SystemExit("1時間足のデータがありません")
+        raise SystemExit("データがありません")
     t0, t1 = R.EXPLORE
-    res = evaluate(con, t0, t1, syms)
-    nul = evaluate(con, t0, t1, syms, null=True)
+    print(f"データ: {'1分足' if a.base == 'm1' else '1時間足'} / 銘柄: {','.join(syms)} / 時間足: {','.join(map(str, tfs))}分", flush=True)
+    res = evaluate(con, t0, t1, syms, a.base, tfs)
+    nul = evaluate(con, t0, t1, syms, a.base, tfs, null=True)
     flags = R.bh_flags([{"p": r["p"]} for r in res])
     for r, f in zip(res, flags):
         r["bh_pass"] = int(f)
     tn = np.array([r["t"] for r in nul])
     res.sort(key=lambda r: -r["t"])
     os.makedirs(R.OUT_DIR, exist_ok=True)
-    path = os.path.join(R.OUT_DIR, "patterns_explore.csv")
+    path = os.path.join(R.OUT_DIR, f"patterns_explore{'_m1' if a.base == 'm1' else ''}.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["pattern", "tf", "htf", "exit", "inverse", "n_trades", "trade_mean_bps", "gross_bps", "cost_bps",
@@ -795,7 +876,10 @@ def cmd_explore(a):
                         round(r["p"], 5), r["bh_pass"]])
     passed = [r for r in res if r["bh_pass"] and r["total"] > 0]
     print(f"{len(syms)}銘柄に等配分 / {len(SIGNALS)}パターン / {len(res)}通り(時間足×上位足の条件×決済×向き) / 多重検定補正後も、収益がプラスと言えるもの: {len(passed)}")
-    print(f"t値の目安: 実データの最大 {res[0]['t']:.2f} / 比較用(向きをランダムにしたデータ)の最大 {tn.max():.2f}、上位1% {np.percentile(tn, 99):.2f}、上位5% {np.percentile(tn, 95):.2f}")
+    p99 = np.percentile(tn, 99)
+    k99 = sum(1 for r in res if r["t"] > p99)
+    print(f"t値の目安: 実データの最大 {res[0]['t']:.2f} / 比較用(向きをランダムにしたデータ)の最大 {tn.max():.2f}、上位1% {p99:.2f}、上位5% {np.percentile(tn, 95):.2f}")
+    print(f"比較用の上位1%を超えた実データの組み合わせ: {k99}/{len(res)}(偶然なら約{len(res) // 100})")
     print("\n上位15(t値の順)\nパターン | 足 | 上位足 | 決済 | 向き | 売買 | 1回の平均bps | 年ごとの複利収益 | 月: 平均 プラス月 | 最大下落 | t値")
     for r in res[:15]:
         ys = " ".join(f"{y}年{T.pct(v)}" for y, v in sorted(r["years"].items()))
@@ -818,14 +902,18 @@ def cmd_explore(a):
                      T.mean(r["gross_mean"] for r in rs if not r["inv"]), T.mean(r["cost_mean"] for r in rs)))
     for t, nm, o, v, no, nv, g, c in sorted(rows, reverse=True)[:25]:
         print(f"{nm} | {t:.2f} | {T.pct(o)} | {T.pct(v)} | {T.pct(no)} {T.pct(nv)} | {g:+.1f} {c:.1f}")
-    # 上位足の複合の効果
-    print("\n上位足の条件ごと(1時間足の売買): 収益の平均 元の向き 逆向き | 比較用")
-    for flt in FILTERS[60]:
-        sel = [r for r in res if r["cfg"][1] == 60 and r["cfg"][2] == flt]
-        ns = [r for r in nul if r["cfg"][1] == 60 and r["cfg"][2] == flt]
-        nm = "なし" if not flt else "・".join(f"{h}分" for h in flt)
-        print(f"{nm} | {T.pct(T.mean(r['total'] for r in sel if not r['inv']))} {T.pct(T.mean(r['total'] for r in sel if r['inv']))} | "
-              f"{T.pct(T.mean(r['total'] for r in ns if not r['inv']))} {T.pct(T.mean(r['total'] for r in ns if r['inv']))}")
+    # 上位足の複合の効果(時間足ごと)
+    flt_all = filters_for(tfs)
+    for tf in tfs:
+        if len(flt_all[tf]) < 2:
+            continue
+        print(f"\n上位足の条件ごと({tf}分足の売買): 収益の平均 元の向き 逆向き | 比較用 元の向き 逆向き")
+        for flt in flt_all[tf]:
+            sel = [r for r in res if r["cfg"][1] == tf and r["cfg"][2] == flt]
+            ns = [r for r in nul if r["cfg"][1] == tf and r["cfg"][2] == flt]
+            nm = "なし" if not flt else "・".join(f"{h}分" for h in flt)
+            print(f"{nm} | {T.pct(T.mean(r['total'] for r in sel if not r['inv']))} {T.pct(T.mean(r['total'] for r in sel if r['inv']))} | "
+                  f"{T.pct(T.mean(r['total'] for r in ns if not r['inv']))} {T.pct(T.mean(r['total'] for r in ns if r['inv']))}")
     print(f"\n(全組み合わせは {path} に保存しました)")
     return 0
 
@@ -838,7 +926,9 @@ def cmd_definitions(a):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("explore")
+    e = sub.add_parser("explore")
+    e.add_argument("--base", default="h1", choices=["h1", "m1"])
+    e.add_argument("--symbols")
     sub.add_parser("definitions")
     a = p.parse_args()
     sys.exit({"explore": cmd_explore, "definitions": cmd_definitions}[a.cmd](a))
