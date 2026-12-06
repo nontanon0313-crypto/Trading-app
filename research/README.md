@@ -42,3 +42,5 @@ python papertrade.py update
 - 新しい検証は、仕込みデータで検出できることを確認してから実データで測る。
 
 - トレンドを組み込んだ売買の検証(trend.py)の経緯と結果は TREND.md を参照
+
+- 全パターンの定義は PATTERNS.md、トレンドの検証は TREND.md を参照
