@@ -5,3 +5,6 @@ data/
 *.db
 .venv/
 venv/
+.oanda.json
+research/.oanda.json
+STOP
