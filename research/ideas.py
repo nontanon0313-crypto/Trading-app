@@ -7,6 +7,8 @@
   python ideas.py strength    # 4. 通貨の強弱の順位(FREDの日足、2003〜2011年 / 2012〜2020年 / 2021〜2025年)
   python ideas.py volcarry    # 5. 値動きの荒さに応じたキャリーの保有量(同上)
   python ideas.py ratechg     # 6. 金利差の変化(同上)
+  python ideas.py weekday     # 曜日の偏りを、売買できる時刻(日本時間9時ごろ)の約定で測り直す
+  bigbar・calendar・weekday に --old を付けると、2003〜2011年(探索)と2012〜2020年(確認)で測る。
 
 定義(お任せいただいた内容。結果を見る前に固定):
  共通(1〜3): 約定は trades.py の exec_view と同じ(中値、売買禁止の足では約定しない)。「超過分」は、約定価格からh本後の約定価格までの
@@ -37,6 +39,10 @@
    基準は、直近252日の標準偏差の中央値(その日までに分かる値)。wは0〜3。重みを変えたコストも払う。6組等配分。
  6. 金利差の変化: 月末に、(買う通貨-売る通貨)の金利差の、3か月前からの変化の向きに保有(翌月末まで)。金利はcarry_trend.pyと同じ前月の値。
    変化の向きとキャリーの向きが一致するときだけ保有、も測る。偶然の確認は向きだけをランダムにした200回。
+ 曜日(weekday): 日足の約定価格(trades.py の exec_view。その日の売買禁止でない最初の1時間足の始値=通常9時)から、
+   翌営業日の約定価格までの変化(bps)を、約定した日の曜日(日本時間)で分ける。どちらかの日が売買禁止なら数えない。
+   銘柄ごとに、その曜日の平均と他の曜日の平均の差とt値(ウェルチ)。円を含む4組の平均(同じ日の4組の平均を1つの値とする)も出す。
+   参考: 往復スプレッド(bps)。
 出力: 画面への要約。
 """
 import argparse
@@ -60,6 +66,12 @@ TFS = ((60, "1時間足"), (240, "4時間足"), (1440, "日足"))
 LONG_PERIODS = (("2003〜2011年", R.epoch(2003, 1, 1), R.epoch(2012, 1, 1)),
                 ("2012〜2020年", R.epoch(2012, 1, 1), R.epoch(2021, 1, 1)),
                 ("2021〜2025年", R.epoch(2021, 1, 1), R.epoch(2026, 1, 1)))
+
+
+def set_old(a):
+    if getattr(a, "old", False):
+        TR.PERIODS = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
+        print("期間: 探索=2003〜2011年、確認=2012〜2020年")
 
 
 def fmt(s):
@@ -115,6 +127,7 @@ def add_events(acc, key, d, e, f, base, ban, h):
 
 # ---------------------------------------------------------------- 1. 大きく動いた足
 def cmd_bigbar(a):
+    set_old(a)
     con = sqlite3.connect(R.DB_PATH)
     evh = ev_hours_of(con)
     thr = {}
@@ -203,6 +216,7 @@ def gotoubi_days(days):
 
 
 def cmd_calendar(a):
+    set_old(a)
     con = sqlite3.connect(R.DB_PATH)
     pers = [p for p, _ in TR.PERIODS]
     go = {}
@@ -594,14 +608,79 @@ def cmd_ratechg(a):
     return 0
 
 
+# ---------------------------------------------------------------- 曜日(売買できる時刻で約定)
+def cmd_weekday(a):
+    set_old(a)
+    con = sqlite3.connect(R.DB_PATH)
+    evh = ev_hours_of(con)
+    pers = [p for p, _ in TR.PERIODS]
+    tab = {}
+    jp = {}
+    cost = {}
+    for per, (t0, t1) in TR.PERIODS:
+        for sym in TR.SYMS:
+            ts0 = time.time()
+            try:
+                bars = load_bars(con, sym, t0, t1)
+            except SystemExit as e:
+                print(f"  {per} {sym}: 飛ばしました({e})", flush=True)
+                continue
+            b = bars[1440]
+            tm = TR.exec_view(b, 1440, bars, evh)
+            ban, mid = tm["ban"], tm["mid"]
+            _, wd, _, _, days = TR.jst_parts(tm["t0"])
+            r = (mid[1:] - mid[:-1]) / mid[:-1] * 1e4
+            ok = ~ban[:-1] & ~ban[1:]
+            w = wd[:-1]
+            for k in range(5):
+                tab[(per, sym, k)] = r[ok & (w == k)]
+            cost[(per, sym)] = TR.OANDA[sym] / np.nanmedian(mid) * 1e4
+            if sym in JPY4:
+                for dd, k, x in zip(days[:-1][ok], w[ok], r[ok]):
+                    jp.setdefault(per, {}).setdefault((dd, k), []).append(x)
+            print(f"  {per} {sym}: 完了 ({time.time() - ts0:.0f}秒)", flush=True)
+    wn = "月火水木金"
+    print("\n【曜日の偏り(約定=その日の売買禁止でない最初の1時間足の始値、翌営業日の約定まで)】その曜日の平均 / 他の曜日との差 t値。探索 | 確認")
+    for sym in TR.SYMS:
+        cs = " | ".join(f"{cost[(p, sym)]:.1f}" for p in pers if (p, sym) in cost)
+        print(f"  ■ {sym}  往復スプレッド {cs}bps")
+        for k in range(5):
+            cells = []
+            for p in pers:
+                if (p, sym, k) not in tab:
+                    cells.append("-")
+                    continue
+                x = tab[(p, sym, k)]
+                o = np.concatenate([tab[(p, sym, j)] for j in range(5) if j != k])
+                dm, tv = welch(x, o)
+                cells.append(f"{len(x)}日 平均{x.mean():+.2f} 差{dm:+.2f} t{tv:.2f}")
+            print(f"    {wn[k]}曜: {cells[0]} | {cells[1]}")
+    print("  ■ 円を含む4組の平均(同じ日の4組の平均を1つの値とする)")
+    for k in range(5):
+        cells = []
+        for p in pers:
+            if p not in jp:
+                cells.append("-")
+                continue
+            vals = {kk: np.array([np.mean(v) for (dd, w_), v in jp[p].items() if w_ == kk]) for kk in range(5)}
+            x = vals[k]
+            o = np.concatenate([vals[j] for j in range(5) if j != k])
+            dm, tv = welch(x, o)
+            cells.append(f"{len(x)}日 平均{x.mean():+.2f} 差{dm:+.2f} t{tv:.2f}")
+        print(f"    {wn[k]}曜: {cells[0]} | {cells[1]}")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    for c in ("bigbar", "calendar", "event", "strength", "volcarry", "ratechg"):
-        sub.add_parser(c)
+    for c in ("bigbar", "calendar", "event", "strength", "volcarry", "ratechg", "weekday"):
+        q = sub.add_parser(c)
+        if c in ("bigbar", "calendar", "weekday"):
+            q.add_argument("--old", action="store_true")
     a = p.parse_args()
     fn = {"bigbar": cmd_bigbar, "calendar": cmd_calendar, "event": cmd_event,
-          "strength": cmd_strength, "volcarry": cmd_volcarry, "ratechg": cmd_ratechg}[a.cmd]
+          "strength": cmd_strength, "volcarry": cmd_volcarry, "ratechg": cmd_ratechg, "weekday": cmd_weekday}[a.cmd]
     sys.exit(fn(a))
 
 
