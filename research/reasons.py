@@ -12,7 +12,7 @@
     平均損益の全体との差が、探索期間で2標準誤差以上、確認期間でも同じ符号。
     (7分類の割合は判定に使わない。上位足のラインが近いほど「転換」に入りやすいという、分類の仕組みによる偏りがあるため。
      値動きがランダムな模擬データでも、ラインが近い条件で「良い結果」の割合が大きく上がることを確認済み)
-  - 1つの設定で複数の禁止時の決済(A/B/C)が同じ結論になる場合は、まとめて1つとして数える。
+  - 禁止時の決済(A/B/C)だけが違う設定と、向き(元の向き/逆向き)だけが反対の設定は、同じ結果の裏表なので、まとめて1つとして数える。
 """
 import argparse
 import csv
@@ -85,7 +85,7 @@ def main():
             r2 = d.get(("確認", cond, val))
             if not r2 or r2["n"] < mn // 2:
                 continue
-            elig.add((cfg[1], cfg[2], cfg[3], cfg[5], cond, val))
+            elig.add((cfg[1], cfg[2], cfg[3], cond, val))
             g1, b1, s1 = score(r["cats"])
             g2, b2, s2 = score(r2["cats"])
             se_m = r["sd"] / math.sqrt(r["n"]) if r["sd"] > 0 else 0.0
@@ -93,16 +93,16 @@ def main():
             dm1, dm2 = r["mean"] - ae["mean"], r2["mean"] - ac["mean"]
             if abs(z) >= 2 and dm1 * dm2 > 0:
                 found.append((abs(z), cfg, cond, val, r, r2, dm1, dm2, g1, b1, g2, b2, ge, be, gc, bc))
-    # 禁止時の決済だけが違う設定は、まとめる
+    # 禁止時の決済だけが違う設定と、向きだけが反対の設定(元の向きで勝ちやすい=逆向きで負けやすい。同じ結果の裏表)は、まとめる
     seen = set()
     out = []
     for f in sorted(found, key=lambda z: -z[0]):
-        k = (f[1][1], f[1][2], f[1][3], f[1][5], f[2], f[3])
+        k = (f[1][1], f[1][2], f[1][3], f[2], f[3])
         if k in seen:
             continue
         seen.add(k)
         out.append(f)
-    print(f"対象の設定: {len(summary)}通り / 件数が足りて試した条件: {len(elig)}通り(禁止時の決済の違いをまとめた数) / "
+    print(f"対象の設定: {len(summary)}通り / 件数が足りて試した条件: {len(elig)}通り(禁止時の決済・向きの違いをまとめた数) / "
           f"理由として採用した条件: {len(out)}件 / 偶然だけでも現れる目安: 約{len(elig) * 0.0455 * 0.5:.0f}件"
           f"(探索で2標準誤差を超える確率4.55%×確認で同じ符号になる確率50%)")
     print("\n【結果の7分類の内訳(探索期間、全設定の合計)】")
