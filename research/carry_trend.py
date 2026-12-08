@@ -14,8 +14,8 @@
   - トレンド×キャリー: トレンド(12か月)とキャリーの向きが一致するときだけ保有する。VIX<20の版も測る。
   - スワップ: 保有中は毎日、金利差(年率)×経過日数/365を受け取る(払う)。
     使う金利は、その日の前月の値(公表の遅れを考慮)。証券会社の上乗せ分は、0%と年1%の2通りで測る。
-  - コスト: 売買のたびに、スプレッドの半分(中値からの距離)を払う。FREDには売値・買値がないため、Dukascopyの1時間足(取得済みの期間)の
-    始値のスプレッドの半分を中値で割った値の中央値を、銘柄ごとに全期間で使う。1倍と3倍の2通りで測る。
+  - コスト: 売買のたびに、スプレッドの半分(中値からの距離)を払う。スプレッドは、OANDA NYサーバー・プロコースの公表値の下限
+    (ドル円0.8銭、ユーロ円1.3銭、ポンド円2.8銭、豪ドル円1.6銭、ユーロドル0.8pips、ポンドドル1.3pips)。1倍と3倍の2通りで測る。
   - 収益: 日々の損益は、中値で評価する。戦略が対象とする銘柄に資金を等しく配分し、毎日配分を戻す。レバレッジなし。
   - 偶然かの確認: 保有する月と銘柄はそのままで、向き(買い・売り)だけをランダムにした売買を200回行い、実際の収益を上回った割合を示す。
 """
@@ -45,23 +45,12 @@ VIX_MAX = 20.0
 N_RANDOM = 200
 
 
-def half_spread(con, sym):
-    """Dukascopyの1時間足の始値で、(売値-買値)/2/中値 の中央値"""
-    r = con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()
-    if not r:
-        return None
-    a = np.array(con.execute("SELECT bo,ao FROM h1 WHERE symbol=? AND ts<?", (sym, T1)).fetchall(), dtype=np.float64)
-    if len(a) < 1000:
-        return None
-    hs = (a[:, 1] - a[:, 0]) / (a[:, 1] + a[:, 0])
-    return float(np.median(hs[hs > 0]))
+# スプレッド(価格の単位)。OANDA NYサーバー・プロコース(REST APIで使う口座)の公表値の下限
+SPREAD = {"USDJPY": 0.008, "EURJPY": 0.013, "GBPJPY": 0.028, "AUDJPY": 0.016, "EURUSD": 0.00008, "GBPUSD": 0.00013}
 
 
 def load_daily(con, sym):
     """FREDの日次為替レートから、1日1本の中値を作る。始値と終値は同じ値(その日の正午の値)として扱う。"""
-    hs = half_spread(con, sym)
-    if hs is None:
-        return None
     sers = []
     for sid in FX_SID[sym]:
         sers.append(dict(con.execute("SELECT date,value FROM macro WHERE series=? AND value>0", (sid,)).fetchall()))
@@ -74,7 +63,8 @@ def load_daily(con, sym):
     days = np.array(dates, dtype="datetime64[D]")
     ts = days.astype("datetime64[s]").astype(np.int64)
     ym = days.astype("datetime64[M]").astype(np.int64)   # 1970年1月からの月数
-    return {"ts": ts, "mo": px, "mc": px, "hs": np.full(len(px), hs), "ym": ym, "hs1": hs}
+    hs = SPREAD[sym] / 2 / px                            # 中値に対するスプレッドの半分
+    return {"ts": ts, "mo": px, "mc": px, "hs": hs, "ym": ym, "hs1": float(np.median(hs))}
 
 
 def load_monthly_rates(con):
@@ -225,10 +215,10 @@ def cmd_run(a):
     vix = load_vix(con)
     lack = [s for s in SYMS if s not in data]
     if lack:
-        raise SystemExit(f"為替の日足、または1時間足のスプレッドが不足しています({lack})。python fetch_rates.py run を実行してください")
+        raise SystemExit(f"為替の日足が不足しています({lack})。python fetch_rates.py run を実行してください")
     print("日足(FRED): " + " / ".join(f"{s} {dt.datetime.fromtimestamp(int(d['ts'][0]), UTC):%Y-%m-%d}〜"
                                      f"{dt.datetime.fromtimestamp(int(d['ts'][-1]), UTC):%Y-%m-%d} {len(d['ts'])}日" for s, d in data.items()))
-    print("スプレッドの半分(中値比、Dukascopyの1時間足の中央値): " + " / ".join(f"{s} {d['hs1'] * 1e4:.2f}bp" for s, d in data.items()))
+    print("スプレッドの半分(中値比、OANDAプロコースのスプレッド÷2÷価格の中央値): " + " / ".join(f"{s} {d['hs1'] * 1e4:.2f}bp" for s, d in data.items()))
     print("金利: " + " / ".join(f"{c} {len(v)}か月" for c, v in rates.items()) + f" / VIX {len(vix[0])}日")
     missing = [c for c, v in rates.items() if not v]
     if missing or not len(vix[0]):

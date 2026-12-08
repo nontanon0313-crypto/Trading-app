@@ -1,0 +1,77 @@
+{
+ "mode": "paper",
+ "strategies": [
+  {
+   "id": "fib236-4h-swap",
+   "enabled": false,
+   "pattern": "フィボナッチ23.6%反発",
+   "tf": 240,
+   "exit": "実体",
+   "direction": "逆向き",
+   "ban_exit": "B",
+   "exclude_hv": false,
+   "symbols": [
+    "USDJPY",
+    "EURJPY",
+    "GBPJPY",
+    "AUDJPY",
+    "EURUSD",
+    "GBPUSD"
+   ],
+   "units": 1000,
+   "conditions": {
+    "スワップ": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "wedge-4h-swap",
+   "enabled": false,
+   "pattern": "ウェッジブレイク",
+   "tf": 240,
+   "exit": "実体",
+   "direction": "逆向き",
+   "ban_exit": "B",
+   "exclude_hv": false,
+   "symbols": [
+    "USDJPY",
+    "EURJPY",
+    "GBPJPY",
+    "AUDJPY",
+    "EURUSD",
+    "GBPUSD"
+   ],
+   "units": 1000,
+   "conditions": {
+    "スワップ": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "sma200-4h-swap",
+   "enabled": false,
+   "pattern": "SMA200ブレイク",
+   "tf": 240,
+   "exit": "実体",
+   "direction": "逆向き",
+   "ban_exit": "B",
+   "exclude_hv": false,
+   "symbols": [
+    "USDJPY",
+    "EURJPY",
+    "GBPJPY",
+    "AUDJPY",
+    "EURUSD",
+    "GBPUSD"
+   ],
+   "units": 1000,
+   "conditions": {
+    "スワップ": [
+     1
+    ]
+   }
+  }
+ ]
+}

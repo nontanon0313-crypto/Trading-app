@@ -3,6 +3,7 @@
 
   python trades.py run --base h1     # 1時間足のデータで、1時間足・4時間足・日足の売買(6銘柄)
   python trades.py run --base m1     # 1分足のデータで、5分足の売買(6銘柄)
+  python trades.py run --base h1 --cost standard   # コストを東京サーバー・スタンダードプランにする(既定はNYサーバー・プロコース)
 
 対象: patterns.pyの全62パターン(決済はヒゲ・実体の2通り、向きは元の向き・逆向きの2通り)。銘柄は為替6銘柄(金・銀は除外)。
 期間: 探索(2021〜2023年)と確認(2024〜2025年)を別々に測る。2026年は使わない。
@@ -11,8 +12,9 @@
   - 足: 4時間足・日足は、ニューヨーク市場の終了(東部時間17:00)で区切る(OANDAのMT5のチャートと同じ。日曜・土曜の短い足は作らない)。
   - 約定: シグナルは足の終値で判定し、次の足の始値で約定する。日足は、次の足の始まり(日本時間6〜7時)が売買禁止の時間のため、
     その日の売買禁止でない最初の1時間足の始値(通常は9時)で約定する。損益は、Dukascopyの中値(売値と買値の平均)の変化から、コストを引く。
-  - コスト: OANDA東京サーバー・スタンダードプランのスプレッドの最低値(ドル円0.4銭、ユーロ円0.4銭、ポンド円0.9銭、豪ドル円0.6銭、
-    ユーロドル0.5pips、ポンドドル0.8pips)を、1回の売買(入ってから出るまで)で1回分払う(入りと出で半分ずつ)。
+  - コスト: OANDAのスプレッドの公表値の下限を、1回の売買(入ってから出るまで)で1回分払う(入りと出で半分ずつ)。
+    既定(--cost pro)は、REST APIで使うNYサーバー・プロコース(ドル円0.8銭、ユーロ円1.3銭、ポンド円2.8銭、豪ドル円1.6銭、
+    ユーロドル0.8pips、ポンドドル1.3pips)。--cost standard は東京サーバー・スタンダードプラン(ドル円0.4銭など)。
   - スワップ: 保有中は、金利差(年率%)×保有日数/365を受け取る(払う)。金利は、OECDの3か月物インターバンク金利(全通貨で同じ種類)の、
     その月の前月の値。証券会社の上乗せは含めない。
   - 売買禁止(エントリーしない。約定する時刻=次の足の始値で判定。時刻は日本時間):
@@ -20,7 +22,8 @@
       約定する足の始値のDukascopyのスプレッドが、その銘柄のその期間の中央値の2倍以上(突発ニュース等で広がったとみなす)
   - 売買禁止の時間に決済が来た場合(3通りを別々に測る):
       A: そのまま決済する。決済側のコストは、Dukascopyのその時のスプレッドとOANDAの最低値の大きい方の半分。
-      B: 売買禁止でない最初の足の始値まで待って決済する(待つ間の値動きも損益に含む)。
+      B: 売買禁止でない最初の足の始値まで待って決済する(待つ間の値動きも損益に含む)。4時間足は、禁止が明けた最初の
+         1時間足の始値(通常9時)で決済する。
       C: 毎日4:00に入る前に必ず決済する(4:00以降の最初の足の始値で決済。コストはOANDAの最低値)。それ以外はAと同じ。
          4時間足・日足は、足が4:00をまたぐため対象外。
   - 高ボラ時間(含めた場合と除いた場合を別々に集計): 約定する時刻が、9時台(仲値)・10時台(東京オープン)・
@@ -55,7 +58,10 @@ import research as R
 import trend as T
 
 SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
-OANDA = {"USDJPY": 0.004, "EURJPY": 0.004, "GBPJPY": 0.009, "AUDJPY": 0.006, "EURUSD": 0.00005, "GBPUSD": 0.00008}
+# コスト(スプレッドの公表値の下限、価格の単位)。pro=OANDA NYサーバー・プロコース(REST APIで使う口座)、standard=東京サーバー・スタンダードプラン
+COSTS = {"pro": {"USDJPY": 0.008, "EURJPY": 0.013, "GBPJPY": 0.028, "AUDJPY": 0.016, "EURUSD": 0.00008, "GBPUSD": 0.00013},
+         "standard": {"USDJPY": 0.004, "EURJPY": 0.004, "GBPJPY": 0.009, "AUDJPY": 0.006, "EURUSD": 0.00005, "GBPUSD": 0.00008}}
+OANDA = dict(COSTS["pro"])
 PAIR_CCY = {"USDJPY": ("USD", "JPY"), "EURJPY": ("EUR", "JPY"), "GBPJPY": ("GBP", "JPY"), "AUDJPY": ("AUD", "JPY"),
             "EURUSD": ("EUR", "USD"), "GBPUSD": ("GBP", "USD")}
 RATE_SID = {"USD": "IR3TIB01USM156N", "JPY": "IR3TIB01JPM156N", "EUR": "IR3TIB01EZM156N",
@@ -131,6 +137,32 @@ def exec_view(b, tf, bars, ev_hours):
     return out
 
 
+def h1_view(bars, ev_hours):
+    """1時間足の、約定できる最初の足を探すための配列(4時間足のBで、決済を待つ場合に使う)"""
+    if 60 not in bars:
+        return None
+    h = bars[60]
+    th = time_masks(h, ev_hours)
+    return {"t0": h["t0"], "mid": (h["ao"] + h["bo"]) / 2, "nx": np.r_[next_ok(th["ban"]), len(h["t0"])]}
+
+
+def exit_points(tm, x, xo, var, tf, hv):
+    """決済の時刻と中値。4時間足でBのとき、禁止の時間で決済を待った場合は、禁止が明けた最初の1時間足の始値
+    (通常は日本時間9時)で決済する(4時間足の次の足を待たない。実際の運用と同じ)。"""
+    t, px = tm["t0"][x].astype(np.int64), tm["mid"][x].astype(np.float64)
+    if var != "B" or tf != 240 or hv is None:
+        return t, px
+    dl = np.flatnonzero(x != xo)
+    if len(dl):
+        nh = len(hv["t0"])
+        j = hv["nx"][np.searchsorted(hv["t0"], tm["t0"][xo[dl]])]
+        jj = np.minimum(j, nh - 1)
+        ok = (j < nh) & (hv["t0"][jj] < t[dl])
+        t[dl[ok]] = hv["t0"][jj[ok]]
+        px[dl[ok]] = hv["mid"][jj[ok]]
+    return t, px
+
+
 # ---------- 売買 ----------
 def next_ok(ban):
     n = len(ban)
@@ -139,7 +171,7 @@ def next_ok(ban):
 
 
 def simulate(long, short, exl, exs, ban, nxt, force, variant, n):
-    """戻り値: [(向き, 約定足, 決済足, 強制決済か)]。決済済みのみ。"""
+    """戻り値: [(向き, 約定足, 決済足, 強制決済か, 本来の決済足)]。決済済みのみ。Bで待った場合は、決済足≠本来の決済足。"""
     trades = []
     pos, entry, wait = 0, -1, -1
     ev = np.flatnonzero(long | short | exl | exs | force)
@@ -158,7 +190,7 @@ def simulate(long, short, exl, exs, ban, nxt, force, variant, n):
                     x = int(nxt[x])
                     if x >= n:
                         break
-                trades.append((pos, entry, x, bool(forced and not hit)))
+                trades.append((pos, entry, x, bool(forced and not hit), e))
                 pos = 0
                 if x > e:
                     wait = x
@@ -241,6 +273,7 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
     del m
     dirs = {tf: T.zigzag_dir(bars[tf]["bh"], bars[tf]["bl"]) for tf in need}
     ev_hours = np.unique(ev // 3600)
+    h1v = h1_view(bars, ev_hours)
     cost_px = OANDA[sym]
     info = []
     for tf in tfs:
@@ -271,12 +304,13 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
                     if not tr:
                         continue
                     a = np.array(tr, dtype=np.int64)
-                    d, e, x, fo = a[:, 0], a[:, 1], a[:, 2], a[:, 3].astype(bool)
+                    d, e, x, fo, xo = a[:, 0], a[:, 1], a[:, 2], a[:, 3].astype(bool), a[:, 4]
                     i = e - 1
-                    gross = (mid[x] - mid[e]) / mid[e] * 1e4
+                    tx, mx = exit_points(tm, x, xo, var, tf, h1v)
+                    gross = (mx - mid[e]) / mid[e] * 1e4
                     exit_half = np.where((var != "B") & ban[x] & ~fo, np.maximum(cost_px, tm["spr"][x]), cost_px) / 2
                     cost = (cost_px / 2 + exit_half) / mid[e] * 1e4
-                    days_held = (tm["t0"][x] - tm["t0"][e]) / 86400.0
+                    days_held = (tx - tm["t0"][e]) / 86400.0
                     swap_long = diff[e] * 100 * days_held / 365.0                 # bps(買いで受け取る値)
                     hold = days_held * 24
                     for inv in (False, True):
@@ -350,6 +384,9 @@ def summary(agg, comp, years, base):
 
 
 def cmd_run(a):
+    OANDA.clear()
+    OANDA.update(COSTS[a.cost])
+    print(f"コスト: {a.cost} " + " / ".join(f"{s} {v}" for s, v in OANDA.items()), flush=True)
     con = sqlite3.connect(R.DB_PATH)
     envd = load_env(con)
     agg, comp = Agg(), {}
@@ -376,6 +413,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--base", default="h1", choices=["h1", "m1"])
+    r.add_argument("--cost", default="pro", choices=sorted(COSTS))
     a = p.parse_args()
     sys.exit({"run": cmd_run}[a.cmd](a))
 

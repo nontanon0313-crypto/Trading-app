@@ -191,6 +191,10 @@ class Oanda:
         body = {"longUnits": "ALL"} if side == "long" else {"shortUnits": "ALL"}
         return self.req("PUT", f"/v3/accounts/{self.acc}/positions/{inst(sym)}/close", body=body, retry=False)
 
+    def close_trade(self, trade_id):
+        """取引番号を指定して、その取引だけを全て決済する"""
+        return self.req("PUT", f"/v3/accounts/{self.acc}/trades/{trade_id}/close", body={"units": "ALL"}, retry=False)
+
     def find_trade_by_cid(self, cid):
         j = self.req("GET", f"/v3/accounts/{self.acc}/trades", {"state": "ALL", "count": 50})
         for t in j.get("trades", []):
@@ -385,18 +389,19 @@ def fred_future_dates(release_id, start):
 def cmd_events(a):
     con = open_db(getattr(a, "db", None))
     today = dt.date.today().isoformat()
+    since = (dt.date.today() - dt.timedelta(days=3)).isoformat()    # 発表後24時間以内の判定のため、直近の発表も残す
     rows = []
     for kind, rid in FRED_RELEASE.items():
-        ds = fred_future_dates(rid, today)
+        ds = fred_future_dates(rid, since)
         rows += [(kind, env.et_to_utc_ts(dt.date.fromisoformat(d), 8, 30)) for d in ds]
         print(f"{kind}: {len(ds)}件 " + " ".join(ds[:6]) + (" …" if len(ds) > 6 else ""))
-    fo = [d for d in FOMC_LIVE if d >= today]
+    fo = [d for d in FOMC_LIVE if d >= since]
     rows += [("FOMC", env.et_to_utc_ts(dt.date.fromisoformat(d), 14, 0)) for d in fo]
     print(f"FOMC: {len(fo)}件 " + " ".join(fo))
     con.execute("DELETE FROM events_live")
     con.executemany("INSERT OR REPLACE INTO events_live VALUES(?,?)", rows)
     con.commit()
-    if not fo:
+    if not [d for d in fo if d >= today]:
         print("FOMCの日程が残っていません。oanda.pyのFOMC_LIVEに次の年の日程を追加してください")
     return 0
 

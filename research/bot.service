@@ -1,0 +1,15 @@
+[Unit]
+Description=fx-research 自動売買(bot.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/Trading-app/research
+ExecStart=/usr/bin/python3 bot.py run
+Restart=always
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
