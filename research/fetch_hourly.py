@@ -7,6 +7,7 @@
   python fetch_hourly.py check              # 形式の確認(既存の1分足から作った1時間足と一致するか)。DBへは書き込まない
   python fetch_hourly.py run                # 全銘柄を取得(中断しても再実行で続きから再開)
   python fetch_hourly.py run --symbols GBPJPY,EURJPY --start 2021-01-01
+  python fetch_hourly.py run --start 2003-01-01 --end 2020-12-31   # 期間を指定(2026年は最終テスト用のため取得しない)
 """
 import argparse
 import datetime as dt
@@ -243,6 +244,8 @@ def cmd_run(a):
     start = dt.date.fromisoformat(a.start)
     today = dt.datetime.now(UTC).date()
     end = (today.replace(day=1) - dt.timedelta(days=1))  # 前月まで(当月は未完了)
+    if a.end:
+        end = min(end, dt.date.fromisoformat(a.end))
     con = open_db()
     todo = []
     for sym in syms:
@@ -282,6 +285,7 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--symbols")
     r.add_argument("--start", default="2021-01-01")
+    r.add_argument("--end")
     r.add_argument("--workers", type=int, default=3)
     a = p.parse_args()
     sys.exit({"check": cmd_check, "run": cmd_run}[a.cmd](a))

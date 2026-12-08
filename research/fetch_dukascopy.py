@@ -35,7 +35,7 @@ RANGES = {
     "GBPJPY": (100, 299),
     "AUDJPY": (50, 150),
     "EURUSD": (0.8, 1.9),
-    "GBPUSD": (0.8, 1.9),
+    "GBPUSD": (0.8, 2.5),   # 2007年に2.0を超えたため、上限を広げる(価格の桁の確認用)
 }
 DEFAULT_START = dt.date(2021, 1, 1)
 REC = struct.Struct(">IIIIIf")  # 秒オフセット, 始値, 終値, 安値, 高値, 出来高
