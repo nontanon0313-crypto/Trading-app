@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """日足の包み足の深掘り: どんな包み足の後に、包み足の向きへの値動きが続くか。
 
-  python engulf_dive.py run
+  python engulf_dive.py run           # 2021〜2023年(探索)と2024〜2025年(確認)
+  python engulf_dive.py run --old     # 2003〜2011年と2012〜2020年(区分の境目は2003〜2011年の値で決める)
 
 定義(結果を見る前に固定。足・約定・売買禁止はtrades.pyと同じ):
   - 包み足: patterns.pyの「包み足」(陽線が直前の陰線の実体を包んだら買い、逆は売り)。日足(NY市場の終了で区切る)。元の向き。
@@ -101,7 +102,10 @@ def show(x):
     return f"{len(x)}件 {m:+.1f}bps t{m / (sd / math.sqrt(len(x))) if sd > 0 else 0:.2f}"
 
 
-def cmd_run(_a):
+def cmd_run(a):
+    if getattr(a, "old", False):
+        TR.PERIODS = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
+        print("期間: 探索=2003〜2011年、確認=2012〜2020年")
     con = sqlite3.connect(R.DB_PATH)
     ev_ts = np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64)
     ev_hours = np.unique(ev_ts // 3600)
@@ -142,7 +146,8 @@ def cmd_run(_a):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("run")
+    r = sub.add_parser("run")
+    r.add_argument("--old", action="store_true")
     a = p.parse_args()
     sys.exit({"run": cmd_run}[a.cmd](a))
 
