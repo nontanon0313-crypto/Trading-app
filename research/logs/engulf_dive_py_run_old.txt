@@ -1,0 +1,36 @@
+期間: 探索=2003〜2011年、確認=2012〜2020年
+  探索 USDJPY: 飛ばしました(USDJPYの指定期間にデータがありません)
+  探索 EURJPY: 飛ばしました(EURJPYの指定期間にデータがありません)
+  探索 GBPJPY: 飛ばしました(GBPJPYの指定期間にデータがありません)
+  探索 AUDJPY: 飛ばしました(AUDJPYの指定期間にデータがありません)
+  探索 EURUSD: 飛ばしました(EURUSDの指定期間にデータがありません)
+  探索 GBPUSD: 飛ばしました(GBPUSDの指定期間にデータがありません)
+  確認 USDJPY: 飛ばしました(USDJPYの指定期間にデータがありません)
+  確認 EURJPY: 飛ばしました(EURJPYの指定期間にデータがありません)
+  確認 GBPJPY: 飛ばしました(GBPJPYの指定期間にデータがありません)
+  確認 AUDJPY: 飛ばしました(AUDJPYの指定期間にデータがありません)
+  確認 EURUSD: 飛ばしました(EURUSDの指定期間にデータがありません)
+  確認 GBPUSD: 飛ばしました(GBPUSDの指定期間にデータがありません)
+
+【日足の包み足(元の向き)の後の、包み足の向きへの超過の値動き】(コスト引く前) 探索 | 確認
+  全体 1日後: - | -
+  全体 3日後: - | -
+  全体 6日後: - | -
+
+【前の動き(20本、包み足の向きに揃えて ±2×ATRで区分)】 探索 | 確認
+
+  ■ 前の動き: 逆向き(反転)
+    全体 1日後: - | -
+    全体 3日後: - | -
+    全体 6日後: - | -
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/fx-research/engulf_dive.py", line 200, in <module>
+    main()
+    ~~~~^^
+  File "/data/data/com.termux/files/home/fx-research/engulf_dive.py", line 196, in main
+    sys.exit({"run": cmd_run}[a.cmd](a))
+             ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/data/data/com.termux/files/home/fx-research/engulf_dive.py", line 161, in cmd_run
+    q1, q2 = cuts[f]
+             ~~~~^^^
+KeyError: '逆側のヒゲ'
