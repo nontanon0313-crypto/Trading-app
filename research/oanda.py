@@ -48,7 +48,7 @@ CONF_PATH = os.path.join(HERE, ".oanda.json")
 STOP_PATH = os.path.join(HERE, "STOP")
 URLS = {"practice": "https://api-fxpractice.oanda.com", "live": "https://api-fxtrade.oanda.com"}
 SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
-GRAN = {5: "M5", 60: "H1", 240: "H4", 1440: "D"}
+GRAN = {5: "M5", 60: "H1", 240: "H4", 1440: "D", 10080: "W"}
 # 基準のスプレッド(OANDA証券の公表値の下限。価格の単位)。REST APIはNYサーバーのプロコースのみ。
 BASE_SPREAD = {
     "pro": {"USDJPY": 0.008, "EURJPY": 0.013, "GBPJPY": 0.028, "AUDJPY": 0.016, "EURUSD": 0.00008, "GBPUSD": 0.00013},
@@ -170,7 +170,7 @@ class Oanda:
         """確定した足だけを返す。4時間足・日足はニューヨーク市場の終了(東部時間17:00)で区切る(検証と同じ)。"""
         params = {"granularity": GRAN[tf], "price": "BA", "count": count}
         if tf >= 240:
-            params.update({"dailyAlignment": 17, "alignmentTimezone": "America/New_York"})
+            params.update({"dailyAlignment": 17, "alignmentTimezone": "America/New_York", "weeklyAlignment": "Friday"})
         j = self.req("GET", f"/v3/instruments/{inst(sym)}/candles", params)
         rows = []
         for c in j["candles"]:
@@ -439,7 +439,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
             return self._send(200, {"prices": ps})
         if "/candles" in u.path:
             assert q["price"] == ["BA"], q
-            if q["granularity"][0] in ("H4", "D"):
+            if q["granularity"][0] in ("H4", "D", "W"):
                 assert q["dailyAlignment"] == ["17"] and q["alignmentTimezone"] == ["America/New_York"], q
             cs = [{"time": f"{1765000000 + k * 3600}.000000000", "complete": k < 2, "volume": 10,
                    "bid": {"o": "150.0", "h": "150.2", "l": "149.9", "c": "150.1"},

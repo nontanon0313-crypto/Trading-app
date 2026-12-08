@@ -2,7 +2,7 @@
  "mode": "paper",
  "strategies": [
   {
-   "id": "fib236-4h-swap",
+   "id": "fib236-4h",
    "enabled": false,
    "pattern": "フィボナッチ23.6%反発",
    "tf": 240,
@@ -19,14 +19,10 @@
     "GBPUSD"
    ],
    "units": 1000,
-   "conditions": {
-    "スワップ": [
-     1
-    ]
-   }
+   "conditions": {}
   },
   {
-   "id": "wedge-4h-swap",
+   "id": "wedge-4h",
    "enabled": false,
    "pattern": "ウェッジブレイク",
    "tf": 240,
@@ -43,14 +39,10 @@
     "GBPUSD"
    ],
    "units": 1000,
-   "conditions": {
-    "スワップ": [
-     1
-    ]
-   }
+   "conditions": {}
   },
   {
-   "id": "sma200-4h-swap",
+   "id": "sma200-4h",
    "enabled": false,
    "pattern": "SMA200ブレイク",
    "tf": 240,
@@ -67,11 +59,7 @@
     "GBPUSD"
    ],
    "units": 1000,
-   "conditions": {
-    "スワップ": [
-     1
-    ]
-   }
+   "conditions": {}
   }
  ]
 }

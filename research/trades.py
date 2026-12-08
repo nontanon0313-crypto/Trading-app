@@ -15,8 +15,7 @@
   - コスト: OANDAのスプレッドの公表値の下限を、1回の売買(入ってから出るまで)で1回分払う(入りと出で半分ずつ)。
     既定(--cost pro)は、REST APIで使うNYサーバー・プロコース(ドル円0.8銭、ユーロ円1.3銭、ポンド円2.8銭、豪ドル円1.6銭、
     ユーロドル0.8pips、ポンドドル1.3pips)。--cost standard は東京サーバー・スタンダードプラン(ドル円0.4銭など)。
-  - スワップ: 保有中は、金利差(年率%)×保有日数/365を受け取る(払う)。金利は、OECDの3か月物インターバンク金利(全通貨で同じ種類)の、
-    その月の前月の値。証券会社の上乗せは含めない。
+  - スワップ: 損益にも条件にも含めない(売買のタイミングの評価に、通貨選び・保有の効果を混ぜないため)。
   - 売買禁止(エントリーしない。約定する時刻=次の足の始値で判定。時刻は日本時間):
       毎日4:00〜8:59 / 雇用統計・CPI・FOMCの発表時刻を含む1時間 / 年末年始(12/24〜1/3) /
       約定する足の始値のDukascopyのスプレッドが、その銘柄のその期間の中央値の2倍以上(突発ニュース等で広がったとみなす)
@@ -33,7 +32,17 @@
       上位足のトレンド(5分足→1時間足・4時間足、1時間足→4時間足・日足、4時間足→日足。確定した上位足の現在の波の向き) /
       経済指標(雇用統計・CPI・FOMCの発表前24時間以内=1、発表後24時間以内=2、それ以外=0) /
       VIX(前日までの値が20以上=+1、未満=-1) / 米実質金利(20営業日前より上昇=+1、低下=-1) /
-      スワップ(受け取る側=+1、払う側=-1)
+      上位足ラインまでの距離(売買の向きにある上位足のライン(下記)までの距離÷直前の波形。0.5未満=0、0.5〜1=1、1〜2=2、2以上=3、ライン・波形なし=9) /
+      直前の波形の大きさ(直前の波形÷約定前の足のATR(14)。1未満=0、1〜2=1、2〜4=2、4以上=3、なし=9)
+  - 結果の7分類(決済したときの値動き=中値の変化で判定。上から順に当てはめる):
+      上位足のライン: 約定した時点で確定している、上位足(5分足→1時間足、1時間足→4時間足、4時間足→日足、日足→週足)の
+        直近3つの高値のうち約定価格より上で最も近いもの(レジスタンス)と、直近3つの安値のうち下で最も近いもの(サポート)。
+        高値・安値は波の定義(38.2%の戻り)で決める。
+      トレンド転換プラス/マイナス: 保有中(約定した足〜決済の前の足)に、売買の向き/逆向きの上位足のラインを、
+        この売買の決済と同じブレイクの定義(ヒゲ=高値・安値、実体=終値)で抜け、決済時の値動きがプラス/マイナス。
+      大きくプラス/マイナス: 値動きが、直前の波形(約定した時点で確定している、同じ時間足の最後の1波の値幅)の2倍以上。
+      スプレッド以内: 値動きの大きさが、OANDAのスプレッド(ドル円0.8銭など)以内。
+      僅かにプラス/マイナス: それ以外。
   - 損益の区分: 1回の売買の損益(%、レバレッジなし)を、-1%以下 / -1%〜0%を0.1%刻み / 0%〜1%を0.1%刻み / 1%以上 の22区分に分ける。
   - 時給・日給・月給・年給: 6銘柄に資金を等しく分け、銘柄ごとに売買を複利で積み重ねた、期間全体の収益を、
     1時間・1日・1か月・1年あたりの複利に換算する(暦の時間。レバレッジなし)。
@@ -73,8 +82,11 @@ EXITS = ("ヒゲ", "実体")
 JST = 9 * 3600
 EDGES = np.round(np.r_[np.arange(-1.0, 0.0, 0.1), np.arange(0.0, 1.01, 0.1)], 1)   # 21個の境界 → 22区分
 BIN_LABELS = ["-1%以下"] + [f"{EDGES[k]:+.1f}〜{EDGES[k + 1]:+.1f}%" for k in range(len(EDGES) - 1)] + ["+1%以上"]
-COND_NAMES = ("時刻", "曜日", "同じ足のトレンド", "上位足1のトレンド", "上位足2のトレンド", "経済指標", "VIX", "米実質金利", "スワップ")
-DIR_CONDS = {"同じ足のトレンド", "上位足1のトレンド", "上位足2のトレンド", "スワップ"}
+COND_NAMES = ("時刻", "曜日", "同じ足のトレンド", "上位足1のトレンド", "上位足2のトレンド", "経済指標", "VIX", "米実質金利",
+              "上位足ラインまでの距離", "直前の波形の大きさ")
+DIR_CONDS = {"同じ足のトレンド", "上位足1のトレンド", "上位足2のトレンド", "上位足ラインまでの距離"}
+CAT_LABELS = ["転換マイナス", "大きくマイナス", "僅かにマイナス", "スプレッド以内", "僅かにプラス", "大きくプラス", "転換プラス"]
+LINE_TF = {5: 60, 60: 240, 240: 1440, 1440: 10080}       # トレンド転換の判定に使う上位足
 
 
 # ---------- 時刻 ----------
@@ -135,6 +147,68 @@ def exec_view(b, tf, bars, ev_hours):
     out["t0"] = h["t0"][jj]
     out["n_ban"] = {"その日に約定できない": int((~ok).sum())}
     return out
+
+
+class RangeMax:
+    """区間[l, r]の最大値を一度に多数求める(スパーステーブル)"""
+
+    def __init__(self, a):
+        self.t = [np.asarray(a, dtype=np.float64)]
+        k = 1
+        while 2 * k <= len(a):
+            p = self.t[-1]
+            self.t.append(np.maximum(p[:-k], p[k:]))
+            k *= 2
+
+    def query(self, lo, hi):
+        ln = hi - lo + 1
+        j = np.floor(np.log2(np.maximum(ln, 1))).astype(np.int64)
+        out = np.empty(len(lo))
+        for q in np.unique(j):
+            m = j == q
+            tq = self.t[q]
+            out[m] = np.maximum(tq[lo[m]], tq[hi[m] - (1 << q) + 1])
+        return out
+
+
+def line_view(b, hb, mid):
+    """各足を約定の足としたときの、上位足のライン(上・下)。上位足の足の始まりが約定時刻以前のものの状態(確定した節目のみ)"""
+    hs = P.pivot_state(hb["bh"], hb["bl"])
+    k = np.searchsorted(hb["ts"], b["t0"], side="right") - 1
+    ok = k >= 0
+    kk = np.maximum(k, 0)
+    hv, lv = hs["hv"][kk], hs["lv"][kk]
+    m = mid[:, None]
+    up = np.where(np.isfinite(hv) & (hv > m), hv, np.inf).min(axis=1)
+    dn = np.where(np.isfinite(lv) & (lv < m), lv, -np.inf).max(axis=1)
+    up = np.where(ok & np.isfinite(up), up, np.nan)
+    dn = np.where(ok & np.isfinite(dn), dn, np.nan)
+    return up, dn
+
+
+def wave_view(cx):
+    """各足を約定の足としたときの、直前の波形(確定した最後の2つの節目の差)と、約定前の足のATR"""
+    pv = cx.S["pv"]
+    w = np.abs(pv[:, -1] - pv[:, -2])
+    atr = np.r_[np.nan, cx.atr[:-1]]
+    return w, atr
+
+
+def bin_code(v, edges):
+    """edgesで区切った区分(0,1,2,...)。値がない場合は9"""
+    out = np.searchsorted(np.asarray(edges), v, side="right").astype(np.int64)
+    return np.where(np.isfinite(v), out, 9)
+
+
+def classify(dd, move, spread, wave, brk_fav, brk_adv):
+    """結果の7分類(-3〜+3)。move: 売買の向きの値動き(価格)"""
+    c = np.where(move > 0, 1, -1)
+    c = np.where(np.abs(move) <= spread, 0, c)
+    big = np.isfinite(wave) & (np.abs(move) >= 2 * wave)
+    c = np.where(big, np.where(move > 0, 2, -2), c)
+    c = np.where((move > 0) & brk_fav, 3, c)
+    c = np.where((move < 0) & brk_adv, -3, c)
+    return c
 
 
 def h1_view(bars, ev_hours):
@@ -238,37 +312,38 @@ def rate_diff_month(rates, sym, ym):
 
 # ---------- 集計 ----------
 class Agg:
-    """キー → [件数, 合計, 二乗和, 勝ち数, 保有時間の合計, 22区分の件数]"""
+    """キー → [件数, 合計, 二乗和, 勝ち数, 保有時間の合計, 22区分の件数, 7分類の件数]"""
 
     def __init__(self):
         self.d = {}
 
-    def add(self, key, net, hold, groups):
-        """groups: {条件名: 値の配列}。全体と、条件ごとの値で集計する。"""
+    def add(self, key, net, hold, groups, cat):
+        """groups: {条件名: 値の配列}。全体と、条件ごとの値で集計する。cat: 結果の7分類(-3〜+3)"""
         bins = np.searchsorted(EDGES, net / 100.0, side="right")     # 0..21(区分は%で判定)
-        self._add(key + ("全体", 0), net, hold, bins)
+        self._add(key + ("全体", 0), net, hold, bins, cat)
         for name, vals in groups.items():
             for v in np.unique(vals):
                 m = vals == v
-                self._add(key + (name, int(v)), net[m], hold[m], bins[m])
+                self._add(key + (name, int(v)), net[m], hold[m], bins[m], cat[m])
 
-    def _add(self, key, net, hold, bins):
+    def _add(self, key, net, hold, bins, cat):
         r = self.d.get(key)
         if r is None:
-            r = self.d[key] = [0, 0.0, 0.0, 0, 0.0, np.zeros(22, dtype=np.int64)]
+            r = self.d[key] = [0, 0.0, 0.0, 0, 0.0, np.zeros(22, dtype=np.int64), np.zeros(7, dtype=np.int64)]
         r[0] += len(net)
         r[1] += float(net.sum())
         r[2] += float((net * net).sum())
         r[3] += int((net > 0).sum())
         r[4] += float(hold.sum())
         r[5] += np.bincount(bins, minlength=22)
+        r[6] += np.bincount(cat + 3, minlength=7)
 
 
 def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
     rates, macro, ev = envd
     tfs = BASE_TFS[base]
     m = P.load_m1_active(con, sym, t0, t1) if base == "m1" else R.load_1m(con, sym, t0, t1, table="h1")
-    need = sorted(set(tfs) | {h for tf in tfs for h in HTF_OF[tf]})
+    need = sorted(set(tfs) | {h for tf in tfs for h in HTF_OF[tf]} | {LINE_TF[tf] for tf in tfs})
     bars = {tf: R.resample(m, tf) for tf in need}
     del m
     dirs = {tf: T.zigzag_dir(bars[tf]["bh"], bars[tf]["bl"]) for tf in need}
@@ -291,8 +366,10 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
         evs = env.event_state(b["ts"], tf * 60, ev)
         vix = env.map_daily_to_bars(b["ts"], tf * 60, *macro["VIXCLS"])
         rr = env.map_daily_to_bars(b["ts"], tf * 60, *macro["DFII10"])
-        ym = (tm["t0"] + JST).astype("datetime64[s]").astype("datetime64[M]").astype(np.int64)
-        diff = np.array([rate_diff_month(rates, sym, int(y)) for y in ym])
+        up_line, dn_line = line_view(b, bars[LINE_TF[tf]], mid)
+        wave, atr_prev = wave_view(cx)
+        wave_bin = bin_code(wave / atr_prev, [1, 2, 4])
+        rmax = {"ヒゲ": (RangeMax(b["bh"]), RangeMax(-b["bl"])), "実体": (RangeMax(b["bc"]), RangeMax(-b["bc"]))}
         variants = ("A", "B", "C") if tf <= 60 else ("A", "B")
         info.append(f"{tf}分足{n}本 売買禁止の足: " + " ".join(f"{k}{v}" for k, v in tm["n_ban"].items()))
         for name, _, _, fn in P.SIGNALS:
@@ -310,23 +387,32 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
                     gross = (mx - mid[e]) / mid[e] * 1e4
                     exit_half = np.where((var != "B") & ban[x] & ~fo, np.maximum(cost_px, tm["spr"][x]), cost_px) / 2
                     cost = (cost_px / 2 + exit_half) / mid[e] * 1e4
-                    days_held = (tx - tm["t0"][e]) / 86400.0
-                    swap_long = diff[e] * 100 * days_held / 365.0                 # bps(買いで受け取る値)
-                    hold = days_held * 24
+                    hold = (tx - tm["t0"][e]) / 3600.0
+                    hi_max = rmax[exd][0].query(e, np.maximum(x - 1, e))         # 保有中の高値(実体なら終値)の最大
+                    lo_min = -rmax[exd][1].query(e, np.maximum(x - 1, e))        # 保有中の安値(実体なら終値)の最小
+                    brk_up = np.isfinite(up_line[e]) & (hi_max > np.nan_to_num(up_line[e], nan=np.inf))
+                    brk_dn = np.isfinite(dn_line[e]) & (lo_min < np.nan_to_num(dn_line[e], nan=-np.inf))
+                    move_long = mx - mid[e]
                     for inv in (False, True):
                         dd = -d if inv else d
-                        net = dd * gross - cost + dd * swap_long
+                        net = dd * gross - cost
+                        long_side = dd > 0
+                        cat = classify(dd, dd * move_long, cost_px, wave[e],
+                                       np.where(long_side, brk_up, brk_dn), np.where(long_side, brk_dn, brk_up))
+                        dist = np.where(long_side, up_line[e] - mid[e], mid[e] - dn_line[e]) / wave[e]
                         groups = {"時刻": tm["hour"][e], "曜日": tm["wday"][e],
                                   "同じ足のトレンド": dirs[tf][i] * dd, "上位足1のトレンド": htf[0][i] * dd,
                                   "上位足2のトレンド": htf[1][i] * dd, "経済指標": evs[i], "VIX": vix[i],
-                                  "米実質金利": rr[i], "スワップ": np.sign(diff[e]) * dd}
+                                  "米実質金利": rr[i], "上位足ラインまでの距離": bin_code(dist, [0.5, 1, 2]),
+                                  "直前の波形の大きさ": wave_bin[e]}
                         groups = {k: np.asarray(v, dtype=np.int64) for k, v in groups.items()}
                         cfg = (base, name, tf, exd, var, "逆向き" if inv else "元の向き")
                         hvm = tm["hv"][e]
                         for hv_mode, msk in (("高ボラ時間込み", np.ones(len(net), bool)), ("高ボラ時間除外", ~hvm)):
                             if not msk.any():
                                 continue
-                            agg.add(cfg + (period, hv_mode), net[msk], hold[msk], {k: v[msk] for k, v in groups.items()})
+                            agg.add(cfg + (period, hv_mode), net[msk], hold[msk], {k: v[msk] for k, v in groups.items()},
+                                    cat[msk])
                             key = cfg + (period, hv_mode)
                             comp.setdefault(key, {})[sym] = float(np.prod(1 + net[msk] / 1e4))
     return info
@@ -336,9 +422,10 @@ def write_csv(path, agg, comp, years):
     with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["データ", "パターン", "時間足", "決済", "禁止時間の決済", "向き", "期間", "高ボラ時間", "条件", "値",
-                    "件数", "平均bps", "標準偏差bps", "t値", "勝率", "平均保有時間", "年給", "月給", "日給", "時給"] + BIN_LABELS)
+                    "件数", "平均bps", "標準偏差bps", "t値", "勝率", "平均保有時間", "年給", "月給", "日給", "時給"] + BIN_LABELS
+                   + CAT_LABELS)
         for key, r in sorted(agg.d.items(), key=lambda kv: tuple(map(str, kv[0]))):
-            n, s, s2, wins, hold, bins = r
+            n, s, s2, wins, hold, bins, cats = r
             mean = s / n
             sd = math.sqrt(max(s2 / n - mean * mean, 0.0) * n / (n - 1)) if n > 1 else 0.0
             t = mean / (sd / math.sqrt(n)) if sd > 0 else 0.0
@@ -352,7 +439,7 @@ def write_csv(path, agg, comp, years):
                     yr, mo = f"{a:.5f}", f"{(1 + a) ** (1 / 12) - 1:.6f}" if a > -1 else ""
                     dy, hr = (f"{(1 + a) ** (1 / 365.25) - 1:.7f}", f"{(1 + a) ** (1 / 8766) - 1:.8f}") if a > -1 else ("", "")
             w.writerow(list(map(str, key)) + [n, f"{mean:.3f}", f"{sd:.3f}", f"{t:.3f}", f"{wins / n:.4f}", f"{hold / n:.2f}",
-                                              yr, mo, dy, hr] + [int(v) for v in bins])
+                                              yr, mo, dy, hr] + [int(v) for v in bins] + [int(v) for v in cats])
 
 
 def summary(agg, comp, years, base):

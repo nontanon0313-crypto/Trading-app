@@ -12,9 +12,10 @@
   - 売買禁止(日本時間4:00〜8:59、指標の発表時刻を含む1時間、12/24〜1/3、スプレッドが基準の2倍以上)には新規の注文をしない。
     禁止で入れなかったシグナルは捨てる。日足は、その日の禁止でない時間(通常9時)まで待って約定する。
   - 禁止の時間に決済が来た場合: A=そのまま決済 / B=禁止が明けるまで待つ / C=毎日4:00の前(3:58以降)に必ず決済し、それ以外はA。
-  - 条件(conditions)は、検証の集計と同じ名前・値で書く。複数の値はいずれかに一致すればよい。全ての条件を満たしたときだけ入る。
-      時刻(約定する時刻 0〜23) / 曜日(月=0〜金=4) / 同じ足のトレンド・上位足1のトレンド・上位足2のトレンド・スワップ(売買の向きと同じ=1、逆=-1、不明=0) /
-      経済指標(発表前24時間=1、発表後24時間=2、それ以外=0) / VIX(20以上=1、未満=-1) / 米実質金利(上昇=1、低下=-1)
+  - 条件(conditions)は、検証の集計(trades.py)と同じ名前・値で書く。複数の値はいずれかに一致すればよい。全ての条件を満たしたときだけ入る。
+      時刻(約定する時刻 0〜23) / 曜日(月=0〜金=4) / 同じ足のトレンド・上位足1のトレンド・上位足2のトレンド(売買の向きと同じ=1、逆=-1、不明=0) /
+      経済指標(発表前24時間=1、発表後24時間=2、それ以外=0) / VIX(20以上=1、未満=-1) / 米実質金利(上昇=1、低下=-1) /
+      上位足ラインまでの距離(0.5未満=0、0.5〜1=1、1〜2=2、2以上=3、なし=9) / 直前の波形の大きさ(ATR比 1未満=0、1〜2=1、2〜4=2、4以上=3、なし=9)
   - 1つの銘柄は、同時に1つの手法だけが保有する(他の手法が保有中なら入らない)。
   - mode が paper なら注文を送らず、その時の売値・買値で約定したものとして記録する(デモの代わり)。live なら注文を送る。
   - ~/fx-research/STOP があると、新規・決済とも何もしない。
@@ -50,6 +51,7 @@ COUNT = 5000                     # 判定に使う足の本数(OANDAの1回の�
 JST = 9 * 3600
 SIGNAL_FN = {name: fn for name, _, _, fn in P.SIGNALS}
 TIME_CONDS = ("時刻", "曜日")
+EXEC_CONDS = TIME_CONDS + ("上位足ラインまでの距離", "直前の波形の大きさ")   # 約定する時点(現在値)で判定する条件
 
 
 # ---------- 手法の設定 ----------
@@ -98,13 +100,15 @@ def open_db(path=None):
     con.executescript("""
     CREATE TABLE IF NOT EXISTS bot_pos(sid TEXT, symbol TEXT, dir INTEGER, units INTEGER, entry_ts INTEGER, entry_px REAL,
         trade_id TEXT, exit_pending INTEGER, mode TEXT, PRIMARY KEY(sid, symbol));
-    CREATE TABLE IF NOT EXISTS bot_pend(sid TEXT, symbol TEXT, dir INTEGER, expiry INTEGER, PRIMARY KEY(sid, symbol));
+    CREATE TABLE IF NOT EXISTS bot_pend(sid TEXT, symbol TEXT, dir INTEGER, expiry INTEGER, info TEXT, PRIMARY KEY(sid, symbol));
     CREATE TABLE IF NOT EXISTS bot_seen(sid TEXT, symbol TEXT, bar_ts INTEGER, PRIMARY KEY(sid, symbol));
     CREATE TABLE IF NOT EXISTS bot_trades(sid TEXT, symbol TEXT, dir INTEGER, units INTEGER, entry_ts INTEGER, entry_px REAL,
         exit_ts INTEGER, exit_px REAL, pnl_bps REAL, reason TEXT, mode TEXT);
     CREATE TABLE IF NOT EXISTS bot_log(ts INTEGER, text TEXT);
     CREATE TABLE IF NOT EXISTS macro(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date));
     """)
+    if "info" not in [r[1] for r in con.execute("PRAGMA table_info(bot_pend)")]:
+        con.execute("ALTER TABLE bot_pend ADD COLUMN info TEXT")
     return con
 
 
@@ -182,14 +186,31 @@ class Bot:
         ev = np.array([r[0] for r in self.con.execute("SELECT ts FROM events_live ORDER BY ts")], dtype=np.int64)
         evs = int(env.event_state(b["ts"][i:], tf * 60, ev)[0]) if len(ev) else 0
         ms = self.macro_states(now)
-        diff = self.rate_diff(sym, now)
         conds = {}
         for d in (1, -1):
             conds[d] = {"同じ足のトレンド": int(dirs[i]) * d, "上位足1のトレンド": htf[0] * d, "上位足2のトレンド": htf[1] * d,
-                        "経済指標": evs, "VIX": ms["VIX"], "米実質金利": ms["米実質金利"],
-                        "スワップ": (0 if diff is None else int(np.sign(diff))) * d}
+                        "経済指標": evs, "VIX": ms["VIX"], "米実質金利": ms["米実質金利"]}
+        # 約定する足の時点の状態(確定した足だけを使う): 末尾に仮の足を1本足し、その足の位置の状態を読む(その足自身は使われない)
+        lb = self.bars(sym, TR.LINE_TF[tf])
+        hs = P.pivot_state(np.r_[lb["bh"], lb["bh"][-1]], np.r_[lb["bl"], lb["bl"][-1]])
+        ws = P.pivot_state(np.r_[b["bh"], b["bh"][-1]], np.r_[b["bl"], b["bl"][-1]])
+        pv = ws["pv"][-1]
+        info = {"hv": [float(v) for v in hs["hv"][-1]], "lv": [float(v) for v in hs["lv"][-1]],
+                "w": float(abs(pv[-1] - pv[-2])), "atr": float(cx.atr[-1])}
         return {"long": sig_long, "short": sig_short, "ex_long": ex_long, "ex_short": ex_short, "conds": conds,
-                "bar": int(b["ts"][i])}
+                "bar": int(b["ts"][i]), "info": info}
+
+    @staticmethod
+    def exec_conds(info, d, mid, j):
+        """約定する時点の条件: 時刻・曜日・上位足ラインまでの距離・直前の波形の大きさ(検証のtrades.pyと同じ区分)"""
+        hv = [v for v in info["hv"] if np.isfinite(v) and v > mid]
+        lv = [v for v in info["lv"] if np.isfinite(v) and v < mid]
+        line = (min(hv) if hv else np.nan) if d > 0 else (max(lv) if lv else np.nan)
+        dist = (line - mid if d > 0 else mid - line) / info["w"] if info["w"] else np.nan
+        wv = info["w"] / info["atr"] if info["atr"] else np.nan
+        return {"時刻": j.hour, "曜日": j.weekday(),
+                "上位足ラインまでの距離": int(TR.bin_code(np.array([dist]), [0.5, 1, 2])[0]),
+                "直前の波形の大きさ": int(TR.bin_code(np.array([wv]), [1, 2, 4])[0])}
 
     def conds_ok(self, st, vals, names):
         for c, want in st["conditions"].items():
@@ -278,9 +299,10 @@ class Bot:
                 exiting = True
             if (not pos or exiting) and e["long"] != e["short"]:
                 d = 1 if e["long"] else -1
-                if self.conds_ok(st, e["conds"][d], set(TR.COND_NAMES) - set(TIME_CONDS)):
+                if self.conds_ok(st, e["conds"][d], set(TR.COND_NAMES) - set(EXEC_CONDS)):
                     expiry = last + 7 * 86400 if tf == 1440 else last + tf * 60 + 120
-                    self.con.execute("INSERT OR REPLACE INTO bot_pend VALUES(?,?,?,?)", (sid, sym, d, expiry))
+                    self.con.execute("INSERT OR REPLACE INTO bot_pend VALUES(?,?,?,?,?)",
+                                     (sid, sym, d, expiry, json.dumps(e["info"])))
             self.con.execute("UPDATE bot_seen SET bar_ts=? WHERE sid=? AND symbol=?", (last, sid, sym))
             self.con.commit()
         if price is None or not price.get("tradeable", True):
@@ -299,10 +321,10 @@ class Bot:
         if pos and st["ban_exit"] == "C" and j.hour == 3 and j.minute >= 58:
             self.exit(st, sym, pos, now, price, "4時前の強制決済")
             pos = None
-        pend = self.con.execute("SELECT dir, expiry FROM bot_pend WHERE sid=? AND symbol=?", (sid, sym)).fetchone()
+        pend = self.con.execute("SELECT dir, expiry, info FROM bot_pend WHERE sid=? AND symbol=?", (sid, sym)).fetchone()
         if not pend:
             return
-        d, expiry = pend
+        d, expiry, info = pend
         drop = now > expiry or delayed or pos is not None
         if not drop and why:
             if tf == 1440:
@@ -313,7 +335,7 @@ class Bot:
             other = self.con.execute("SELECT sid FROM bot_pos WHERE symbol=? AND sid<>?", (sym, sid)).fetchone()
             if (st["exclude_hv"] and hv) or other or not price.get("tradeable", True):
                 drop = True
-            elif not self.conds_ok(st, {"時刻": j.hour, "曜日": j.weekday()}, TIME_CONDS):
+            elif not self.conds_ok(st, self.exec_conds(json.loads(info), d, (price["bid"] + price["ask"]) / 2, j), EXEC_CONDS):
                 drop = True
             else:
                 self.enter(st, sym, d, now, price)
@@ -462,6 +484,21 @@ def backtest_trades(h1, sym, st, t_start):
         long = long & np.isin(hd * 1, want)
         short = short & np.isin(hd * -1, want)
     tm = TR.exec_view(b, tf, {60: m}, np.array([], dtype=np.int64))
+    c = st["conditions"]
+    if "上位足ラインまでの距離" in c or "直前の波形の大きさ" in c:
+        upl, dnl = TR.line_view(b, R.resample(m, TR.LINE_TF[tf]), tm["mid"])
+        w, atr = TR.wave_view(cx)
+        nx = lambda a: np.r_[a[1:], np.nan]                                  # シグナルの足iに、約定の足i+1の値を並べる
+        okl = np.ones(n, bool)
+        oks = np.ones(n, bool)
+        if "上位足ラインまでの距離" in c:
+            okl &= np.isin(TR.bin_code(nx((upl - tm["mid"]) / w), [0.5, 1, 2]), c["上位足ラインまでの距離"])
+            oks &= np.isin(TR.bin_code(nx((tm["mid"] - dnl) / w), [0.5, 1, 2]), c["上位足ラインまでの距離"])
+        if "直前の波形の大きさ" in c:
+            wb = np.isin(TR.bin_code(nx(w / atr), [1, 2, 4]), c["直前の波形の大きさ"])
+            okl &= wb
+            oks &= wb
+        long, short = long & okl, short & oks
     force = np.r_[tm["night"][1:] & ~tm["night"][:-1], False]
     tr = TR.simulate(long, short, dn, up, tm["ban"], TR.next_ok(tm["ban"]), force, st["ban_exit"], n)
     if not tr:
@@ -497,6 +534,10 @@ def cmd_selftest(_a):
          "symbols": ["USDJPY"], "units": 1000, "conditions": {"上位足1のトレンド": [1]}},
         {"id": "d1440", "pattern": "高値安値ブレイク実体", "tf": 1440, "exit": "ヒゲ", "direction": "元の向き", "ban_exit": "B",
          "symbols": ["EURJPY"], "units": 1000},
+        {"id": "line60", "pattern": "高値安値ブレイク実体", "tf": 60, "exit": "実体", "direction": "逆向き", "ban_exit": "A",
+         "symbols": ["EURUSD"], "units": 1000, "conditions": {"上位足ラインまでの距離": [1, 2, 3], "直前の波形の大きさ": [1, 2]}},
+        {"id": "line240", "pattern": "高値安値ブレイク実体", "tf": 240, "exit": "ヒゲ", "direction": "逆向き", "ban_exit": "B",
+         "symbols": ["EURJPY"], "units": 1000, "conditions": {"上位足ラインまでの距離": [0, 1, 9], "直前の波形の大きさ": [1, 2, 3]}},
     ]
     for cs in cases:
         cs.setdefault("conditions", {})
@@ -515,8 +556,11 @@ def cmd_selftest(_a):
             now += 3600
         got = sorted((d, (ets // 3600) * 3600, (xts // 3600) * 3600 + (3600 if r.startswith("4時前") else 0))
                      for d, ets, xts, r in con.execute("SELECT dir, entry_ts, exit_ts, reason FROM bot_trades"))
-        lo, hi = t_start + 3 * 86400, t_end - 3600          # 起動直後(検証側は起動前から保有している場合がある)と最後は比べない
-        want = [w for w in backtest_trades(h1, cs["symbols"][0], cs, t_start) if lo <= w[1] and w[2] < hi]
+        allw = backtest_trades(h1, cs["symbols"][0], cs, 0)
+        # 起動前から検証側が保有していた売買が終わるまで(本体は起動時に保有なしで始まる)と、最後は比べない
+        lo = max([t_start + 3 * 86400] + [w[2] for w in allw if w[1] < t_start + 3 * 86400 < w[2] or w[1] < t_start < w[2]])
+        hi = t_end - 3600
+        want = [w for w in allw if lo <= w[1] and w[2] < hi]
         got = [g for g in got if lo <= g[1] and g[2] < hi]
         miss = sorted(set(want) ^ set(got))
         check(f"{cs['id']}: 検証と同じ売買になる(検証{len(want)}件 / 本体{len(got)}件 / 違い{len(miss)}件)",
