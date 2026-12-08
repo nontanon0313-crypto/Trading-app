@@ -20,6 +20,7 @@
   - 前の動き(20本): 20日前の終値から前日の終値までの動き ÷ ATR を、包み足の向きに揃えて
       +2以上=同じ向き(押し・戻りからの再開)、-2以下=逆向き(反転)、その間=レンジ に分ける。
       前の動きの区分ごとに、全体と、逆側のヒゲ・極値の時刻・極値から終値までの3等分(境目は上と同じ)を出す。
+  - 買いと売りの別: 買いの包み足と売りの包み足を分け、全体・前の動きの区分ごと・銘柄ごとに出す(値は上と同じ超過分)。
   - 区分: 各特徴を、探索期間(2021〜2023年)の包み足の値で3等分した境目(小・中・大)で分け、確認期間(2024〜2025年)にも同じ境目を使う。
 出力: 画面への要約。
 """
@@ -82,7 +83,7 @@ def collect(con, sym, t0, t1, ev_hours):
         feats = {"前日の実体": abs(c[i - 1] - o[i - 1]) / atr[i], "包み足の実体": abs(c[i] - o[i]) / atr[i],
                  "包み足の値幅": rng / atr[i], "逆側のヒゲ": wick,
                  "直前5日の逆向きの動き": -d * (c[i - 1] - c[i - 6]) / atr[i], "極値の時刻": t_ext, "極値から終値まで": t_end,
-                 "前の動き": d * (c[i - 1] - c[i - 1 - PRE_N]) / atr[i]}
+                 "前の動き": d * (c[i - 1] - c[i - 1 - PRE_N]) / atr[i], "向き": d, "銘柄": sym}
         ex = {h: (d * fwd[h][i + 1] - d * base[h]) if np.isfinite(fwd[h][i + 1]) else np.nan for h in HS}
         ev.append((sym, d, i + 1, feats, ex))
     return ev
@@ -166,6 +167,23 @@ def cmd_run(a):
                                  if lo_ <= ft["前の動き"] < hi_ and np.isfinite(ft[f]) and a_ <= ft[f] < b_]) for p, _ in TR.PERIODS]
                     parts.append(f"{lab2}: {row[0]} | {row[1]}")
                 print(f"      {h}日後  " + "  /  ".join(parts))
+    print("\n【買いと売りの別】 探索 | 確認")
+    pres = ((PRE_LABS[0], -np.inf, -PRE_TH), (PRE_LABS[1], -PRE_TH, PRE_TH), (PRE_LABS[2], PRE_TH, np.inf))
+    for dv, dl in ((1, "買い"), (-1, "売り")):
+        print(f"\n  ■ {dl}の包み足")
+        for h in HS:
+            row = [show([x for ft, x in thin_events(data[p], h) if ft["向き"] == dv]) for p, _ in TR.PERIODS]
+            print(f"    全体 {h}日後: {row[0]} | {row[1]}")
+        for lab, lo_, hi_ in pres:
+            for h in HS:
+                row = [show([x for ft, x in thin_events(data[p], h) if ft["向き"] == dv and lo_ <= ft["前の動き"] < hi_])
+                       for p, _ in TR.PERIODS]
+                print(f"    前の動き {lab} {h}日後: {row[0]} | {row[1]}")
+        for sym in TR.SYMS:
+            for h in HS:
+                row = [show([x for ft, x in thin_events(data[p], h) if ft["向き"] == dv and ft["銘柄"] == sym])
+                       for p, _ in TR.PERIODS]
+                print(f"    {sym} {h}日後: {row[0]} | {row[1]}")
     return 0
 
 
