@@ -11,7 +11,8 @@
       決済1: 反対側へのブレイク(ヒゲ/実体)、禁止時A。
       決済2: 決まった本数(1・2・3・6本)で決済、禁止時A(hold_exit.pyと同じ。シグナルの始まりだけで入る)。
   - 条件: 週足のラインまでの距離(trades.pyと同じ定義)が0.5倍未満の売買だけの成績も出す(2021〜2025年で残った条件)。
-  - 損益: 中値の変化からコストを引いたbps。スワップは含めない。
+    キャリーの向き(carry_timing.pyと同じ: 前月の短期金利で金利の高い通貨を買う向き)と同じ向きの売買だけの成績も出す。
+  - 損益: 中値の変化からコストを引いたbps(スワップなし)。キャリーの向きの売買は、スワップ込み(金利差×保有日数/365.25)も出す。
   - 指標の発表時刻の売買禁止は、指標の日時を取得済みの期間(2020年以降)だけに効く。2003〜2020年は、それ以外の売買禁止だけを使う。
 出力: 画面への要約(logs/candle_check.txtとして記録)。
 """
@@ -53,6 +54,7 @@ def show(r):
 def cmd_run(_a):
     con = sqlite3.connect(R.DB_PATH)
     ev = np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64)   # 指標の日時(取得済みの期間のみ)
+    rates = TR.load_env(con)[0]
     acc = {}
     for per, (t0, t1) in PERIODS:
         for sym in TR.SYMS:
@@ -71,6 +73,10 @@ def cmd_run(_a):
             nxt = TR.next_ok(ban)
             cost_px = TR.OANDA[sym]
             upl, dnl = TR.line_view(b, bars[10080], mid)
+            ym = (tm["t0"] + 9 * 3600).astype("datetime64[s]").astype("datetime64[M]").astype(np.int64)
+            diff = np.zeros(n)
+            for y in np.unique(ym):
+                diff[ym == y] = TR.rate_diff_month(rates, sym, int(y))
             wave, _ = TR.wave_view(cx)
             for name in NAMES:
                 lg, sh = SIG[name](cx)
@@ -85,9 +91,12 @@ def cmd_run(_a):
                     net = d * (mid[x] - mid[e]) / mid[e] * 1e4 - (cost_px / 2 + exit_half) / mid[e] * 1e4
                     dist = np.where(d > 0, upl[e] - mid[e], mid[e] - dnl[e]) / wave[e]
                     near = np.isfinite(dist) & (dist < 0.5)
-                    for k, msk in (("全体", np.ones(len(net), bool)), ("週足ラインまで0.5倍未満", near)):
-                        add(acc, (name, f"ブレイク決済{exd}", k, per, sym), net[msk])
-                        add(acc, (name, f"ブレイク決済{exd}", k, per, "6銘柄"), net[msk])
+                    carry = d == np.sign(diff[e])
+                    swap = net + d * diff[e] * 100 * (tm["t0"][x] - tm["t0"][e]) / 86400.0 / 365.25
+                    for k, msk, v in (("全体", np.ones(len(net), bool), net), ("週足ラインまで0.5倍未満", near, net),
+                                      ("キャリーの向き", carry, net), ("キャリーの向き・スワップ込み", carry, swap)):
+                        add(acc, (name, f"ブレイク決済{exd}", k, per, sym), v[msk])
+                        add(acc, (name, f"ブレイク決済{exd}", k, per, "6銘柄"), v[msk])
                 ok_e = np.r_[~ban[1:], False]
                 sl, ss = EE.onsets(lg & ~sh) & ok_e, EE.onsets(sh & ~lg) & ok_e
                 st = np.flatnonzero(sl | ss) + 1
@@ -102,20 +111,24 @@ def cmd_run(_a):
                     net = d * (mid[x] - mid[e]) / mid[e] * 1e4 - (cost_px / 2 + exit_half) / mid[e] * 1e4
                     dist = np.where(d > 0, upl[e] - mid[e], mid[e] - dnl[e]) / wave[e]
                     near = np.isfinite(dist) & (dist < 0.5)
-                    for k, msk in (("全体", np.ones(len(net), bool)), ("週足ラインまで0.5倍未満", near)):
-                        add(acc, (name, f"{N}本で決済", k, per, sym), net[msk])
-                        add(acc, (name, f"{N}本で決済", k, per, "6銘柄"), net[msk])
+                    carry = d == np.sign(diff[e])
+                    swap = net + d * diff[e] * 100 * (tm["t0"][x] - tm["t0"][e]) / 86400.0 / 365.25
+                    for k, msk, v in (("全体", np.ones(len(net), bool), net), ("週足ラインまで0.5倍未満", near, net),
+                                      ("キャリーの向き", carry, net), ("キャリーの向き・スワップ込み", carry, swap)):
+                        add(acc, (name, f"{N}本で決済", k, per, sym), v[msk])
+                        add(acc, (name, f"{N}本で決済", k, per, "6銘柄"), v[msk])
             print(f"  {per} {sym}: 完了 ({time.time() - ts:.0f}秒) 日足{n}本", flush=True)
     print("\n【日足のローソク足パターン(元の向き、コスト込み)】6銘柄の合計: 2003〜2011年 | 2012〜2020年")
     for name in NAMES:
         for ex in [f"ブレイク決済{e}" for e in TR.EXITS] + [f"{N}本で決済" for N in H.NS]:
-            for k in ("全体", "週足ラインまで0.5倍未満"):
+            for k in ("全体", "週足ラインまで0.5倍未満", "キャリーの向き", "キャリーの向き・スワップ込み"):
                 print(f"  {name} {ex} {k}: " + " | ".join(show(acc.get((name, ex, k, per, "6銘柄"))) for per, _ in PERIODS))
     print("\n【包み足の銘柄ごと】2003〜2011年 | 2012〜2020年")
     for ex in [f"ブレイク決済{e}" for e in TR.EXITS] + [f"{N}本で決済" for N in H.NS]:
         print(f"  {ex}")
         for sym in TR.SYMS:
-            print(f"     {sym}: " + " | ".join(show(acc.get(("包み足", ex, "全体", per, sym))) for per, _ in PERIODS))
+            print(f"     {sym}: 全体 " + " | ".join(show(acc.get(("包み足", ex, "全体", per, sym))) for per, _ in PERIODS)
+                  + " / キャリーの向き " + " | ".join(show(acc.get(("包み足", ex, "キャリーの向き", per, sym))) for per, _ in PERIODS))
     return 0
 
 
