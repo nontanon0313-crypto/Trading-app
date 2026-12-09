@@ -58,6 +58,7 @@ import trades as TR
 import trend as T
 import carry_trend as CT
 import daily_pf as DP
+import notify as NT
 import longterm as LT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -151,6 +152,9 @@ class Bot:
         self.con.commit()
         if not self.quiet:
             print(f"{jst(now):%m/%d %H:%M} {text}", flush=True)
+            kind = NT.classify(text)
+            if kind:
+                NT.send(f"{jst(now):%m/%d %H:%M} {text}", important=(kind == "重要"), now=now)
 
     def bars(self, sym, tf):
         k = (sym, tf)
@@ -597,6 +601,24 @@ class DailyPF:
 
 
 # ---------- 日々の更新(指標の日程・金利・VIX) ----------
+def daily_report(bot, api, now):
+    """毎日9時半の報告: 時価評価額・保有・この24時間の約定・失敗"""
+    con = bot.con
+    try:
+        s = api.summary()
+        nav = f"時価評価額 {float(s['NAV']):,.0f}円(含み損益 {float(s.get('unrealizedPL', 0)):+,.0f}円)"
+    except Exception as e:  # noqa
+        nav = f"口座の情報を取れません: {e!r}"
+    pos = [f"{r[1]} 手法{r[0]} {'買い' if r[2] > 0 else '売り'}{r[3]}" for r in
+           con.execute("SELECT kind, symbol, dir, units FROM pf_pos ORDER BY symbol, kind")]
+    since = int(now) - 86400
+    fills = con.execute("SELECT COUNT(*) FROM pf_fills WHERE ts>=?", (since,)).fetchone()[0]
+    bad = con.execute("SELECT COUNT(*) FROM bot_log WHERE ts>=? AND (text LIKE '%エラー%' OR text LIKE '%失敗%' "
+                      "OR text LIKE '%約定しませんでした%')", (since,)).fetchone()[0]
+    return (f"mode={bot.cfg['mode']} {nav}\n保有: {'、'.join(pos) if pos else 'なし'}\n"
+            f"この24時間: 約定{fills}回・エラーや失敗{bad}件")
+
+
 def daily_refresh(log):
     for cmd in (["python", "fetch_macro.py", "run"], ["python", "fetch_rates.py", "run"], ["python", "oanda.py", "events"],
                 ["python", "daily_pf.py", "fetch"]):
@@ -634,10 +656,13 @@ def cmd_run(a):
         print("注意: mode は live ですが、接続先はデモ(practice)です")
     bot = Bot(api, con, cfg, conf["course"])
     bot.log(time.time(), f"開始 mode={cfg['mode']} 接続先={conf['env']} 手法{len(cfg['strategies'])}件")
-    last_refresh = None
+    last_refresh = last_report = None
     while True:
         now = time.time()
         j = jst(now)
+        if (j.hour, j.minute) >= (9, 30) and last_report != j.date():                # 毎日の状況報告(届かなければ止まっている)
+            last_report = j.date()
+            NT.send(daily_report(bot, api, now), title="FXボット 毎日の報告", now=now)
         if j.hour == 8 and j.minute >= 10 and last_refresh != j.date():      # 売買禁止の時間に、1日1回更新する
             last_refresh = j.date()
             daily_refresh(lambda t: bot.log(time.time(), t))

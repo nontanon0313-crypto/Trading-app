@@ -3,3 +3,4 @@ results/
 *.log
 .fred_key
 __pycache__/
+.ntfy
