@@ -12,6 +12,7 @@
   信用取引: 新規建て = 建玉の30%かつ最低30万円。維持 = 建玉の20%(終値で判定)
   現物   : 制度信用の買いを6か月の期限前に現引きしたもの。代金の全額が必要
   維持の条件を割った場合は「違反」として記録し、翌営業日の始値で全建玉を決済する(GMOの強制決済に相当)。
+  取引時間中のロスカットも避けるため、その日の安値(売りは高値)で評価した資産でも判定する(intraday=True、既定)。
 
 コスト:
   スプレッド    : 片道でスプレッドの半分(中値からの差)
@@ -203,9 +204,9 @@ class Pos:
 class Engine:
     """strategy.on_close(engine, market, date) が注文を返す。
     注文: ("open", 銘柄, 向き(+1/-1), 資産に対する取引額の割合, 逆指値の幅(割合、なしはNone)) /
-          ("close", 銘柄)"""
+          ("close", 銘柄) / ("resize", 銘柄, 資産に対する取引額の割合)(持っている建玉の数量を増減する)"""
 
-    def __init__(self, data, universe, capital=200000, start="2000-01-01", end="2015-12-31"):
+    def __init__(self, data, universe, capital=200000, start="2000-01-01", end="2015-12-31", intraday=True):
         self.d = data
         self.inst = {}
         for s, m in universe:
@@ -219,6 +220,7 @@ class Engine:
         self.cost_total = {"スプレッド": 0.0, "金利・価格調整額": 0.0, "配当(受取−支払)": 0.0}
         self.skipped = 0              # 証拠金不足で見送った新規注文
         self.phase = None             # 処理中の (市場, 'open'/'close')。まだ確定していない価格を使わないため
+        self.intraday = intraday
 
     # ---- 価格と評価 ----
     def fx(self, inst, d):
@@ -286,6 +288,7 @@ class Engine:
         px = self.fill_px(p.inst, p.side, px_mid, opening=False)
         pnl = p.side * p.qty * p.inst.unit * (px - p.px) * self.fx(p.inst, d)
         self.cash += pnl
+        pnl += getattr(p, "realized", 0.0)
         self.cost_total["スプレッド"] += self.spread_cost(p.inst, p.qty, px_mid, d)
         self.trades.append({"銘柄": sym, "向き": p.side, "数量": p.qty, "建値": p.px, "建日": p.date,
                             "決済値": px, "決済日": d, "理由": reason, "売買損益": pnl,
@@ -316,6 +319,66 @@ class Engine:
         self.cost_total["スプレッド"] += self.spread_cost(inst, qty, px_mid, d)
         return True
 
+    def resize_pos(self, sym, frac, px_mid, d):
+        """建玉の数量を「資産 × frac」に合わせる。減らす分はその場で決済(売買損益を確定)、増やす分は平均の建値に加える。"""
+        p = self.pos[sym]
+        inst = p.inst
+        eq = self.equity(d)
+        unit_yen = inst.unit * px_mid * self.fx(inst, d)
+        q = round(math.floor(max(frac, 0) * max(eq, 0) / unit_yen / inst.step + 1e-6) * inst.step, 6)
+        dq = q - p.qty
+        if abs(dq) < 1e-9:
+            return
+        if q < inst.min_qty - 1e-9:
+            self.close_pos(sym, px_mid, d, "数量の調整")
+            return
+        if dq < 0:
+            px = self.fill_px(inst, p.side, px_mid, opening=False)
+            pnl = p.side * (-dq) * inst.unit * (px - p.px) * self.fx(inst, d)
+            self.cash += pnl
+            p.realized = getattr(p, "realized", 0.0) + pnl
+            p.qty = q
+        else:
+            px = self.fill_px(inst, p.side, px_mid, opening=True)
+            new = Pos(inst, p.side, dq, px, d, None)
+            cfd, sh, gb = self.req(d, "init", extra=new)
+            if eq < cfd + sh + gb:
+                self.skipped += 1
+                return
+            p.px = (p.px * p.qty + px * dq) / q
+            p.qty = q
+        self.cost_total["スプレッド"] += self.spread_cost(inst, abs(dq), px_mid, d)
+
+    def check_intraday(self, market, d, sym_today):
+        """その日の安値(売りは高値)で、この市場の建玉を評価した資産が、必要額を下回っていないか。"""
+        if not self.pos:
+            return
+        eq, cfd, sh, gb = self.cash, 0.0, 0.0, 0.0
+        for sym, p in self.pos.items():
+            s = self.d.s[sym]
+            hs = p.inst.spread / 2
+            if p.inst.market == market and sym in sym_today:
+                i = s.idx[d]
+                mid = float(s.l[i]) if p.side > 0 else float(s.h[i])
+            else:
+                mid = self.last_close(sym, d)
+            mark = mid * (1 - hs) if p.side > 0 else mid * (1 + hs)
+            fx = self.fx(p.inst, d)
+            eq += p.side * p.qty * p.inst.unit * (mark - p.px) * fx
+            n = p.qty * p.inst.unit * mid * fx
+            if p.inst.kind == "jp":
+                if p.genbiki:
+                    gb += n
+                else:
+                    sh += n * SHINYO_MAINT
+            else:
+                cfd += n * p.inst.margin
+        if eq < cfd + sh + gb:
+            self.violations.append((d, market + "(取引時間中)", eq, cfd + sh + gb))
+            for sym in self.pos:
+                if not any(o[0] == "close" and o[1] == sym for o in self.pending):
+                    self.pending.append(("close", sym, "維持率割れ(取引時間中)"))
+
     # ---- 1市場の1日 ----
     def on_open(self, market, d, sym_today):
         todo, keep = [], []
@@ -330,6 +393,10 @@ class Engine:
         for o in todo:                       # 決済を先に
             if o[0] == "close" and o[1] in self.pos:
                 self.close_pos(o[1], float(self.d.s[o[1]].o[self.d.s[o[1]].idx[d]]), d, o[2] if len(o) > 2 else "決済")
+        for o in todo:
+            if o[0] == "resize" and o[1] in self.pos:
+                s = self.d.s[o[1]]
+                self.resize_pos(o[1], o[2], float(s.o[s.idx[d]]), d)
         for o in todo:
             if o[0] == "open" and o[1] not in self.pos:
                 s = self.d.s[o[1]]
@@ -437,6 +504,8 @@ class Engine:
                 today = {s for s, i in self.inst.items() if i.market == m and d in self.d.s[s].idx}
                 self.on_open(m, d, today)
                 self.on_stops(m, d, today)
+                if self.intraday:
+                    self.check_intraday(m, d, today)
                 self.on_close(m, d, today, strategy if d < days[-1] else None)
             self.phase = None
             self.curve.append((d, self.equity(d)))

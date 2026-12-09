@@ -121,7 +121,28 @@ c = [100.0] * 5 + [79.0] * 25
 e = engine({"X": S.Series(D, c, c, c, c)}, [("X", "US")])
 r = e.run(Script({D[0]: [("open", "X", +1, 4.9, None)]}))
 expect(r["違反"] >= 1 and e.violations[0][0] == D[5], "必要証拠金を割った日を違反として記録")
-expect(e.trades[0]["理由"] == "維持率割れ" and e.trades[0]["決済日"] == D[6], "翌営業日の始値で決済")
+expect(e.trades[0]["理由"].startswith("維持率割れ") and e.trades[0]["決済日"] == D[6], "翌営業日の始値で決済")
+# 取引時間中: 終値は戻っても、安値で割れたら違反(3倍の買い、安値−35%)
+lo = [100.0] * 30
+lo[8] = 65.0
+e = engine({"X": S.Series(D, [100.0] * 30, [100.0] * 30, lo, [100.0] * 30)}, [("X", "US")])
+r = e.run(Script({D[0]: [("open", "X", +1, 3.0, None)]}))
+expect(r["違反"] == 1 and e.violations[0][0] == D[8] and "取引時間中" in e.violations[0][1],
+       "終値が戻っても、その日の安値で割れたら違反(取引時間中のロスカットを避ける)")
+e = engine({"X": S.Series(D, [100.0] * 30, [100.0] * 30, lo, [100.0] * 30)}, [("X", "US")], )
+e.intraday = False
+r = e.run(Script({D[0]: [("open", "X", +1, 3.0, None)]}))
+expect(r["違反"] == 0, "安値の判定を外すと(終値だけなら)違反にならない")
+# 数量の調整(resize): 減らす分は決済して損益を確定、増やす分は建値を平均する。帳尻が合う
+c = [100.0] * 5 + [110.0] * 10 + [120.0] * 15
+e = engine({"X": S.Series(D, c, c, c, c)}, [("X", "US")], rate=0.0)
+S.CFD_LONG_NOW_SAVE = S.CFD_LONG_NOW
+S.CFD_LONG_NOW = 0.0
+e.run(Script({D[0]: [("open", "X", +1, 2.0, None)], D[6]: [("resize", "X", 1.0)], D[16]: [("resize", "X", 2.0)],
+              D[20]: [("close", "X")]}))
+S.CFD_LONG_NOW = S.CFD_LONG_NOW_SAVE
+expect(abs(200000 + sum(t["損益"] for t in e.trades) - e.cash) < 1e-6 and len(e.trades) == 1,
+       "数量を減らして増やしても帳尻が合う")
 e = engine({"X": flat(D, 100.0)}, [("X", "US")])
 r = e.run(Script({D[0]: [("open", "X", +1, 5.2, None)]}))
 expect(r["取引数"] == 0 and r["見送り"] == 1, "必要証拠金が足りない新規注文は見送る(5倍を超える)")
