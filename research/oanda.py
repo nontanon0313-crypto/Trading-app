@@ -182,9 +182,9 @@ class Oanda:
         return rows
 
     # --- 注文 ---
-    def order_market(self, sym, units, cid):
+    def order_market(self, sym, units, cid, position_fill="DEFAULT"):
         body = {"order": {"type": "MARKET", "instrument": inst(sym), "units": str(int(units)), "timeInForce": "FOK",
-                          "positionFill": "DEFAULT", "clientExtensions": {"id": cid, "tag": "fx-research"}}}
+                          "positionFill": position_fill, "clientExtensions": {"id": cid, "tag": "fx-research"}}}
         return self.req("POST", f"/v3/accounts/{self.acc}/orders", body=body, retry=False)
 
     def close_position(self, sym, side):

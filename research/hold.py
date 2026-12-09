@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""手法A(日足の包み足×スワップの向き)の最適な保有期間。ボットと同じ量の決め方(通貨数・含み益込みの時価評価額)で測る。
+
+  python hold.py run            # 2021〜2023年(探索)と2024〜2025年(確認)
+  python hold.py run --old      # 2003〜2011年と2012〜2020年(1時間足が揃ってから)
+
+定義(ご確認いただいた内容。結果を見る前に固定):
+  - 決済の候補: 決まった日数(1・2・3・4・5・6・8・10・15・20日) / 反対側へのブレイク(ヒゲ・実体。trades.py と同じ節目) /
+    ブレイクかN日の早いほう(Nは同じ10通り)。計32通り。
+    ブレイクは、確定した日足でブレイクしたら、次の約定日に決済。保有中と決済の日の合図は使わない(全ての決済で同じ)。
+  - それ以外の決まりは daily_pf.py と同じ(手法Bと同時に持つ・両建てしない・年末年始はノーポジション・約定は通常9時)。
+  - 資金の動き(ボットと同じ): 日々、全ての組を約定値で時価評価(含み益込み)。量は 重み1=時価評価額×倍率÷6 の円換算の通貨数。
+    Aは約定時に決めて決済まで変えない。Bは目標と10%以上ずれたら合わせる。新しい建玉で清算割合が50%を超える分は減らす。
+    コストは通貨数×スプレッドの半分(OANDAプロコース)。スワップは通貨数×3か月金利の差×価格×暦日数/365。円以外は約定値で円に換算。
+  - 清算割合 = 建玉の円換算×4% ÷ (時価評価額 + その日の最悪の含み損)。最悪の含み損は、約定から次の約定までの1時間足の
+    高値・安値(中値)で、全ての組が同時に最も不利な値を付けたとして計算する。100%以上でロスカット(その日数を数える)。
+  - 最適: 決済ごとに、探索期間で最悪の清算割合が50%以下の倍率(1〜15の10通り)のうち複利が最も高い倍率を使い、
+    その複利(スワップあり)が最も高い決済。確認期間も同じ倍率で並べる。
+  - 状況ごと(1回ごとの損益で比べる。重なりを許して、合図ごとに全ての決済を当てはめる。コスト・スワップ込み、bps):
+      VIX(約定日の2日前の米国日付まで、探索期間の合図で3等分) / 週足のトレンド(週足の波の向きが売買と同じ・逆・不明) /
+      前の動き(20日前の終値から前日の終値までの動き÷ATR、売買の向きに揃えて -2未満=逆向き・-2〜2=レンジ・2以上=同じ向き。
+      engulf_dive.py と同じ) / 3か月金利の差の大きさ(探索期間の合図で3等分)。
+    区分ごとに、1回あたりの損益と保有1日あたりの損益を出す。60回未満の区分は「回数不足」とし、最も良い決済を示さない。
+出力: 画面への要約。
+"""
+import argparse
+import sqlite3
+import sys
+import time
+
+import numpy as np
+
+import carry_trend as CT
+import choose as C
+import daily_pf as DP
+import env
+import patterns as P
+import research as R
+import trades as TR
+import trend as T
+
+JST = 9 * 3600
+DAYS = (1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
+EXITS = [("日数", n) for n in DAYS] + [("ブレイク", "ヒゲ"), ("ブレイク", "実体")] + \
+        [("ブレイクか日数", (k, n)) for k in ("ヒゲ", "実体") for n in DAYS]
+MIN_N = 60
+
+
+def label(ex):
+    kind, v = ex
+    if kind == "日数":
+        return f"{v}日"
+    if kind == "ブレイク":
+        return f"{v}のブレイク"
+    return f"{v[0]}のブレイクか{v[1]}日"
+
+
+# ---------- 銘柄ごとの日々の材料 ----------
+def prepare(con, t0, t1, cfg, inputs, evh):
+    rates, y10, vd, vv = inputs
+    out = {}
+    for sym in cfg["symbols"]:
+        try:
+            m = R.load_1m(con, sym, t0, t1, table="h1")
+        except SystemExit as e:
+            print(f"  {sym}: 飛ばしました({e})", flush=True)
+            continue
+        bars = {60: R.resample(m, 60), 1440: R.resample(m, 1440)}
+        b, h = bars[1440], bars[60]
+        n = len(b["t0"])
+        tm = TR.exec_view(b, 1440, bars, evh)
+        bd = (b["t0"] + JST) // 86400
+        ye = DP.is_ye(bd)
+        cx = P.Ctx(b, sym, 1440)
+        lg, sh = DP.SIG_ENGULF(cx)
+        ym = np.array([DP.month_of(x) for x in bd])
+        carry = np.array([DP.carry_dir(rates, sym, int(x)) for x in ym])
+        vix = np.array([DP.vix_at(vd, vv, int(x))[0] for x in bd])
+        tb = np.array([DP.y10_dir(y10, sym, int(x)) for x in ym])
+        days = ((tm["t0"] + JST) // 86400).astype("datetime64[D]")
+        diff = C.rate_diff(rates, sym, days.astype("datetime64[M]").astype(np.int64))   # 年率(小数)、choose.py と同じ
+        hi, lo = (h["bh"] + h["ah"]) / 2, (h["bl"] + h["al"]) / 2
+        s = np.searchsorted(h["t0"], tm["t0"])
+        e = np.r_[s[1:], len(h["t0"])]
+        ext_hi, ext_lo = tm["mid"].copy(), tm["mid"].copy()
+        for i in range(n):
+            if e[i] > s[i]:
+                ext_hi[i], ext_lo[i] = hi[s[i]:e[i]].max(), lo[s[i]:e[i]].min()
+        wk = R.resample(m, 10080)
+        wdir = env.map_to_lower(b["ts"], 86400, wk["ts"], 7 * 86400, T.zigzag_dir(wk["bh"], wk["bl"])).astype(int)
+        c, atr = cx.c, cx.atr
+        pre = np.full(n, np.nan)
+        pre[21:] = (c[20:-1] - c[:-21]) / atr[21:]                 # 合図の足iで (c[i-1]-c[i-21])/atr[i]
+        out[sym] = {"bd": bd, "ban": tm["ban"] | ye, "flat": np.r_[~ye[:-1] & ye[1:], False], "mid": tm["mid"],
+                    "lg": lg, "sh": sh, "brk": cx.brk, "carry": carry, "vix": vix, "tb": tb, "diff": diff,
+                    "hs": TR.OANDA[sym] / 2, "ext_hi": ext_hi, "ext_lo": ext_lo, "wdir": wdir, "pre": pre}
+    return out
+
+
+def exit_due(ex, D, d, e, i):
+    """手法A(向きd、約定足e)を、約定日iに決済するか(足i-1までの情報で)"""
+    kind, v = ex
+    nd = v if kind == "日数" else (v[1] if kind == "ブレイクか日数" else None)
+    if nd is not None and i >= e + nd:
+        return True
+    if kind in ("ブレイク", "ブレイクか日数"):
+        k = v if kind == "ブレイク" else v[0]
+        up, dn = D["brk"][k]
+        if (d == 1 and dn[i - 1] and not up[i - 1]) or (d == -1 and up[i - 1] and not dn[i - 1]):
+            return True
+    return False
+
+
+# ---------- 資金の動き(全ての組をまとめて) ----------
+def simulate(data, ex, L, cfg, swap=True, trace=None):
+    syms = list(data)
+    allx = np.unique(np.concatenate([data[s]["bd"] for s in syms]))
+    idx = {s: {int(x): k for k, x in enumerate(data[s]["bd"])} for s in syms}
+    jpy_of = {s: (s if s.endswith("JPY") else s[:3] + "JPY") for s in syms}
+    usd = "USDJPY"
+    last_mid = {s: None for s in syms}
+    st = {s: {"a_dir": 0, "a_u": 0, "a_e": -1, "last_exit": -1, "b_dir": 0, "b_u": 0} for s in syms}
+    eq, eqs, worst, n_lc, n_a = 1e7, [], 0.0, 0, 0
+    lim = cfg["清算割合の上限"]
+    for x in allx:
+        x = int(x)
+        # 時価評価(前の約定値から今日の約定値まで)とスワップ
+        qjpy = {}
+        for s in syms:
+            k = idx[s].get(x)
+            if k is None:
+                continue
+            D = data[s]
+            mid = D["mid"][k]
+            q = 1.0 if s.endswith("JPY") else None
+            if q is None:
+                ku = idx.get(usd, {}).get(x)
+                q = data[usd]["mid"][ku] if ku is not None else None
+            qjpy[s] = q
+            if last_mid[s] is not None and q is not None:
+                u = st[s]["a_dir"] * st[s]["a_u"] + st[s]["b_dir"] * st[s]["b_u"]
+                eq += u * (mid - last_mid[s][0]) * q
+                if swap:
+                    eq += u * D["diff"][k] * last_mid[s][0] * (x - last_mid[s][1]) / 365 * q
+            last_mid[s] = (mid, x)
+        nav = eq
+        if nav <= 0:
+            eqs.append(max(eq, 1e-9))
+            continue
+        # 判定と約定
+        for s in syms:
+            k = idx[s].get(x)
+            if k is None or qjpy.get(s) is None:
+                continue
+            D, S = data[s], st[s]
+            if D["ban"][k]:
+                continue
+            kj = idx.get(jpy_of[s], {}).get(x)
+            if kj is None:
+                continue
+            conv = data[jpy_of[s]]["mid"][kj]
+            old = S["a_dir"] * S["a_u"] + S["b_dir"] * S["b_u"]
+            flat = D["flat"][k]
+            if S["a_dir"] and (flat or exit_due(ex, D, S["a_dir"], S["a_e"], k)):
+                S["a_dir"], S["a_u"], S["last_exit"] = 0, 0, k
+            tb = 0
+            if not flat and not (D["vix"][k] >= cfg["B"]["VIX上限"]):
+                tb = int(D["tb"][k])
+            if S["a_dir"] and tb == -S["a_dir"]:
+                tb = 0
+            unit = nav * L / 6 / conv
+            want = int(unit * cfg["B"]["重み"])
+            if tb == 0:
+                b_dir, b_u = 0, 0
+            elif S["b_dir"] == tb and abs(S["b_u"] - want) < cfg["調整の幅"] * want:
+                b_dir, b_u = S["b_dir"], S["b_u"]
+            else:
+                b_dir, b_u = tb, want
+            a_new = 0
+            if not S["a_dir"] and not flat and k >= 1 and k - 1 >= S["last_exit"]:
+                sig = 1 if (D["lg"][k - 1] and not D["sh"][k - 1]) else (-1 if (D["sh"][k - 1] and not D["lg"][k - 1]) else 0)
+                if sig and D["carry"][k] == sig and b_dir != -sig:
+                    a_new = sig
+            a_u = int(unit * cfg["A"]["重み"]) if a_new else S["a_u"]
+            a_dir = a_new or S["a_dir"]
+            new = a_dir * a_u + b_dir * b_u
+            if abs(new) > abs(old):                                       # 清算割合の上限
+                other = sum(abs(st[o]["a_dir"] * st[o]["a_u"] + st[o]["b_dir"] * st[o]["b_u"]) *
+                            (last_mid[jpy_of[o]][0] if last_mid.get(jpy_of[o]) else 0) for o in syms if o != s)
+                allowed = max(0.0, lim * nav / cfg["証拠金率"] - other) / conv
+                if abs(new) > allowed:
+                    if (b_dir, b_u) != (S["b_dir"], S["b_u"]):
+                        b_u = min(b_u, int(allowed))
+                    if a_new:
+                        a_u = max(0, min(a_u, int(allowed - b_u)))
+                        if a_u == 0:
+                            a_dir, a_new = 0, 0
+                    new = a_dir * a_u + b_dir * b_u
+            if a_new:
+                S["a_e"] = k
+                n_a += 1
+            eq -= abs(new - old) * D["hs"] * qjpy[s]
+            S["a_dir"], S["a_u"], S["b_dir"], S["b_u"] = a_dir, a_u, b_dir, b_u
+            if trace is not None:
+                trace[(s, k)] = (a_dir, b_dir)
+        # その日の最悪の清算割合
+        adv, gross = 0.0, 0.0
+        for s in syms:
+            k = idx[s].get(x)
+            u = st[s]["a_dir"] * st[s]["a_u"] + st[s]["b_dir"] * st[s]["b_u"]
+            if k is None or u == 0 or qjpy.get(s) is None or last_mid.get(jpy_of[s]) is None:
+                continue
+            D = data[s]
+            px = D["ext_lo"][k] if u > 0 else D["ext_hi"][k]
+            adv += min(0.0, u * (px - D["mid"][k]) * qjpy[s])
+            gross += abs(u) * last_mid[jpy_of[s]][0]
+        if gross > 0:
+            den = eq + adv
+            ratio = cfg["証拠金率"] * gross / den if den > 0 else np.inf
+            worst = max(worst, ratio)
+            n_lc += int(ratio >= 1)
+        eqs.append(eq)
+    eqs = np.array(eqs)
+    r = np.r_[eqs[0] / 1e7 - 1, eqs[1:] / eqs[:-1] - 1]
+    return {"days": allx, "r": r, "worst": worst, "n_lc": n_lc, "n_a": n_a}
+
+
+# ---------- 状況ごと(1回ごと) ----------
+def per_trade(data, cfg):
+    """合図ごと(重なりを許す)の、決済ごとの損益(bps)と保有日数。状況の値も返す"""
+    rows = []
+    for s, D in data.items():
+        n = len(D["bd"])
+        for e in range(1, n):
+            if D["ban"][e] or D["flat"][e]:
+                continue
+            sig = 1 if (D["lg"][e - 1] and not D["sh"][e - 1]) else (-1 if (D["sh"][e - 1] and not D["lg"][e - 1]) else 0)
+            if not sig or D["carry"][e] != sig:
+                continue
+            tb = int(D["tb"][e]) if not (D["vix"][e] >= cfg["B"]["VIX上限"]) else 0
+            if tb == -sig:
+                continue
+            res = {}
+            for ex in EXITS:
+                x = None
+                for i in range(e + 1, n):
+                    if D["ban"][i]:
+                        continue
+                    if D["flat"][i] or exit_due(ex, D, sig, e, i):
+                        x = i
+                        break
+                if x is None:
+                    res = None
+                    break
+                gross = sig * (D["mid"][x] / D["mid"][e] - 1)
+                cost = D["hs"] / D["mid"][e] + D["hs"] / D["mid"][x]
+                sw = sig * D["diff"][e] * (D["bd"][x] - D["bd"][e]) / 365
+                res[ex] = ((gross - cost + sw) * 1e4, x - e)
+            if res is None:
+                continue
+            rows.append({"銘柄": s, "日": int(D["bd"][e]), "VIX": D["vix"][e], "週足のトレンド": int(D["wdir"][e - 1]) * sig,
+                         "前の動き": sig * D["pre"][e - 1], "金利差": abs(D["diff"][e]), "res": res})
+    return rows
+
+
+def groups(rows, cuts):
+    def g_vix(r):
+        v = r["VIX"]
+        return "不明" if not np.isfinite(v) else ("低い" if v < cuts["VIX"][0] else ("中くらい" if v < cuts["VIX"][1] else "高い"))
+
+    def g_trend(r):
+        return {1: "同じ向き", -1: "逆向き"}.get(r["週足のトレンド"], "不明")
+
+    def g_pre(r):
+        v = r["前の動き"]
+        return "不明" if not np.isfinite(v) else ("逆向き(反転)" if v < -2 else ("同じ向き(再開)" if v >= 2 else "レンジ"))
+
+    def g_rate(r):
+        v = r["金利差"]
+        return "小さい" if v < cuts["金利差"][0] else ("中くらい" if v < cuts["金利差"][1] else "大きい")
+    return {"VIX": g_vix, "週足のトレンド": g_trend, "前の動き": g_pre, "金利差の大きさ": g_rate}
+
+
+def show_group(rows, fn, name, per):
+    keys = sorted({fn(r) for r in rows})
+    for k in keys:
+        sub = [r for r in rows if fn(r) == k]
+        n = len(sub)
+        line = []
+        best = None
+        for ex in EXITS:
+            v = np.array([r["res"][ex][0] for r in sub])
+            hd = np.array([r["res"][ex][1] for r in sub])
+            m = v.mean() if n else np.nan
+            t = m / (v.std(ddof=1) / np.sqrt(n)) if n > 2 and v.std() > 0 else 0.0
+            line.append((ex, m, t, m / hd.mean() if n else np.nan))
+            if best is None or m > best[1]:
+                best = (ex, m, t)
+        top = sorted(line, key=lambda z: -z[1])[:3]
+        txt = " / ".join(f"{label(ex)} {m:+.1f}bps(t{t:.1f}, 1日{d:+.1f})" for ex, m, t, d in top)
+        print(f"    {name}={k}: {n}回 " + ("回数不足 " if n < MIN_N else "") + f"上位3つ: {txt}")
+    return
+
+
+def cmd_run(a):
+    if a.old:
+        TR.PERIODS = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
+        print("期間: 探索=2003〜2011年、確認=2012〜2020年")
+    cfg = DP.with_default({})
+    con = sqlite3.connect(R.DB_PATH)
+    inputs = DP.load_inputs(con)
+    evh = np.unique(np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64) // 3600)
+    data = {}
+    for per, (t0, t1) in TR.PERIODS:
+        print(f"{per}: 準備", flush=True)
+        d = prepare(con, t0, t1, cfg, inputs, evh)
+        if d and "USDJPY" in d:
+            data[per] = d
+    pers = [p for p, _ in TR.PERIODS if p in data]
+    if len(pers) < 2:
+        print("データが足りません")
+        return 1
+    ex_p, cf_p = pers
+    print("\n【決済ごと】倍率は、探索で最悪の清算割合が50%以下のうち複利が最も高いもの。スワップあり。探索 | 確認(同じ倍率)")
+    best_all = []
+    t_s = time.time()
+    for ex in EXITS:
+        res = []
+        for L in DP.LEVERAGES:
+            s = simulate(data[ex_p], ex, L, cfg)
+            if s["worst"] > cfg["清算割合の上限"]:
+                break                                                  # これより大きい倍率は、さらに清算割合が高い
+            res.append((CT.stats(s["days"], s["r"])["cagr"], L, s))
+        if not res:
+            print(f"  {label(ex)}: 倍率1でも清算割合の上限を超える")
+            continue
+        cagr, L, s0 = max(res, key=lambda z: z[0])
+        st0 = CT.stats(s0["days"], s0["r"])
+        s1 = simulate(data[cf_p], ex, L, cfg)
+        st1 = CT.stats(s1["days"], s1["r"])
+        n0 = simulate(data[ex_p], ex, 1, cfg, swap=False)
+        n1 = simulate(data[cf_p], ex, 1, cfg, swap=False)
+        sn0, sn1 = CT.stats(n0["days"], n0["r"]), CT.stats(n1["days"], n1["r"])
+        best_all.append((st0["cagr"], ex, L, st0, st1))
+        print(f"  {label(ex)}: 倍率{L} 年率{st0['cagr'] * 100:+.1f}% 最大下落{st0['maxdd'] * 100:.0f}% 最悪の清算割合{s0['worst'] * 100:.0f}% "
+              f"Aの新規{s0['n_a']}回 | 年率{st1['cagr'] * 100:+.1f}% 最大下落{st1['maxdd'] * 100:.0f}% 最悪の清算割合{s1['worst'] * 100:.0f}% "
+              f"ロスカット{s1['n_lc']}日  (倍率1・スワップなし: {sn0['cagr'] * 100:+.2f}% | {sn1['cagr'] * 100:+.2f}%)", flush=True)
+    print(f"  (計算 {time.time() - t_s:.0f}秒)")
+    if best_all:
+        cagr, ex, L, st0, st1 = max(best_all, key=lambda z: z[0])
+        print(f"\n【最適な決済】{label(ex)} 倍率{L}")
+        print(f"  {ex_p}: {C.line(st0)}")
+        print(f"  {cf_p}: {C.line(st1)}")
+        print("  年ごと: " + "、".join(f"{y}年 {v * 100:+.1f}%" for y, v in sorted({**st0['years'], **st1['years']}.items()) if y < 2026))
+    print("\n【状況ごと】1回あたりの損益(コスト・スワップ込み、bps)の上位3つの決済。( )はt値と保有1日あたり")
+    rows = {p: per_trade(data[p], cfg) for p in pers}
+    r0 = rows[ex_p]
+    cuts = {"VIX": np.nanpercentile([r["VIX"] for r in r0], [100 / 3, 200 / 3]),
+            "金利差": np.percentile([r["金利差"] for r in r0], [100 / 3, 200 / 3])}
+    print(f"  3等分の境目(探索の合図): VIX {cuts['VIX'][0]:.1f}・{cuts['VIX'][1]:.1f} / "
+          f"金利差 {cuts['金利差'][0] * 100:.2f}%・{cuts['金利差'][1] * 100:.2f}%")
+    gs = groups(r0, cuts)
+    for p in pers:
+        print(f"\n  ■ {p}(合図{len(rows[p])}回)")
+        show_group(rows[p], lambda r: "全て", "全体", p)
+        for name, fn in gs.items():
+            show_group(rows[p], fn, name, p)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--old", action="store_true")
+    a = p.parse_args()
+    sys.exit({"run": cmd_run}[a.cmd](a))
+
+
+if __name__ == "__main__":
+    main()

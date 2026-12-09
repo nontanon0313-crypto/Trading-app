@@ -61,5 +61,30 @@
    "units": 1000,
    "conditions": {}
   }
- ]
+ ],
+ "daily": {
+  "enabled": true,
+  "倍率": 1.0,
+  "証拠金率": 0.04,
+  "清算割合の上限": 0.5,
+  "調整の幅": 0.1,
+  "symbols": [
+   "USDJPY",
+   "EURJPY",
+   "GBPJPY",
+   "AUDJPY",
+   "EURUSD",
+   "GBPUSD"
+  ],
+  "A": {
+   "enabled": true,
+   "保有日数": 2,
+   "重み": 1.0
+  },
+  "B": {
+   "enabled": true,
+   "VIX上限": 20.0,
+   "重み": 1.0
+  }
+ }
 }

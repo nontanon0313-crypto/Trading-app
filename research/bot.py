@@ -20,6 +20,17 @@
   - mode が paper なら注文を送らず、その時の売値・買値で約定したものとして記録する(デモの代わり)。live なら注文を送る。
   - ~/fx-research/STOP があると、新規・決済とも何もしない。
 
+日足の2つの手法(strategies.json の "daily"。決まりは daily_pf.py の冒頭と同じで、selftestで検証と日ごとの向きの一致を確かめる):
+  - 手法A: 日足の包み足のうち、スワップの向き(前月の3か月金利)と同じものだけ。保有日数(既定2日)後の約定時刻に決済。
+  - 手法B: 長期金利の差の向き(2か月前までの10年金利)に保有。VIX(2日前の米国日付までの終値)が上限(既定20)以上の日は持たない。
+  - 毎日、その日の売買禁止でない最初の時間(通常9時)に、銘柄ごとに1回だけ判定・約定する。
+  - 年末年始(12/24〜1/3)はノーポジション(その前の最後の約定日に全て決済)。毎日4〜9時・指標の時刻は持ち越す。
+  - 同じ銘柄のA・Bは同時に持てるが、逆向きにはしない(Aの保有と逆のBは持たない。Bの保有と逆のAの合図は見送る)。
+    注文は銘柄ごとに差し引きの1つにまとめ、決済を先に当てる(REDUCE_FIRST)。daily の銘柄を他の有効な手法で売買しないこと。
+  - 量: 重み1 = 時価評価額(NAV)×倍率÷6 を円換算した通貨数。Aは約定時に決め、Bは毎日目標と比べて「調整の幅」以上ずれたら合わせる。
+    建玉の円換算×証拠金率÷NAV(清算割合)が上限(既定50%)を超える新しい建玉は減らす。
+  - 金利・VIXは macro_live 表(daily_pf.py fetch で取得。毎日8時台に自動で更新)を使う。VIXが10日以上古いときは手法Bを持たない。
+
 strategies.json の例:
   {"mode": "paper",
    "strategies": [
@@ -44,6 +55,9 @@ import oanda as O
 import patterns as P
 import trades as TR
 import trend as T
+import carry_trend as CT
+import daily_pf as DP
+import longterm as LT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STRAT_PATH = os.path.join(HERE, "strategies.json")
@@ -89,6 +103,13 @@ def load_strategies(path=None):
         s.setdefault("conditions", {})
         s.setdefault("exclude_hv", False)
         s.setdefault("enabled", True)
+    if "daily" in cfg:
+        cfg["daily"] = DP.with_default(cfg["daily"])
+        errs += DP.check_cfg(cfg["daily"])
+        if cfg["daily"]["enabled"]:
+            both = {x for s in cfg.get("strategies", []) if s.get("enabled", True) for x in s.get("symbols", [])} & set(cfg["daily"]["symbols"])
+            if both:
+                errs.append(f"daily と同じ銘柄({','.join(sorted(both))})を、有効な他の手法でも売買しています(注文の差し引きが崩れるため不可)")
     if errs:
         raise SystemExit("strategies.json の誤り:\n  " + "\n  ".join(errs))
     return cfg
@@ -106,6 +127,7 @@ def open_db(path=None):
         exit_ts INTEGER, exit_px REAL, pnl_bps REAL, reason TEXT, mode TEXT);
     CREATE TABLE IF NOT EXISTS bot_log(ts INTEGER, text TEXT);
     CREATE TABLE IF NOT EXISTS macro(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date));
+    CREATE TABLE IF NOT EXISTS macro_live(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date));
     """)
     if "info" not in [r[1] for r in con.execute("PRAGMA table_info(bot_pend)")]:
         con.execute("ALTER TABLE bot_pend ADD COLUMN info TEXT")
@@ -121,6 +143,7 @@ class Bot:
     def __init__(self, api, con, cfg, course, quiet=False):
         self.api, self.con, self.cfg, self.course, self.quiet = api, con, cfg, course, quiet
         self.cache = {}
+        self.pf = DailyPF(self)
 
     def log(self, now, text):
         self.con.execute("INSERT INTO bot_log VALUES(?,?)", (int(now), text))
@@ -262,10 +285,15 @@ class Bot:
             self.log(now, "緊急停止中(STOPがあります)。何もしません")
             return
         sts = [s for s in self.cfg["strategies"] if s["enabled"]]
-        syms = sorted({x for s in sts for x in s["symbols"]})
+        syms = {x for s in sts for x in s["symbols"]}
+        dly = self.cfg.get("daily")
+        if dly and dly["enabled"]:
+            syms |= set(dly["symbols"]) | {x[:3] + "JPY" for x in dly["symbols"]}    # 円への換算に使う組も
+        syms = sorted(syms & set(TR.SYMS))
         if not syms:
             return
         prices = self.api.pricing(syms)
+        self.pf.step(now, prices)
         j = jst(now)
         for st in sts:
             tf = st["tf"]
@@ -343,9 +371,226 @@ class Bot:
         self.con.commit()
 
 
+# ---------- 日足の2つの手法(手法A: 包み足×スワップの向き / 手法B: 長期金利の差×VIX) ----------
+class DailyPF:
+    """毎日、その日の売買禁止でない最初の時間(通常9時)に、銘柄ごとに1回だけ判定・約定する。
+    決まりは daily_pf.py の docstring と同じ(検証の positions と、ここを別々に書き、selftestで一致を確かめる)。
+    量: 重み1 = 時価評価額(NAV)×倍率÷6 を円で持つ通貨数。Aは約定時に決め、Bは毎日目標と比べ、調整の幅以上ずれたら合わせる。
+    同じ銘柄の手法A・Bの注文は、差し引きの1つの注文で送る(両建てにならないよう、決済を先に当てる)。"""
+
+    def __init__(self, bot):
+        self.bot = bot
+        con = bot.con
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS pf_pos(kind TEXT, symbol TEXT, dir INTEGER, units INTEGER, entry_ts INTEGER, entry_px REAL,
+            sig_bar INTEGER, PRIMARY KEY(kind, symbol));
+        CREATE TABLE IF NOT EXISTS pf_state(symbol TEXT PRIMARY KEY, done_bar INTEGER, last_exit_bar INTEGER);
+        CREATE TABLE IF NOT EXISTS pf_trades(kind TEXT, symbol TEXT, dir INTEGER, units INTEGER, entry_ts INTEGER, entry_px REAL,
+            exit_ts INTEGER, exit_px REAL, pnl_bps REAL, reason TEXT, mode TEXT);
+        CREATE TABLE IF NOT EXISTS pf_fills(ts INTEGER, symbol TEXT, units INTEGER, px REAL, mode TEXT, note TEXT);
+        CREATE TABLE IF NOT EXISTS pf_day(symbol TEXT, sig_bar INTEGER, ts INTEGER, a_dir INTEGER, b_dir INTEGER,
+            a_units INTEGER, b_units INTEGER, nav REAL, note TEXT, PRIMARY KEY(symbol, sig_bar));
+        CREATE TABLE IF NOT EXISTS macro_live(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date));
+        """)
+        self.inputs = None
+
+    def load_inputs(self):
+        """3か月金利・10年金利・VIX(macro_live を優先し、なければ macro)"""
+        con = self.bot.con
+        vals = {}
+        for tbl in ("macro", "macro_live"):
+            for s, d, v in con.execute(f"SELECT series, date, value FROM {tbl}"):
+                vals[(s, d)] = v
+
+        def monthly(sids):
+            out = {}
+            for cur, sid in sids.items():
+                out[cur] = {(int(d[:4]) - 1970) * 12 + int(d[5:7]) - 1: v for (s, d), v in vals.items() if s == sid}
+            return out
+        vx = sorted(((dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days, v) for (s, d), v in vals.items() if s == "VIXCLS")
+        return (monthly(CT.RATE_SID), monthly(LT.Y10), np.array([d for d, _ in vx], dtype=np.int64),
+                np.array([v for _, v in vx], dtype=np.float64))
+
+    def daily(self, sym):
+        k = ("pf", sym)
+        if k not in self.bot.cache:
+            rows = self.bot.api.candles(sym, 1440, 400)
+            a = np.array(rows, dtype=np.float64).reshape(-1, 10)
+            b = {"ts": a[:, 0].astype(np.int64)}
+            for j, n in enumerate(("bo", "bh", "bl", "bc", "ao", "ah", "al", "ac")):
+                b[n] = a[:, j + 1]
+            b["t0"] = b["ts"]
+            self.bot.cache[k] = b
+        return self.bot.cache[k]
+
+    @staticmethod
+    def jpy_per_base(sym, prices):
+        base = sym[:3] + "JPY"
+        p = prices.get(sym if sym.endswith("JPY") else base)
+        return None if p is None else (p["bid"] + p["ask"]) / 2
+
+    def step(self, now, prices):
+        d = self.bot.cfg.get("daily")
+        if not d or not d["enabled"]:
+            return
+        self.inputs = None
+        for sym in d["symbols"]:
+            try:
+                self.step_one(d, sym, now, prices)
+            except Exception as e:  # noqa
+                self.bot.log(now, f"日足 {sym} エラー: {e!r}")
+                if not self.bot.quiet:
+                    traceback.print_exc()
+
+    def step_one(self, d, sym, now, prices):
+        con, bot = self.bot.con, self.bot
+        p = prices.get(sym)
+        if p is None or not p.get("tradeable", True):
+            return
+        b = self.daily(sym)
+        if len(b["ts"]) < 3:
+            return
+        S = int(b["ts"][-1])                                   # 最後に確定した日足(合図の足)
+        st = con.execute("SELECT done_bar, last_exit_bar FROM pf_state WHERE symbol=?", (sym,)).fetchone()
+        if st is None:                                        # 起動直後: 次の日足から判定する
+            con.execute("INSERT INTO pf_state VALUES(?,?,?)", (sym, S, -1))
+            con.commit()
+            return
+        done, last_exit = st
+        if S <= done:
+            return
+        if O.ban_reasons(now, sym, p["spread"], bot.course, con):
+            return                                            # その日の売買禁止でない時間まで待つ
+        conv = self.jpy_per_base(sym, prices)
+        if conv is None:
+            return
+        if self.inputs is None:
+            self.inputs = self.load_inputs()
+        rates, y10, vd, vv = self.inputs
+        dn = (int(now) + JST - 5 * 3600) // 86400              # この日の足の日付(約定は9時〜翌4時の間)
+        if DP.is_ye(np.array([dn]))[0]:
+            return                                            # 年末年始の日付の足では約定しない(翌0時以降にずれ込んでも)
+        nxt = dn + 1
+        while ((nxt + 3) % 7) >= 5:                            # 次の平日
+            nxt += 1
+        flat = bool(DP.is_ye(np.array([nxt]))[0])
+        ym = DP.month_of(dn)
+        ca, cb = d["A"], d["B"]
+        notes = []
+        pos = {r[0]: r for r in con.execute("SELECT * FROM pf_pos WHERE symbol=?", (sym,))}
+        newA, newB = pos.get("A"), pos.get("B")
+        a_dir = newA[2] if newA else 0
+        # 1) 手法Aの決済(保有日数が来たか、年末年始の前)
+        closeA = False
+        if newA:
+            cnt = int(((b["ts"] > newA[6]) & (b["ts"] <= S)).sum())
+            if cnt >= ca["保有日数"] or flat:
+                closeA, a_dir, last_exit = True, 0, S         # 決済の日の合図(足S)は使わない
+                notes.append("A決済" + ("(年末年始の前)" if flat and cnt < ca["保有日数"] else ""))
+        # 2) 手法Bの向き
+        tb = 0
+        if cb["enabled"] and not flat:
+            v, vday = DP.vix_at(vd, vv, dn)
+            if vday is not None and dn - 2 - vday > 10:
+                notes.append(f"VIXが古い({vday}日)ため持たない")
+            elif not (v >= cb["VIX上限"]):
+                tb = DP.y10_dir(y10, sym, ym)
+        if a_dir and tb == -a_dir:
+            tb = 0
+            notes.append("Aと逆向きのためBは持たない")
+        # 3) 手法Aの新規(前の決済の日までの合図は使わない)
+        openA = 0
+        if ca["enabled"] and not a_dir and not flat and S > last_exit:
+            lg, sh = DP.SIG_ENGULF(P.Ctx(b, sym, 1440))
+            sig = 1 if (lg[-1] and not sh[-1]) else (-1 if (sh[-1] and not lg[-1]) else 0)
+            if sig and DP.carry_dir(rates, sym, ym) == sig:
+                if tb == -sig:
+                    notes.append("Bと逆向きのためAは見送り")
+                else:
+                    openA = sig
+        # 量
+        nav = float(bot.api.summary()["NAV"])
+        unit = nav * d["倍率"] / 6 / conv                      # 重み1の通貨数
+        curA = (newA[2] * newA[3]) if (newA and not closeA) else 0
+        tgtA = curA if not openA else openA * int(unit * ca["重み"])
+        curB = (newB[2] * newB[3]) if newB else 0
+        want = int(unit * cb["重み"])
+        if tb == 0:
+            tgtB = 0
+        elif newB and newB[2] == tb and abs(newB[3] - want) < d["調整の幅"] * want:
+            tgtB = curB                                       # ずれが小さいので変えない
+        else:
+            tgtB = tb * want
+        # 証拠金の確認(建玉を増やす場合だけ): 清算割合の上限を超えるなら、新しい分を減らす
+        old_net = ((newA[2] * newA[3]) if newA else 0) + curB
+        new_net = tgtA + tgtB
+        if abs(new_net) > abs(old_net):
+            other = 0.0
+            for s2, dd, uu in con.execute("SELECT symbol, dir, units FROM pf_pos WHERE symbol<>?", (sym,)):
+                c2 = self.jpy_per_base(s2, prices)
+                other += abs(dd * uu) * (c2 or 0)
+            lim = d["清算割合の上限"] * nav / d["証拠金率"]        # 持ってよい建玉の円換算の合計
+            room = max(0.0, lim - other)
+            if abs(new_net) * conv > room:
+                allowed = room / conv                         # この銘柄で持ってよい通貨数
+                if tgtB != curB:
+                    tgtB = int(np.sign(tgtB)) * min(abs(tgtB), int(allowed))
+                if openA:
+                    tgtA = openA * max(0, min(abs(tgtA), int(allowed - abs(tgtB))))
+                notes.append(f"清算割合の上限のため量を減らした(上限{int(allowed)}通貨)")
+                new_net = tgtA + tgtB
+        delta = new_net - old_net
+        px = None
+        if delta:
+            px = self.fill(sym, delta, now, p, ",".join(notes))
+            if px is None:
+                return                                         # 約定しなければ、次の判定でやり直す
+        else:
+            px = (p["bid"] + p["ask"]) / 2
+        # 記録(手法ごと)
+        if closeA:
+            self.close_rec("A", sym, newA, now, px, notes[0])
+        if openA and tgtA:
+            con.execute("INSERT OR REPLACE INTO pf_pos VALUES(?,?,?,?,?,?,?)", ("A", sym, openA, abs(tgtA), int(now), px, S))
+        if newB and (tgtB == 0 or newB[2] != np.sign(tgtB)):
+            self.close_rec("B", sym, newB, now, px, "向きの変化・VIX・年末年始")
+        if tgtB and not (newB and newB[2] == np.sign(tgtB)):
+            con.execute("INSERT OR REPLACE INTO pf_pos VALUES(?,?,?,?,?,?,?)", ("B", sym, int(np.sign(tgtB)), abs(tgtB), int(now), px, S))
+        elif tgtB and tgtB != curB:
+            con.execute("UPDATE pf_pos SET units=? WHERE kind='B' AND symbol=?", (abs(tgtB), sym))
+        ad = int(np.sign(tgtA)) if openA else (newA[2] if (newA and not closeA) else 0)
+        con.execute("INSERT OR REPLACE INTO pf_day VALUES(?,?,?,?,?,?,?,?,?)",
+                    (sym, S, int(now), ad, int(np.sign(tgtB)), abs(tgtA) if ad else 0, abs(tgtB), nav, ",".join(notes)))
+        con.execute("UPDATE pf_state SET done_bar=?, last_exit_bar=? WHERE symbol=?", (S, last_exit, sym))
+        con.commit()
+
+    def fill(self, sym, units, now, p, note):
+        bot = self.bot
+        if bot.cfg["mode"] == "live":
+            r = bot.api.order_market(sym, units, "fxr-pf-" + sym + "-" + str(int(now)), position_fill="REDUCE_FIRST")
+            f = r.get("orderFillTransaction")
+            if not f:
+                bot.log(now, f"日足 {sym} 注文{units:+d}が約定しませんでした: {r.get('orderCancelTransaction', r)}")
+                return None
+            px = float(f["price"])
+        else:
+            px = p["ask"] if units > 0 else p["bid"]
+        bot.con.execute("INSERT INTO pf_fills VALUES(?,?,?,?,?,?)", (int(now), sym, int(units), px, bot.cfg["mode"], note))
+        bot.log(now, f"日足 {sym} {'買い' if units > 0 else '売り'} {abs(units)} 約定 {px} {note}")
+        return px
+
+    def close_rec(self, kind, sym, row, now, px, reason):
+        d, units, ets, epx = row[2], row[3], row[4], row[5]
+        pnl = d * (px - epx) / epx * 1e4
+        self.bot.con.execute("INSERT INTO pf_trades VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                             (kind, sym, d, units, ets, epx, int(now), px, pnl, reason, self.bot.cfg["mode"]))
+        self.bot.con.execute("DELETE FROM pf_pos WHERE kind=? AND symbol=?", (kind, sym))
+
+
 # ---------- 日々の更新(指標の日程・金利・VIX) ----------
 def daily_refresh(log):
-    for cmd in (["python", "fetch_macro.py", "run"], ["python", "fetch_rates.py", "run"], ["python", "oanda.py", "events"]):
+    for cmd in (["python", "fetch_macro.py", "run"], ["python", "fetch_rates.py", "run"], ["python", "oanda.py", "events"],
+                ["python", "daily_pf.py", "fetch"]):
         try:
             r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=600)
             log(f"更新 {' '.join(cmd[1:])}: {'成功' if r.returncode == 0 else '失敗 ' + r.stderr[-200:]}")
@@ -357,6 +602,12 @@ def daily_refresh(log):
 def cmd_check(a):
     cfg = load_strategies(a.strategies)
     print(f"mode: {cfg['mode']}  手法 {len(cfg['strategies'])}件")
+    d = cfg.get("daily")
+    if d:
+        print(f"  {'有効' if d['enabled'] else '無効'} 日足の手法: 倍率{d['倍率']} 証拠金率{d['証拠金率']} 清算割合の上限{d['清算割合の上限']} "
+              f"調整の幅{d['調整の幅']} {','.join(d['symbols'])}")
+        print(f"    手法A(包み足×スワップの向き): {'有効' if d['A']['enabled'] else '無効'} 保有{d['A']['保有日数']}日 重み{d['A']['重み']}")
+        print(f"    手法B(長期金利の差×VIX): {'有効' if d['B']['enabled'] else '無効'} VIX{d['B']['VIX上限']}未満 重み{d['B']['重み']}")
     for s in cfg["strategies"]:
         print(f"  {'有効' if s['enabled'] else '無効'} {s['id']}: {s['pattern']} {s['tf']}分足 決済{s['exit']} {s['direction']} "
               f"禁止時{s['ban_exit']} {','.join(s['symbols'])} {s['units']}通貨 条件{s['conditions'] or 'なし'}"
@@ -405,6 +656,14 @@ def cmd_status(a):
     for r in con.execute("SELECT sid, symbol, mode, COUNT(*), AVG(pnl_bps>0), AVG(pnl_bps), SUM(pnl_bps) FROM bot_trades "
                          "GROUP BY sid, symbol, mode ORDER BY sid, symbol"):
         print(f"  {r[0]} {r[1]} ({r[2]}): {r[3]}件 {r[4] * 100:.0f}% {r[5]:+.1f} {r[6]:+.1f}")
+    if con.execute("SELECT name FROM sqlite_master WHERE name='pf_pos'").fetchone():
+        print("【日足の手法 保有中】")
+        for r in con.execute("SELECT kind, symbol, dir, units, entry_ts, entry_px FROM pf_pos ORDER BY symbol, kind"):
+            print(f"  手法{r[0]} {r[1]} {'買い' if r[2] > 0 else '売り'} {r[3]} 約定{r[5]} ({jst(r[4]):%m/%d %H:%M})")
+        print("【日足の手法 これまでの成績】手法 銘柄: 件数 勝率 平均bps 合計bps")
+        for r in con.execute("SELECT kind, symbol, mode, COUNT(*), AVG(pnl_bps>0), AVG(pnl_bps), SUM(pnl_bps) FROM pf_trades "
+                             "GROUP BY kind, symbol, mode ORDER BY kind, symbol"):
+            print(f"  手法{r[0]} {r[1]} ({r[2]}): {r[3]}件 {r[4] * 100:.0f}% {r[5]:+.1f} {r[6]:+.1f}")
     print("【直近の記録】")
     for r in list(con.execute("SELECT ts, text FROM bot_log ORDER BY rowid DESC LIMIT 10"))[::-1]:
         print(f"  {jst(r[0]):%m/%d %H:%M} {r[1]}")
@@ -435,6 +694,9 @@ class FakeApi:
         return [(int(b["ts"][q]), b["bo"][q], b["bh"][q], b["bl"][q], b["bc"][q],
                  b["ao"][q], b["ah"][q], b["al"][q], b["ac"][q], 0) for q in range(s, k)]
 
+    def summary(self):
+        return {"NAV": "10000000", "balance": "10000000", "currency": "JPY"}
+
     def pricing(self, syms):
         out = {}
         for s in syms:
@@ -450,7 +712,7 @@ class FakeApi:
 def make_h1(seed, t0, t1, course):
     rng = np.random.default_rng(seed)
     out = {}
-    for s, p0 in (("USDJPY", 150.0), ("EURJPY", 160.0), ("EURUSD", 1.08)):
+    for s, p0 in (("USDJPY", 150.0), ("EURJPY", 160.0), ("EURUSD", 1.08), ("GBPJPY", 190.0), ("AUDJPY", 100.0), ("GBPUSD", 1.27)):
         ts = np.arange(t0, t1, 3600)
         wd, h = ((ts // 86400) + 3) % 7, (ts // 3600) % 24
         ts = ts[(wd < 4) | ((wd == 4) & (h < 21)) | ((wd == 6) & (h >= 22))]
@@ -506,6 +768,108 @@ def backtest_trades(h1, sym, st, t_start):
     a = np.array(tr, dtype=np.int64)
     tx, _ = TR.exit_points(tm, a[:, 2], a[:, 4], st["ban_exit"], tf, TR.h1_view({60: m}, np.array([], dtype=np.int64)))
     return sorted((int(d), int(tm["t0"][e]), int(t)) for (d, e), t in zip(a[:, :2], tx) if tm["t0"][e] > t_start)
+
+
+def selftest_daily(h1, tmp, check):
+    """日足の手法: 模擬の価格・金利・VIXで本体を毎時動かし、検証(daily_pf.positions)と日ごとの向きが一致するかを確かめる"""
+    import research as R
+    rng = np.random.default_rng(7)
+    con = open_db(os.path.join(tmp, "pf.sqlite"))
+    rows = []
+    months = [(y, m) for y in range(2022, 2026) for m in range(1, 13)]
+    for cur, base in (("USD", 3.0), ("JPY", 2.8), ("EUR", 3.1), ("GBP", 2.9), ("AUD", 3.0)):
+        for sids in (CT.RATE_SID, LT.Y10):                  # 通貨どうしの金利が近く、向きがときどき入れ替わる
+            v = base + np.cumsum(rng.normal(0, 0.25, len(months)))
+            rows += [(sids[cur], f"{y}-{m:02d}-01", float(x)) for (y, m), x in zip(months, v)]
+    d0 = dt.date(2023, 6, 1)
+    days = [d0 + dt.timedelta(days=k) for k in range(800)]
+    days = [x for x in days if x.weekday() < 5]
+    vix = 19 + np.cumsum(rng.normal(0, 0.6, len(days))) * 0.5
+    vix = 19 + (vix - vix.mean())
+    rows += [("VIXCLS", x.isoformat(), float(v)) for x, v in zip(days, vix)]
+    con.executemany("INSERT INTO macro_live VALUES(?,?,?)", rows)
+    con.commit()
+    cfg = {"mode": "paper", "strategies": [], "daily": DP.with_default({})}
+    api = FakeApi(h1, "pro")
+    bot = Bot(api, con, cfg, "pro", quiet=True)
+    t_s = int(dt.datetime(2024, 10, 1, tzinfo=dt.timezone.utc).timestamp())
+    t_e = int(dt.datetime(2025, 3, 31, tzinfo=dt.timezone.utc).timestamp())
+    for t in range(t_s, t_e, 3600):
+        api.now = t + 30
+        bot.step(api.now)
+    rates, y10, vd, vv = bot.pf.load_inputs()
+    bad = n_days = n_a = n_bchg = n_skip = 0
+    for sym in cfg["daily"]["symbols"]:
+        m = h1[sym]
+        b = R.resample(m, 1440)
+        tm = TR.exec_view(b, 1440, {60: m, 1440: b}, np.array([], dtype=np.int64))
+        pa, pb, ok = DP.positions(b, tm, sym, rates, y10, vd, vv, cfg["daily"])
+        got = {int(np.searchsorted(b["ts"], S)) + 1: (a, bb, note) for S, a, bb, note in
+               con.execute("SELECT sig_bar, a_dir, b_dir, note FROM pf_day WHERE symbol=? ORDER BY sig_bar", (sym,))}
+        first = min(got) + 5                                # 起動前から検証側が持っていた分が終わるまで比べない
+        want_days = [i for i in range(first, len(b["ts"])) if ok[i] and t_s <= tm["t0"][i] < t_e - 86400]
+        got_days = [i for i in got if i >= first and tm["t0"][i] < t_e - 86400]
+        if sorted(want_days) != sorted(got_days):
+            bad += 1
+            print(f"     {sym}: 約定した日が違う 検証{len(want_days)} / 本体{len(got_days)}")
+            for i in sorted(set(want_days) ^ set(got_days))[:3]:
+                print(f"       {jst(int(tm['t0'][i])):%Y/%m/%d %H:%M} {'検証のみ' if i in want_days else '本体のみ'} ban={bool(tm['ban'][i])}")
+        for i in want_days:
+            if i not in got:
+                continue
+            n_days += 1
+            a, bb, note = got[i]
+            if (a, bb) != (int(np.sign(pa[i])), int(np.sign(pb[i]))):
+                bad += 1
+                if bad <= 8:
+                    print(f"     違い {sym} {jst(int(tm['t0'][i])):%Y/%m/%d}: 検証 A{int(np.sign(pa[i])):+d} B{int(np.sign(pb[i])):+d} / "
+                          f"本体 A{a:+d} B{bb:+d} {note}")
+            n_a += int(a != 0 and np.sign(pa[i - 1]) != a)
+            n_bchg += int(np.sign(pb[i - 1]) != bb)
+            n_skip += int("逆向き" in (note or ""))
+    check(f"日足の手法: 検証と日ごとの向きが一致する({n_days}日・6組 / 違い{bad}件。Aの新規{n_a}回・Bの切り替え{n_bchg}回・"
+          f"逆向きの見送り{n_skip}回)", bad == 0 and n_a > 10 and n_bchg > 10 and n_skip > 0)
+    # 年末年始: 12/24の前の最後の約定日で全て決済し、1/3まで約定しない
+    ye0 = int(dt.datetime(2024, 12, 23, 15, tzinfo=dt.timezone.utc).timestamp())      # 日本時間12/24 0時
+    ye1 = int(dt.datetime(2025, 1, 3, 15, tzinfo=dt.timezone.utc).timestamp())        # 日本時間1/4 0時
+    last = {r[0]: (r[1], r[2]) for r in con.execute(
+        "SELECT symbol, a_dir, b_dir FROM pf_day WHERE ts<? AND ts=(SELECT MAX(ts) FROM pf_day p WHERE p.symbol=pf_day.symbol AND p.ts<?)",
+        (ye0, ye0))}
+    before = con.execute("SELECT COUNT(*) FROM pf_day WHERE ts BETWEEN ? AND ? AND (a_dir<>0 OR b_dir<>0)",
+                         (ye0 - 6 * 86400, ye0 - 2 * 86400)).fetchone()[0]
+    inside = con.execute("SELECT COUNT(*) FROM pf_fills WHERE ts BETWEEN ? AND ?", (ye0, ye1 + 86400)).fetchone()[0]
+    check(f"日足の手法: 年末年始の前日に全て決済し、期間中は約定しない(直前の保有{before}件 / 最後の日の保有"
+          f"{sum(1 for v in last.values() if v != (0, 0))}組 / 期間中の約定{inside}回)",
+          before > 0 and len(last) == 6 and all(v == (0, 0) for v in last.values()) and inside == 0)
+    # 量: 重み1 = NAV×倍率÷6 の円換算
+    pr = api.pricing(["USDJPY"])["USDJPY"]
+    unit = 10000000 / 6 / ((pr["bid"] + pr["ask"]) / 2)
+    us = [u for (u,) in con.execute("SELECT units FROM pf_pos WHERE symbol='USDJPY'")]
+    check(f"日足の手法: 量が資金×倍率÷6の円換算に近い(USDJPY 重み1={unit:,.0f}通貨 / 保有{us})",
+          all(abs(u - unit) / unit < 0.15 for u in us))
+    # 両建てにならない: 銘柄ごとのA・Bの向きが逆にならない
+    opp = con.execute("SELECT COUNT(*) FROM pf_day WHERE a_dir*b_dir<0").fetchone()[0]
+    check(f"日足の手法: 同じ銘柄でAとBが逆向きの日がない({opp}日)", opp == 0)
+    con.close()
+    # 清算割合の上限: 倍率を大きくしても、建玉の円換算×証拠金率÷NAVが上限を超えない
+    con = open_db(os.path.join(tmp, "pf2.sqlite"))
+    con.executemany("INSERT INTO macro_live VALUES(?,?,?)", rows)
+    cfg2 = {"mode": "paper", "strategies": [], "daily": DP.with_default({"倍率": 40.0})}
+    api = FakeApi(h1, "pro")
+    bot = Bot(api, con, cfg2, "pro", quiet=True)
+    worst = 0.0
+    for t in range(t_s, t_s + 40 * 86400, 3600):
+        api.now = t + 30
+        bot.step(api.now)
+        pr = api.pricing(list(TR.SYMS))
+        if len(pr) == 6:
+            tot = sum(abs(u) * DailyPF.jpy_per_base(s2, pr) for s2, u in con.execute("SELECT symbol, units FROM pf_pos"))
+            worst = max(worst, tot * 0.04 / 10000000)
+    scaled = con.execute("SELECT COUNT(*) FROM pf_day WHERE note LIKE '%清算割合%'").fetchone()[0]
+    check(f"日足の手法: 倍率40でも清算割合が上限50%を大きく超えない(最大{worst * 100:.1f}% / 量を減らした{scaled}回)",
+          scaled > 0 and worst <= 0.5 * 1.05)
+    con.close()
+    return True
 
 
 def cmd_selftest(_a):
@@ -570,6 +934,7 @@ def cmd_selftest(_a):
                 print("     違い:", x[0], jst(x[1]).strftime("%m/%d %H:%M"), jst(x[2]).strftime("%m/%d %H:%M"),
                       "検証のみ" if x in want else "本体のみ")
         con.close()
+    ok &= selftest_daily(h1, tmp, check)
     # 売買禁止・緊急停止・設定の誤り
     con = open_db(os.path.join(tmp, "x.sqlite"))
     api = FakeApi(h1, "pro")
