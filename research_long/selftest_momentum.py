@@ -100,12 +100,45 @@ expect(all(len(p) == 2 for _, p in st3.months) and [p for _, p in st3.months] !=
        "ランダム: 毎月同じ数の銘柄を、選べる銘柄からランダムに選ぶ")
 expect(abs(200000 + sum(t["損益"] for t in eng.trades) - eng.cash) < 1e-3, "帳尻が合う")
 
+# 3b) 毎日の見直し: 月の途中で1日1.2%の下げが続くと、見直しなしでは2日目に割れ、減らす・決済なら割れない
+tmp2 = tempfile.mkdtemp()
+db2 = os.path.join(tmp2, "data", "p.sqlite")
+con = FP.open_db(db2)
+con.execute("CREATE TABLE IF NOT EXISTS macro(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date))")
+con.executemany("INSERT INTO macro VALUES(?,?,?)", [("USD", "1990-01-01", 0.0)])
+dd = wdays("1997-01-01", 900)
+k0 = dd.index([x for x in dd if x >= "2000-02-07"][0])          # 2000年2月の途中から下げる
+cl = [100 * 1.001 ** i for i in range(k0)] + [100 * 1.001 ** k0 * 0.988 ** (j + 1) for j in range(6)]
+cl += [cl[-1]] * (len(dd) - len(cl))
+rows = []
+for i, d in enumerate(dd):
+    o = cl[i - 1] if i else cl[0]
+    lo = min(o, cl[i]) * (0.99 if i < k0 else 1.0)
+    rows.append((d, o, max(o, cl[i]), lo, cl[i], cl[i], 1))
+FP.save(con, "AAPL", rows, [])
+for sym in ("MSFT", "^GSPC", "JPY=X"):
+    FP.save(con, sym, [(d, 100.0, 100.0, 100.0, 100.0, 100.0, 1) for d in dd], [])
+con.close()
+M.S.load_universe = lambda markets=("US",): [("AAPL", "US"), ("MSFT", "US")] if markets == ("US",) else \
+    [("AAPL", "US"), ("MSFT", "US"), ("^GSPC", "IDX")]
+data2, us2, el2, _, _ = M.prepare(db2, "explore")
+res = {}
+for act in ("なし", "減らす", "決済"):
+    r, e2, st2 = M.run_one(data2, us2, el2, "2000-01-01", "2000-03-31", 6, 1, "なし", act=act)
+    res[act] = (r["違反"], st2.n_adjust, e2)
+expect(res["なし"][0] >= 1 and res["減らす"][0] == 0 and res["決済"][0] == 0 and res["減らす"][1] >= 1,
+       f"見直しなしは割れる / 減らす(調整{res['減らす'][1]}回)・決済は割れない")
+t_exit = [t for t in res["決済"][2].trades if t["決済日"] < "2000-02-29"]
+expect(len(t_exit) == 1, "決済: 許容を超えた銘柄を月の途中で全部決済し、月末まで入らない")
+M.S.load_universe = lambda markets=("US",): [(s, "US") for s in syms] if markets == ("US",) else \
+    [(s, "US") for s in syms] + [("^GSPC", "IDX")]
+
 # 4) explore と confirm が通しで動く
 M.OUT_CSV = os.path.join(tmp, "o.csv")
 M.OUT_SEL = os.path.join(tmp, "s.json")
 M.N_RANDOM = 5
 M.cmd_explore(argparse.Namespace(db=db))
-expect(os.path.exists(M.OUT_CSV) and os.path.exists(M.OUT_SEL), "探索期間の16通りと選び方が動く")
+expect(os.path.exists(M.OUT_CSV) and os.path.exists(M.OUT_SEL), "探索期間の32通りと選び方が動く")
 expect(data.s["AAPL"].dates[-1] <= "2015-12-31", "探索期間の計算は2015年までのデータだけを使う")
 
 print("自己テスト(米国株の強い銘柄を持つ方法): " + ("すべてOK" if ok else "NGあり"))
