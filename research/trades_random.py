@@ -12,7 +12,8 @@
     約定・コスト・向き(元の向き/逆向き)・分け方(両方/買い側のみ/売り側のみ)は実際と同じ。200回。
   - 比べるもの: 6銘柄をまとめた1回あたりの平均損益(bps、コスト込み、スワップなし。trades.py と同じ計算)。
     偶然の確率 = ランダムの平均が実際の平均以上だった割合。
-  - 判定: 両方の期間で偶然の確率が5%以下なら「流れを除いても残った」。2021〜2025年では仮の判定
+  - 判定: 両方の期間で偶然の確率が5%以下なら「流れを除いても残った」。候補は1つ目の期間の成績で選んでいるため、
+    偶然の目安は2つ目の期間だけで数える(候補の数×5%)。2021〜2025年では仮の判定
     (確認期間は「両方」の成績を既に見ているため)。本当の判定は --old。
   - 確かめ: 実際の平均と件数が、trades.py の集計(csv)と一致することを表示する(--old は trades_h1_sides_old.csv.gz と比べる)。
 出力: 画面への要約。
@@ -150,13 +151,14 @@ def cmd_run(a):
             lo, md, hi = np.percentile(rm, [5, 50, 95]) if len(rm) else (np.nan,) * 3
             parts.append(f"{n} {m:+.2f} / {md:+.2f}({lo:+.2f}〜{hi:+.2f}) / {pv * 100:.0f}%")
         ok = all(np.isfinite(x) and x <= 0.05 for x in ps)
-        rows.append((ps[0], k, parts, ok))
+        rows.append((ps[0], k, parts, ok, ps[1] if len(ps) > 1 else float("nan")))
     rows.sort(key=lambda z: z[0])
-    for _, k, parts, ok in rows:
+    for _, k, parts, ok, _p2 in rows:
         print(f"  {k[0]} {k[1]}分 決済{k[2]} 禁止時{k[3]} {k[4]} {k[5]} | " + " | ".join(parts) + ("  ← 残った" if ok else ""))
     kept = sum(1 for r in rows if r[3])
     print(f"\n流れを除いても残った(両方の期間で偶然の確率5%以下): {kept}通り / {len(rows)}通り"
-          f"(偶然だけでも、5%以下が両方の期間で出るのは約{len(rows) * 0.05 * 0.05:.1f}通り)")
+          f"(候補は1つ目の期間の成績で選んでいるため、1つ目の期間の確率は低く出る。偶然の目安は2つ目の期間だけで数え、"
+          f"約{len(rows) * 0.05:.1f}通り。2つ目の期間で5%以下: {sum(1 for r in rows if np.isfinite(r[4]) and r[4] <= 0.05)}通り)")
     print(f"確かめ: trades.py の集計と件数・平均が違った設定×期間 {mism}件" + ("" if chk else "(比べる集計がありません)"))
     return 0
 
