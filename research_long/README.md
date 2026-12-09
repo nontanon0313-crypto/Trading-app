@@ -146,6 +146,16 @@ FX(`research/`)とは別の、株・CFDを数か月〜1年持つ手法の検証�
 - 今後の個別株の案(2026-12-10、ユーザーの提案): VIXが20を超えたら取引しない、決算の前に決済する、危機やニュースに即反応する、分散で1銘柄の急落をカバーする
 - 自己テスト `selftest_momentum.py`
 
+## 運用の通知(notify_long.py、2026-12-10)
+- 対象: 米国S500・3倍・高値から10%(3つの期間すべて合格)。売買は手動。毎日 日本時間8:00 に、前日の米国の終値で判定して ntfy で知らせる
+  - 【決済】予兆が出た: 次の取引開始(日本時間23:30、夏は22:30)の始値で全て決済
+  - 【再開】予兆が消えた: 次の取引開始で 資産 × 3倍 分を買う(数量つき)
+  - 【月初の調整】予兆がない月末の最後の平日: 次の取引開始で建玉を 資産 × 3倍 に合わせる
+  - 【毎日】それ以外(音なし)
+- 資産(GMOのCFD口座の資産、円)は ~/stock-research/.long_equity に1行で書く。トピックはFXと同じ ~/fx-research/.ntfy
+- 動かし方: `bash ~/stock-research/long_bot.sh start|stop|status|log`
+- 判定は検証(hold_risk.py)と全ての日で一致することを自己テストで確認(`selftest_notify.py`)
+
 ## 米国株の強い銘柄を持つ方法のやり直し(momentum_us2.py、2026-12-10に決定)
 - ユーザーの方針: VIXが20を超えたら持たない、決算の前に決済する、分散で1銘柄の急落をカバーする。ニュースへの即反応は、
   過去のニュースを時刻つきで無料で手に入れられないため検証できない(運用ではGMOの建玉ごとのロスカットレートで守る)
@@ -157,6 +167,10 @@ FX(`research/`)とは別の、株・CFDを数か月〜1年持つ手法の検証�
 - 決算の届出日の営業日 T と前の営業日 T−1 には持たない(T−1 の始値で決済、T+1 の始値から入り直してよい)
 - 倍率・維持率・ランダム200回・選び方は momentum_us.py と同じ
 - 自己テスト `selftest_earn.py`
+- 結果(2026-12-10): 決算の日付が取れたのは66銘柄。8通りすべて違反なし(VIX・決算・分散の規則で維持率は守れた)が、年率は −11.57%〜+1.54%、
+  最大の落ち込み −70〜−81%。4.91%を上回るものがなく選ばれたものなし。VIXでの決済が11年で139〜557回、「減らす」の途中の調整が1,200〜1,500回あり、
+  売買のコスト(往復0.5%)と金利が利益を上回った。エクソン・モービルは決算に項目2.02を使っておらず、2026年の2件しか取れなかった
+- 結論: 資金20万円・手動の売買・スプレッド0.5%の条件では、個別株は守りの規則を入れると売買の回数とコストが増え、利益が残らない
 
 ## 予兆で避けながら持ち続ける方法(hold_risk.py、2026-12-10に決定)
 - 考え方: 〇〇ショックでも、大きな下げまでに2週間ほどの余裕があることが多い(2008年・2020年など)。予兆を検知して避ける。
@@ -195,4 +209,5 @@ FX(`research/`)とは別の、株・CFDを数か月〜1年持つ手法の検証�
 | `hold_risk.py` | 予兆で避けながら持ち続ける方法。`explore` / `confirm` / `final` |
 | `fetch_earnings.py` | EDGARから米国株の決算の日付を取得。`check` / `run` |
 | `momentum_us2.py` | 強い銘柄を持つ方法のやり直し(VIX・決算・分散)。`explore` / `confirm` |
-| `selftest.py` `selftest_sim.py` `selftest_patterns.py` `selftest_hold.py` `selftest_stageb.py` `selftest_momentum.py` `selftest_risk.py` `selftest_earn.py` | 模擬データでの自己テスト(通信なし) |
+| `notify_long.py` `long_bot.sh` | 運用の通知(米国S500・3倍・高値から10%)。`run` / `loop` / `status` / `test` |
+| `selftest.py` `selftest_sim.py` `selftest_patterns.py` `selftest_hold.py` `selftest_stageb.py` `selftest_momentum.py` `selftest_risk.py` `selftest_earn.py` `selftest_notify.py` | 模擬データでの自己テスト(通信なし) |

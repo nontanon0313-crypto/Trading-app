@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""「米国S500・3倍・高値から10%」の売買の通知(ntfy)。売買は手動で行う。
+
+  python notify_long.py run      # 1回だけ: データを更新し、最新の終値で判定して、必要なら通知する
+  python notify_long.py loop     # 毎日 日本時間8:00 に run を繰り返す(long_bot.sh から使う)
+  python notify_long.py status   # 今の状態を表示する(通知しない)
+  python notify_long.py test     # 通知のテスト
+
+規則(hold_risk.py で3つの期間すべて合格したもの。README.md の「予兆で避けながら持ち続ける方法」):
+  - 予兆: 米国S500(S&P500)の終値が、直近250営業日の最高の終値から10%以上下げている
+  - 予兆が出たら、次の取引開始(通常取引の始値。日本時間23:30、夏は22:30)で米国S500を全て決済
+  - 予兆が消えたら、次の取引開始で 資産 × 3倍 分を買う
+  - 予兆がない間は、毎月初めの営業日の取引開始で、建玉を 資産 × 3倍 に合わせる
+  - 数量 = 資産 × 3 ÷ (S&P500の終値 × 取引単位 × ドル円) を0.1枚単位に切り捨て(取引単位は sim.py の値)
+資産は、GMOのCFD口座の資産(円)を ~/stock-research/.long_equity に1行で書いておく(変わったら書き直す)。
+通知のトピックは FXのボットと同じ ~/fx-research/.ntfy(このフォルダに .ntfy があればそちら)。
+状態は data/notify_long_state.json に保存し、同じ終値で2回通知しない。
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import sys
+import time
+import urllib.request
+
+import fetch_prices as FP
+import sim as S
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(HERE, "data", "notify_long_state.json")
+EQUITY = os.path.join(HERE, ".long_equity")
+NTFY_PATHS = [os.path.join(HERE, ".ntfy"), os.path.expanduser("~/fx-research/.ntfy")]
+SYMS = ("^GSPC", "SPY", "JPY=X")
+LEV = 3.0
+DROP = 0.10
+LOOK = 250
+STEP = 0.1
+UNIT = S.INDEX["^GSPC"][0]   # 米国S500の取引単位(1枚 = 指数 × UNIT)。検証と同じ値
+RUN_AT = (8, 0)        # 日本時間
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+# ---------------- 通知 ----------------
+def topic():
+    for p in NTFY_PATHS:
+        if os.path.exists(p):
+            t = open(p, encoding="utf-8").read().strip()
+            if t:
+                return t
+    return ""
+
+
+def send(text, title="株・CFD(米国S500)", important=False):
+    t = topic()
+    if not t:
+        print("[通知なし] トピックがありません")
+        return False
+    body = json.dumps({"topic": t, "title": title, "message": text, "priority": 4 if important else 3}).encode("utf-8")
+    req = urllib.request.Request("https://ntfy.sh/", data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=15).read()
+        return True
+    except Exception as e:  # noqa
+        print(f"[通知の失敗] {e}")
+        return False
+
+
+# ---------------- データ ----------------
+def upsert(con, sym, rows, ev):
+    """取得した期間の行だけを入れ替える(それより前の行は残す)。"""
+    if not rows:
+        return
+    with con:
+        con.execute("DELETE FROM bars WHERE symbol=? AND date>=?", (sym, rows[0][0]))
+        con.executemany("INSERT INTO bars VALUES(?,?,?,?,?,?,?,?)", [(sym,) + r for r in rows])
+        for d, k, v in ev:
+            con.execute("INSERT OR REPLACE INTO events VALUES(?,?,?,?)", (sym, d, k, v))
+
+
+def update(con, today):
+    start = today - dt.timedelta(days=500)
+    for s in SYMS:
+        raw = FP.http_get(FP.url_for(s, start, today))
+        if raw:
+            rows, ev, _ = FP.parse(raw, end=today, start=start)
+            upsert(con, s, rows, ev)
+        time.sleep(1)
+
+
+def closes(con, sym, n=LOOK + 5):
+    rows = con.execute("SELECT date, close FROM bars WHERE symbol=? ORDER BY date DESC LIMIT ?", (sym, n)).fetchall()
+    return list(reversed(rows))
+
+
+# ---------------- 判定 ----------------
+def judge(rows):
+    """rows: [(日付, 終値)] の日付順(最後が最新)。戻り値: 予兆の有無と数値"""
+    last_d, last_c = rows[-1]
+    hi = max(c for _, c in rows[-LOOK:])
+    dd = last_c / hi - 1
+    return {"日付": last_d, "終値": last_c, "高値": hi, "下げ": dd, "予兆": dd <= -DROP, "日数": len(rows[-LOOK:])}
+
+
+def month_start_next(d):
+    """d の次の平日が新しい月か(次の取引開始が月初めか)"""
+    x = dt.date.fromisoformat(d) + dt.timedelta(days=1)
+    while x.weekday() >= 5:
+        x += dt.timedelta(days=1)
+    return x.month != dt.date.fromisoformat(d).month
+
+
+def quantity(equity, price, fx):
+    if not equity or not price or not fx:
+        return None
+    return round(math.floor(LEV * equity / (price * UNIT * fx) / STEP + 1e-6) * STEP, 1)
+
+
+def read_equity():
+    if os.path.exists(EQUITY):
+        try:
+            return float(open(EQUITY, encoding="utf-8").read().strip().replace(",", ""))
+        except ValueError:
+            return None
+    return None
+
+
+def decide(j, prev, fx, equity):
+    """前回の状態 prev と今回の判定 j から、送る通知の一覧を返す。[(文, 重要か)]"""
+    q = quantity(equity, j["終値"], fx)
+    qtxt = (f"{q:.1f}枚(資産{equity:,.0f}円 × 3倍 ÷ 終値{j['終値']:,.0f} × {fx:.2f}円)" if q is not None
+            else "資産が未設定のため数量を出せません(.long_equity に資産を書いてください)")
+    when = "次の取引開始(日本時間23:30、夏は22:30)の始値で"
+    head = f"{j['日付']} 終値 {j['終値']:,.2f} / 250日高値 {j['高値']:,.2f} から {100 * j['下げ']:+.1f}%"
+    out = []
+    if prev is None:
+        out.append((f"【開始】{head}\n今の状態: " + ("予兆あり(持たない)" if j["予兆"] else f"保有。{when}米国S500を {qtxt}"),
+                    True))
+    elif j["予兆"] and not prev.get("予兆"):
+        out.append((f"【決済】{head}\n予兆が出ました。{when}米国S500を全て決済してください", True))
+    elif not j["予兆"] and prev.get("予兆"):
+        out.append((f"【再開】{head}\n予兆が消えました。{when}米国S500を {qtxt} 買ってください", True))
+    elif not j["予兆"] and month_start_next(j["日付"]):
+        out.append((f"【月初の調整】{head}\n{when}米国S500の建玉を合計 {qtxt} にしてください", True))
+    else:
+        out.append((f"【毎日】{head} / " + ("予兆あり(持たない)" if j["予兆"] else "保有中(予兆なし)"), False))
+    return out
+
+
+def load_state():
+    if os.path.exists(STATE):
+        return json.load(open(STATE, encoding="utf-8"))
+    return None
+
+
+def save_state(st):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(st, open(STATE, "w", encoding="utf-8"), ensure_ascii=False)
+
+
+def run_once(con=None, today=None, sender=send, do_update=True):
+    con = con or FP.open_db()
+    today = today or dt.datetime.now(JST).date()
+    if do_update:
+        update(con, today)
+    rows = closes(con, "^GSPC")
+    if len(rows) < LOOK:
+        sender("【エラー】S&P500のデータが足りません", True)
+        return 1
+    j = judge(rows)
+    prev = load_state()
+    if prev and prev.get("日付") == j["日付"]:
+        print(f"{j['日付']} は通知済み")
+        return 0
+    fxr = closes(con, "JPY=X", 1)
+    fx = fxr[-1][1] if fxr else None
+    for text, imp in decide(j, prev, fx, read_equity()):
+        print(text)
+        sender(text, important=imp)
+    save_state({"日付": j["日付"], "予兆": j["予兆"]})
+    return 0
+
+
+def cmd_loop(_a):
+    while True:
+        now = dt.datetime.now(JST)
+        nxt = now.replace(hour=RUN_AT[0], minute=RUN_AT[1], second=0, microsecond=0)
+        if nxt <= now:
+            nxt += dt.timedelta(days=1)
+        time.sleep((nxt - now).total_seconds())
+        try:
+            run_once()
+        except Exception as e:  # noqa
+            send(f"【エラー】株・CFDの通知に失敗しました: {e}", important=True)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("cmd", choices=["run", "loop", "status", "test"])
+    a = p.parse_args()
+    if a.cmd == "test":
+        print("送りました" if send("株・CFDの通知のテストです") else "送れませんでした")
+        return 0
+    if a.cmd == "status":
+        con = FP.open_db()
+        j = judge(closes(con, "^GSPC"))
+        print(json.dumps({**j, "前回": load_state(), "資産": read_equity()}, ensure_ascii=False, default=str))
+        return 0
+    if a.cmd == "loop":
+        return cmd_loop(a)
+    return run_once()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
