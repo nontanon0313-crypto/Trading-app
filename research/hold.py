@@ -3,6 +3,7 @@
 
   python hold.py run            # 2021〜2023年(探索)と2024〜2025年(確認)
   python hold.py run --old      # 2003〜2011年と2012〜2020年(1時間足が揃ってから)
+  python hold.py random [--old] # 包み足の代わりにランダムな日に入った場合との比較(200回)
 
 定義(ご確認いただいた内容。結果を見る前に固定):
   - 決済の候補: 決まった日数(1・2・3・4・5・6・8・10・15・20日) / 反対側へのブレイク(ヒゲ・実体。trades.py と同じ節目) /
@@ -21,6 +22,9 @@
       前の動き(20日前の終値から前日の終値までの動き÷ATR、売買の向きに揃えて -2未満=逆向き・-2〜2=レンジ・2以上=同じ向き。
       engulf_dive.py と同じ) / 3か月金利の差の大きさ(探索期間の合図で3等分)。
     区分ごとに、1回あたりの損益と保有1日あたりの損益を出す。60回未満の区分は「回数不足」とし、最も良い決済を示さない。
+  - ランダムとの比較(random): 銘柄・期間ごとに、包み足の買いの合図と売りの合図の位置を、それぞれ足の中でランダムに並べ替える
+    (回数と買い・売りの割合は同じ。スワップの向きの絞り込み・手法B・決済・倍率は同じ)。倍率は決済ごとに run と同じ規則で
+    探索期間から選んだもの。実際の年率以上になった割合を「偶然の確率」とする。200回。
 出力: 画面への要約。
 """
 import argparse
@@ -44,6 +48,7 @@ DAYS = (1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
 EXITS = [("日数", n) for n in DAYS] + [("ブレイク", "ヒゲ"), ("ブレイク", "実体")] + \
         [("ブレイクか日数", (k, n)) for k in ("ヒゲ", "実体") for n in DAYS]
 MIN_N = 60
+NRAND = 200
 
 
 def label(ex):
@@ -302,11 +307,30 @@ def show_group(rows, fn, name, per):
     return
 
 
-def cmd_run(a):
+def pick_L(data_ex, ex, cfg):
+    """探索期間で最悪の清算割合が上限以下のうち、複利が最も高い倍率。なければNone"""
+    res = []
+    for L in DP.LEVERAGES:
+        s = simulate(data_ex, ex, L, cfg)
+        if s["worst"] > cfg["清算割合の上限"]:
+            break
+        res.append((CT.stats(s["days"], s["r"])["cagr"], L, s))
+    return max(res, key=lambda z: z[0]) if res else None
+
+
+def shuffled(data, rng):
+    out = {}
+    for s, D in data.items():
+        E = dict(D)
+        E["lg"], E["sh"] = rng.permutation(D["lg"]), rng.permutation(D["sh"])
+        out[s] = E
+    return out
+
+
+def load_periods(a, cfg):
     if a.old:
         TR.PERIODS = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
         print("期間: 探索=2003〜2011年、確認=2012〜2020年")
-    cfg = DP.with_default({})
     con = sqlite3.connect(R.DB_PATH)
     inputs = DP.load_inputs(con)
     evh = np.unique(np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64) // 3600)
@@ -316,7 +340,45 @@ def cmd_run(a):
         d = prepare(con, t0, t1, cfg, inputs, evh)
         if d and "USDJPY" in d:
             data[per] = d
-    pers = [p for p, _ in TR.PERIODS if p in data]
+    return data, [p for p, _ in TR.PERIODS if p in data]
+
+
+def cmd_random(a):
+    cfg = DP.with_default({})
+    data, pers = load_periods(a, cfg)
+    if len(pers) < 2:
+        print("データが足りません")
+        return 1
+    ex_p, cf_p = pers
+    rng = np.random.default_rng(0)
+    sh_data = [{p: shuffled(data[p], rng) for p in pers} for _ in range(NRAND)]
+    print(f"\n【ランダムな日に入った場合との比較】{NRAND}回。年率(スワップあり、決済ごとに探索で選んだ倍率) 探索 | 確認")
+    print("  実際 / ランダムの中央値(下から5%〜上から5%) / 偶然の確率(ランダムが実際以上だった割合)")
+    t_s = time.time()
+    for ex in EXITS:
+        b = pick_L(data[ex_p], ex, cfg)
+        if b is None:
+            print(f"  {label(ex)}: 倍率1でも清算割合の上限を超える")
+            continue
+        L = b[1]
+        parts = []
+        for p in pers:
+            s = simulate(data[p], ex, L, cfg)
+            act = CT.stats(s["days"], s["r"])["cagr"]
+            rnd = []
+            for k in range(NRAND):
+                q = simulate(sh_data[k][p], ex, L, cfg)
+                rnd.append(CT.stats(q["days"], q["r"])["cagr"])
+            rnd = np.array(rnd)
+            lo, md, hi = np.percentile(rnd, [5, 50, 95])
+            parts.append(f"{act * 100:+.1f}% / {md * 100:+.1f}%({lo * 100:+.1f}〜{hi * 100:+.1f}%) / {(rnd >= act).mean() * 100:.0f}%")
+        print(f"  {label(ex)} 倍率{L}: " + " | ".join(parts) + f"  ({time.time() - t_s:.0f}秒)", flush=True)
+    return 0
+
+
+def cmd_run(a):
+    cfg = DP.with_default({})
+    data, pers = load_periods(a, cfg)
     if len(pers) < 2:
         print("データが足りません")
         return 1
@@ -325,16 +387,11 @@ def cmd_run(a):
     best_all = []
     t_s = time.time()
     for ex in EXITS:
-        res = []
-        for L in DP.LEVERAGES:
-            s = simulate(data[ex_p], ex, L, cfg)
-            if s["worst"] > cfg["清算割合の上限"]:
-                break                                                  # これより大きい倍率は、さらに清算割合が高い
-            res.append((CT.stats(s["days"], s["r"])["cagr"], L, s))
-        if not res:
+        b = pick_L(data[ex_p], ex, cfg)
+        if b is None:
             print(f"  {label(ex)}: 倍率1でも清算割合の上限を超える")
             continue
-        cagr, L, s0 = max(res, key=lambda z: z[0])
+        cagr, L, s0 = b
         st0 = CT.stats(s0["days"], s0["r"])
         s1 = simulate(data[cf_p], ex, L, cfg)
         st1 = CT.stats(s1["days"], s1["r"])
@@ -371,10 +428,11 @@ def cmd_run(a):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run")
-    r.add_argument("--old", action="store_true")
+    for nm in ("run", "random"):
+        r = sub.add_parser(nm)
+        r.add_argument("--old", action="store_true")
     a = p.parse_args()
-    sys.exit({"run": cmd_run}[a.cmd](a))
+    sys.exit({"run": cmd_run, "random": cmd_random}[a.cmd](a))
 
 
 if __name__ == "__main__":
