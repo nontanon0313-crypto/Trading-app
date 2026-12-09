@@ -5,6 +5,7 @@
   python daily_pf.py run --old      # 2003〜2011年と2012〜2020年(1時間足が揃ってから)
   python daily_pf.py fetch          # ボット用: 直近のVIX・3か月金利・10年金利をFREDから取り、macro_live表に保存する
                                     #  (研究用のmacro表には入れない。2026年のデータを検証に混ぜないため)
+                                    #  更新が止まった系列(ユーロ・ポンド)は、代わりの系列から選んで埋める(ALT。選び方は pick_alt)
 
 定義(ご確認いただいた内容):
   - 日足: 1時間足から作った日足(ニューヨーク市場の終了で区切る)。約定は、その日の売買禁止でない最初の1時間足の始値(通常9時)。
@@ -269,29 +270,118 @@ def cmd_run(a):
 
 
 # ---------- ボット用のデータ取得 ----------
+# 更新が止まった系列の代わり(候補)。ユーロ圏19か国の集計は2026年1月で止まった(2026年から加盟国が変わったため)
+ALT = {"IR3TIB01EZM156N": ["IR3TIB01IEM156N", "IR3TIB01DEM156N", "IR3TIB01FRM156N", "IR3TIB01ITM156N", "IR3TIB01ESM156N",
+                           "IR3TIB01NLM156N"],
+       "IR3TIB01GBM156N": ["IRSTCI01GBM156N"],
+       "IRLTLT01EZM156N": ["IRLTLT01DEM156N", "IRLTLT01FRM156N", "IRLTLT01ITM156N", "IRLTLT01ESM156N", "IRLTLT01NLM156N",
+                           "IRLTLT01BEM156N", "IRLTLT01ATM156N"]}
+STALE_MONTHS = 3          # 最新の値がこれより古い系列は止まったとみなす(月の値は翌月半ばに公表されるため)
+
+
+def fred_rows(FM, sid, start, end):
+    j = FM.api("series/observations", series_id=sid, observation_start=start, observation_end=end)
+    out = []
+    for o in j.get("observations", []):
+        try:
+            out.append((o["date"], float(o["value"])))
+        except (ValueError, KeyError):
+            continue
+    return out
+
+
+def mon(date):
+    return (int(date[:4]) - 1970) * 12 + int(date[5:7]) - 1
+
+
+def mdate(m):
+    return f"{1970 + m // 12}-{m % 12 + 1:02d}-01"
+
+
+def pick_alt(con, sid, cands, alt_rows):
+    """止まった系列sidの代わりを、2003〜2025年の「相手の通貨との金利の向き」の一致率で選ぶ。
+    相手: sidが3か月金利ならUSD・JPYの3か月金利、10年金利ならUSD・JPYの10年金利(研究用のmacro表)。
+    戻り値: (選んだ系列, 一致率, 差の平均, 表示用の行)"""
+    group = CT.RATE_SID if sid in CT.RATE_SID.values() else LT.Y10
+    orig = {mon(d): v for d, v in con.execute("SELECT date, value FROM macro WHERE series=?", (sid,)) if "2003" <= d[:4] <= "2025"}
+    others = {cur: {mon(d): v for d, v in con.execute("SELECT date, value FROM macro WHERE series=?", (group[cur],))}
+              for cur in ("USD", "JPY")}
+    lines, best = [], None
+    for c in cands:
+        rows = alt_rows.get(c)
+        if not rows:
+            lines.append(f"    {c}: 取得できず")
+            continue
+        cv = {mon(d): v for d, v in rows}
+        last = max(cv)
+        both = [m for m in orig if m in cv]
+        agree = tot = 0
+        for m in both:
+            for cur in ("USD", "JPY"):
+                o = others[cur].get(m)
+                if o is None:
+                    continue
+                tot += 1
+                agree += int(np.sign(orig[m] - o) == np.sign(cv[m] - o))
+        rate = agree / tot if tot else 0.0
+        recent = sorted(both)[-12:]
+        off = float(np.mean([orig[m] - cv[m] for m in recent])) if recent else 0.0
+        mad = float(np.mean([abs(orig[m] - cv[m]) for m in both])) if both else float("inf")
+        fresh = last >= mon(dt.date.today().isoformat()) - STALE_MONTHS - 1
+        lines.append(f"    {c}: 向きの一致{rate * 100:.1f}%({tot}か月) 差の平均{mad:.2f}% 直近12か月の差{off:+.2f}% "
+                     f"最新{mdate(last)}{'' if fresh else ' (止まっているため使わない)'}")
+        if fresh and tot and (best is None or (rate, -mad) > (best[1], -best[2])):
+            best = (c, rate, mad, off)
+    return best, lines
+
+
 def cmd_fetch(_a):
     import fetch_macro as FM
     con = sqlite3.connect(R.DB_PATH)
     con.execute("CREATE TABLE IF NOT EXISTS macro_live(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date))")
+    con.execute("CREATE TABLE IF NOT EXISTS macro_alt(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date))")
     today = dt.date.today()
     sids = ["VIXCLS"] + list(CT.RATE_SID.values()) + list(LT.Y10.values())
     bad = []
+    latest = {}
     for sid in sids:
         start = (today - dt.timedelta(days=60 if sid == "VIXCLS" else 400)).isoformat()
         try:
-            j = FM.api("series/observations", series_id=sid, observation_start=start, observation_end=today.isoformat())
-            rows = []
-            for o in j.get("observations", []):
-                try:
-                    rows.append((sid, o["date"], float(o["value"])))
-                except (ValueError, KeyError):
-                    continue
+            rows = [(sid, d, v) for d, v in fred_rows(FM, sid, start, today.isoformat())]
             con.executemany("INSERT OR REPLACE INTO macro_live VALUES(?,?,?)", rows)
             con.commit()
-            print(f"  {sid}: {len(rows)}件 最新{rows[-1][1] if rows else 'なし'}")
+            latest[sid] = rows[-1][1] if rows else None
+            print(f"  {sid}: {len(rows)}件 最新{latest[sid] or 'なし'}")
         except Exception as e:  # noqa
             bad.append(sid)
             print(f"  {sid}: 失敗 {e!r}")
+    # 止まった系列は、代わりの系列(直近12か月の差で水準を合わせる)で、止まった月の翌月から埋める
+    for sid, cands in ALT.items():
+        last = latest.get(sid) or (con.execute("SELECT MAX(date) FROM macro WHERE series=?", (sid,)).fetchone()[0])
+        if last and mon(last) >= mon(today.isoformat()) - STALE_MONTHS - 1:
+            continue
+        print(f"  {sid}: 最新{last}で止まっているため、代わりを選びます(2003〜2025年のUSD・JPYとの金利の向きの一致率が最も高いもの)")
+        alt_rows = {}
+        for c in cands:
+            try:
+                rows = fred_rows(FM, c, "2003-01-01", today.isoformat())
+                con.executemany("INSERT OR REPLACE INTO macro_alt VALUES(?,?,?)", [(c, d, v) for d, v in rows])
+                alt_rows[c] = rows
+            except Exception as e:  # noqa
+                print(f"    {c}: 失敗 {e!r}")
+        con.commit()
+        best, lines = pick_alt(con, sid, cands, alt_rows)
+        print("\n".join(lines))
+        if best is None:
+            bad.append(sid)
+            print(f"    → 使える代わりがありません")
+            continue
+        c, rate, mad, off = best
+        fill = [(sid, d, v + off) for d, v in alt_rows[c] if mon(d) > mon(last)]
+        con.executemany("INSERT OR REPLACE INTO macro_live VALUES(?,?,?)", fill)
+        con.commit()
+        print(f"    → {c} を使用(一致{rate * 100:.1f}%、{off:+.2f}%を足して水準を合わせる)。{len(fill)}か月分を埋めました"
+              f"{'(最新' + fill[-1][1] + ')' if fill else ''}")
     return 1 if bad else 0
 
 
