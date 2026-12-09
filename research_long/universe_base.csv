@@ -2,10 +2,14 @@ symbol,name,market,gmo,leverage,indices,note
 ^N225,日本225(日経平均),IDX,株価指数CFD,10,,GMOの参照原資産は日経225先物。価格調整額(限月交代)は別途反映
 ^DJI,米国30(NYダウ),IDX,株価指数CFD,10,,GMOの参照原資産はNYダウ先物。価格調整額は別途反映
 ^GSPC,米国S500(S&P500),IDX,株価指数CFD,10,,GMOの参照原資産はS&P500先物。価格調整額は別途反映
-^NDX,米国NQ100(NASDAQ100),IDX,株価指数CFD,10,,GMOの参照原資産はE-mini NASDAQ100先物。価格調整額は別途反映
+^NDX,米国NQ100ミニ(NASDAQ100),IDX,株価指数CFD,10,,GMOの参照原資産はMicro E-mini NASDAQ100先物。価格調整額は別途反映
 SOXX,米国半導体ETF,IDX,株価指数CFD(ETF),10,SOX代替,SOXの代わり(1倍)。権利調整額(分配金)あり
 SOXL,米国半導体ブル3倍ETF,IDX,バラエティCFD,5,SOX代替,3倍。1倍とは区別して扱う
 JPY=X,米ドル/円,FX,,,,円換算用(売買対象ではない)
+SPY,S&P500連動ETF(コスト計算用),REF,,,,米国S500の持ち越し費用(配当分)の計算用。売買しない
+QQQ,NASDAQ100連動ETF(コスト計算用),REF,,,,米国NQ100の持ち越し費用(配当分)の計算用。売買しない
+DIA,NYダウ連動ETF(コスト計算用),REF,,,,米国30の持ち越し費用(配当分)の計算用。売買しない
+1321.T,日経225連動型上場投信(コスト計算用),REF,,,,日本225の持ち越し費用(配当分)の計算用。売買しない
 AMD,AMD,US,株式CFD,5,S&P500;NQ100;SOX,
 NVDA,NVIDIA,US,株式CFD,5,S&P500;NQ100;SOX,
 TSM,TSMC,US,株式CFD,5,SOX,ADR。SOXの構成銘柄(2024年9月時点の一覧)
