@@ -105,6 +105,41 @@ expect(upd == "2026.10.01", "更新日付を読む")
 items2, _ = BU.parse(page.replace(cells.split("</tr>")[5] + "</tr>", ""))
 expect(len(items2) == 224, "1行欠けると224になる(225でなければ書き出さない)")
 
+# 7b) Wikipedia: 本文中の「TYO: コード」(リンクのタグ・&#160; を挟む形、英字入りコード)を読む
+wiki = ("<p>Exchange TYO is ... 2026</p><ul>"
+        + "".join(f'<li>会社{c} (<a href="/wiki/TSE">TYO</a>:&#160;<a class="external" href="x?c={c}">{c}</a>)</li>'
+                  for c in codes)
+        + '<li>重複 (TYO: 7203X)</li><li>dup (TYO: ' + codes[3] + ")</li></ul>")
+w = BU.parse_wiki(wiki)
+expect(len(w) == 225 and w[-1] == ("285A", ""), "Wikipediaの「TYO: コード」を225銘柄読む(5桁の誤読・重複なし)")
+
+# 7c) 取得元の順: 日経が拒否(403)ならWikipedia。どちらも225でなければ止まる
+import urllib.error as UE  # noqa: E402
+
+
+def fake_fetch(pages):
+    def f(url):
+        v = pages[url]
+        if isinstance(v, Exception):
+            raise v
+        return v
+    return f
+
+
+orig = BU.fetch_html
+BU.fetch_html = fake_fetch({BU.URL_NIKKEI: UE.HTTPError(BU.URL_NIKKEI, 403, "Forbidden", None, None),
+                            BU.URL_WIKI: wiki})
+it, src = BU.get_items()
+expect(it is not None and len(it) == 225 and src.startswith("Wikipedia"), "日経が拒否のときWikipediaを使う")
+BU.fetch_html = fake_fetch({BU.URL_NIKKEI: page, BU.URL_WIKI: wiki})
+it, src = BU.get_items()
+expect(src.startswith("日経") and it[-1][1] == "銘柄285A&", "日経が使えるときは日経を使う(銘柄名つき)")
+BU.fetch_html = fake_fetch({BU.URL_NIKKEI: UE.HTTPError(BU.URL_NIKKEI, 403, "Forbidden", None, None),
+                            BU.URL_WIKI: wiki.replace(f">{codes[7]}<", "><")})
+it, src = BU.get_items()
+expect(it is None, "どちらも225銘柄でなければ止まる")
+BU.fetch_html = orig
+
 # 8) 点検: 高安の不整合・急変・空白期間を数える
 rows = [("2025-01-06", 10, 11, 9, 10, 10), ("2025-01-07", 10, 9, 8, 10, 10),
         ("2025-01-08", 10, 16, 9, 15, 15), ("2025-01-30", 15, 16, 14, 15, 15), ("2025-01-31", 0, 16, 14, 15, 15)]

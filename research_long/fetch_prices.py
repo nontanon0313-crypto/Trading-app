@@ -134,7 +134,11 @@ def load_symbols(files=("universe_base.csv", "universe_jp.csv")):
     for f in files:
         p = os.path.join(HERE, f)
         if not os.path.exists(p):
-            raise SystemExit(f"{f} がありません(日本株の一覧は先に python build_universe.py run で作成)")
+            if f == "universe_jp.csv":
+                print("[注意] universe_jp.csv がないため、日本の個別株は取得しません"
+                      "(python build_universe.py run で作成後、もう一度 run)")
+                continue
+            raise SystemExit(f"{f} がありません")
         with open(p, encoding="utf-8") as fh:
             out += [r["symbol"] for r in csv.DictReader(fh)]
     if len(out) != len(set(out)):
