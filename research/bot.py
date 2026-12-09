@@ -21,7 +21,8 @@
   - ~/fx-research/STOP があると、新規・決済とも何もしない。
 
 日足の2つの手法(strategies.json の "daily"。決まりは daily_pf.py の冒頭と同じで、selftestで検証と日ごとの向きの一致を確かめる):
-  - 手法A: 日足の包み足のうち、スワップの向き(前月の3か月金利)と同じものだけ。保有日数(既定2日)後の約定時刻に決済。
+  - 手法A: 日足の包み足のうち、スワップの向き(前月の3か月金利)と同じものだけ。決済は「日数」(保有日数後の約定時刻) /
+    「ヒゲ」「実体」(確定した日足が反対側へブレイクしたら次の約定日) / 「ヒゲか日数」「実体か日数」(早いほう)。
   - 手法B: 長期金利の差の向き(2か月前までの10年金利)に保有。VIX(2日前の米国日付までの終値)が上限(既定20)以上の日は持たない。
   - 毎日、その日の売買禁止でない最初の時間(通常9時)に、銘柄ごとに1回だけ判定・約定する。
   - 年末年始(12/24〜1/3)はノーポジション(その前の最後の約定日に全て決済)。毎日4〜9時・指標の時刻は持ち越す。
@@ -482,11 +483,19 @@ class DailyPF:
         a_dir = newA[2] if newA else 0
         # 1) 手法Aの決済(保有日数が来たか、年末年始の前)
         closeA = False
+        cx = None
         if newA:
             cnt = int(((b["ts"] > newA[6]) & (b["ts"] <= S)).sum())
-            if cnt >= ca["保有日数"] or flat:
+            bk, use_days = DP.a_exit_kind(ca)
+            brk = False
+            if bk:
+                cx = P.Ctx(b, sym, 1440)
+                b_up, b_dn = cx.brk[bk]
+                brk = DP.broke_against(newA[2], b_up[-1], b_dn[-1])
+            days_up = use_days and cnt >= ca["保有日数"]
+            if flat or days_up or brk:
                 closeA, a_dir, last_exit = True, 0, S         # 決済の日の合図(足S)は使わない
-                notes.append("A決済" + ("(年末年始の前)" if flat and cnt < ca["保有日数"] else ""))
+                notes.append("A決済" + ("(年末年始の前)" if flat else ("(ブレイク)" if brk else f"({cnt}日)")))
         # 2) 手法Bの向き
         tb = 0
         if cb["enabled"] and not flat:
@@ -501,7 +510,7 @@ class DailyPF:
         # 3) 手法Aの新規(前の決済の日までの合図は使わない)
         openA = 0
         if ca["enabled"] and not a_dir and not flat and S > last_exit:
-            lg, sh = DP.SIG_ENGULF(P.Ctx(b, sym, 1440))
+            lg, sh = DP.SIG_ENGULF(cx or P.Ctx(b, sym, 1440))
             sig = 1 if (lg[-1] and not sh[-1]) else (-1 if (sh[-1] and not lg[-1]) else 0)
             if sig and DP.carry_dir(rates, sym, ym) == sig:
                 if tb == -sig:
@@ -606,7 +615,8 @@ def cmd_check(a):
     if d:
         print(f"  {'有効' if d['enabled'] else '無効'} 日足の手法: 倍率{d['倍率']} 証拠金率{d['証拠金率']} 清算割合の上限{d['清算割合の上限']} "
               f"調整の幅{d['調整の幅']} {','.join(d['symbols'])}")
-        print(f"    手法A(包み足×スワップの向き): {'有効' if d['A']['enabled'] else '無効'} 保有{d['A']['保有日数']}日 重み{d['A']['重み']}")
+        print(f"    手法A(包み足×スワップの向き): {'有効' if d['A']['enabled'] else '無効'} 決済{d['A']['決済']} "
+              f"保有{d['A']['保有日数']}日 重み{d['A']['重み']}")
         print(f"    手法B(長期金利の差×VIX): {'有効' if d['B']['enabled'] else '無効'} VIX{d['B']['VIX上限']}未満 重み{d['B']['重み']}")
     for s in cfg["strategies"]:
         print(f"  {'有効' if s['enabled'] else '無効'} {s['id']}: {s['pattern']} {s['tf']}分足 決済{s['exit']} {s['direction']} "
@@ -771,10 +781,17 @@ def backtest_trades(h1, sym, st, t_start):
 
 
 def selftest_daily(h1, tmp, check):
+    ok = True
+    for ex, nd in (("日数", 2), ("実体", 2), ("ヒゲか日数", 5)):
+        ok &= selftest_daily_one(h1, tmp, check, ex, nd)
+    return ok
+
+
+def selftest_daily_one(h1, tmp, check, exit_kind, hold_days):
     """日足の手法: 模擬の価格・金利・VIXで本体を毎時動かし、検証(daily_pf.positions)と日ごとの向きが一致するかを確かめる"""
     import research as R
     rng = np.random.default_rng(7)
-    con = open_db(os.path.join(tmp, "pf.sqlite"))
+    con = open_db(os.path.join(tmp, f"pf_{exit_kind}.sqlite"))
     rows = []
     months = [(y, m) for y in range(2022, 2026) for m in range(1, 13)]
     for cur, base in (("USD", 3.0), ("JPY", 2.8), ("EUR", 3.1), ("GBP", 2.9), ("AUD", 3.0)):
@@ -789,7 +806,7 @@ def selftest_daily(h1, tmp, check):
     rows += [("VIXCLS", x.isoformat(), float(v)) for x, v in zip(days, vix)]
     con.executemany("INSERT INTO macro_live VALUES(?,?,?)", rows)
     con.commit()
-    cfg = {"mode": "paper", "strategies": [], "daily": DP.with_default({})}
+    cfg = {"mode": "paper", "strategies": [], "daily": DP.with_default({"A": {"決済": exit_kind, "保有日数": hold_days}})}
     api = FakeApi(h1, "pro")
     bot = Bot(api, con, cfg, "pro", quiet=True)
     t_s = int(dt.datetime(2024, 10, 1, tzinfo=dt.timezone.utc).timestamp())
@@ -806,7 +823,8 @@ def selftest_daily(h1, tmp, check):
         pa, pb, ok = DP.positions(b, tm, sym, rates, y10, vd, vv, cfg["daily"])
         got = {int(np.searchsorted(b["ts"], S)) + 1: (a, bb, note) for S, a, bb, note in
                con.execute("SELECT sig_bar, a_dir, b_dir, note FROM pf_day WHERE symbol=? ORDER BY sig_bar", (sym,))}
-        first = min(got) + 5                                # 起動前から検証側が持っていた分が終わるまで比べない
+        # 起動前から検証側が持っていた手法Aが終わる(2日続けて持っていない)まで比べない
+        first = next(k + 1 for k in range(min(got) + 1, len(pa)) if pa[k] == 0 and pa[k - 1] == 0)
         want_days = [i for i in range(first, len(b["ts"])) if ok[i] and t_s <= tm["t0"][i] < t_e - 86400]
         got_days = [i for i in got if i >= first and tm["t0"][i] < t_e - 86400]
         if sorted(want_days) != sorted(got_days):
@@ -827,7 +845,7 @@ def selftest_daily(h1, tmp, check):
             n_a += int(a != 0 and np.sign(pa[i - 1]) != a)
             n_bchg += int(np.sign(pb[i - 1]) != bb)
             n_skip += int("逆向き" in (note or ""))
-    check(f"日足の手法: 検証と日ごとの向きが一致する({n_days}日・6組 / 違い{bad}件。Aの新規{n_a}回・Bの切り替え{n_bchg}回・"
+    check(f"日足の手法(A決済{exit_kind}・{hold_days}日): 検証と日ごとの向きが一致する({n_days}日・6組 / 違い{bad}件。Aの新規{n_a}回・Bの切り替え{n_bchg}回・"
           f"逆向きの見送り{n_skip}回)", bad == 0 and n_a > 10 and n_bchg > 10 and n_skip > 0)
     # 年末年始: 12/24の前の最後の約定日で全て決済し、1/3まで約定しない
     ye0 = int(dt.datetime(2024, 12, 23, 15, tzinfo=dt.timezone.utc).timestamp())      # 日本時間12/24 0時
@@ -851,6 +869,8 @@ def selftest_daily(h1, tmp, check):
     opp = con.execute("SELECT COUNT(*) FROM pf_day WHERE a_dir*b_dir<0").fetchone()[0]
     check(f"日足の手法: 同じ銘柄でAとBが逆向きの日がない({opp}日)", opp == 0)
     con.close()
+    if exit_kind != "日数":
+        return True
     # 清算割合の上限: 倍率を大きくしても、建玉の円換算×証拠金率÷NAVが上限を超えない
     con = open_db(os.path.join(tmp, "pf2.sqlite"))
     con.executemany("INSERT INTO macro_live VALUES(?,?,?)", rows)
