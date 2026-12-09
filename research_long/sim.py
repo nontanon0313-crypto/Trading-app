@@ -49,6 +49,7 @@ SHINYO_MIN = 300000       # 新規建ての最低保証金(円)
 SHINYO_MAINT = 0.20       # 追証の基準(維持率)
 SHINYO_MONTHS = 6         # 制度信用の返済期限
 SHINYO_BUFFER_DAYS = 7    # 期限の何日前に現引き・決済を決めるか
+DIV_MAX_YIELD = 0.20      # 1回の配当が前日の終値の20%を超えるものは、データの誤り(分割の調整漏れなど)として使わない
 
 # 指数CFD: (取引単位, 最小数量, 証拠金率, スプレッド(価格の割合), 通貨, 配当分の計算に使うETF, 金利の通貨)
 # スプレッドは公式の2026年1〜10月の平均実績(日本225 約6.4円、米国S500 約0.44、米国NQ100ミニ 約1.74、
@@ -136,6 +137,21 @@ class Data:
         return r[max(i, 0)][1]
 
 
+def clean_divs(dates, closes, divs):
+    """配当のうち、前日の終値に対する割合が DIV_MAX_YIELD を超えるものを除く。戻り値: (使う配当, 除いた配当の一覧)"""
+    keep, bad = {}, []
+    for d, v in sorted(divs.items()):
+        i = bisect.bisect_left(dates, d) - 1
+        if i < 0:
+            bad.append((d, v, None))
+            continue
+        if v / closes[i] > DIV_MAX_YIELD:
+            bad.append((d, v, closes[i]))
+        else:
+            keep[d] = v
+    return keep, bad
+
+
 def load_data(db=DB_PATH, symbols=None, end="2025-12-31"):
     con = sqlite3.connect(db)
     if symbols is None:
@@ -149,6 +165,7 @@ def load_data(db=DB_PATH, symbols=None, end="2025-12-31"):
         divs = {d: v for d, v in con.execute(
             "SELECT date, value FROM events WHERE symbol=? AND kind='div' AND date<=?", (s, end))}
         d, o, h, l, c = zip(*rows)
+        divs, _bad = clean_divs(list(d), list(c), divs)
         series[s] = Series(d, o, h, l, c, divs)
     fx = series.pop("JPY=X", None)
     rates, now = {}, {}

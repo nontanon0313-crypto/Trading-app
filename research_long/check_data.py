@@ -9,6 +9,7 @@
   高安の不整合 : 高値 < max(始値,終値) または 安値 > min(始値,終値)(0.5%を超える差だけ数える)
   空・0の値   : 始値・高値・安値・終値・調整後終値のどれかが空か0以下
   急変       : 終値が前日から ±40% を超えて動いた日(分割の調整漏れなどの疑い。実際の急騰・急落もある)
+  配当の異常   : 1回の配当が前日の終値の20%を超える(分割の調整漏れなど。検証では使わない)
   欠けた日     : その銘柄の最初の日〜最後の日の間で、同じ市場の銘柄の半数以上が取引しているのに行がない日
                (連休など市場全体の休みは数えない)
 """
@@ -21,7 +22,7 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "data", "prices.sqlite")
-KINDS = ("高安の不整合", "空・0の値", "急変", "欠けた日")
+KINDS = ("高安の不整合", "空・0の値", "急変", "欠けた日", "配当の異常")
 
 
 def market_of(sym, mk):
@@ -44,7 +45,7 @@ def calendars(rows_by_sym, market):
     return cal
 
 
-def inspect(rows, cal=None):
+def inspect(rows, cal=None, divs=None):
     """rows: (日付, 始値, 高値, 安値, 終値, 調整後終値) の日付順。問題ごとの日付の一覧を返す。"""
     bad = {k: [] for k in KINDS}
     prev_c = None
@@ -56,6 +57,10 @@ def inspect(rows, cal=None):
         if c and prev_c and abs(c / prev_c - 1) > 0.40:
             bad["急変"].append(d)
         prev_c = c or prev_c
+    if divs and rows:
+        import sim as S
+        _keep, bad_d = S.clean_divs([r[0] for r in rows], [r[4] for r in rows], divs)
+        bad["配当の異常"] = [f"{d}({v:g}/{p if p is None else round(p, 2)})" for d, v, p in bad_d]
     if cal and rows:
         have = {r[0] for r in rows}
         bad["欠けた日"] = [d for d in cal if rows[0][0] <= d <= rows[-1][0] and d not in have]
@@ -87,7 +92,9 @@ def main():
     detail = []
     print(f"{'銘柄':<9}{'状態':<6}{'行数':>6}  {'最初':<10}  {'最後':<10}  問題")
     for sym, st, n, first, last in logs:
-        bad = inspect(rows[sym], cal.get(market[sym]))
+        divs = dict(con.execute("SELECT date, value FROM events WHERE symbol=? AND kind='div' AND date>=?",
+                                (sym, a.start)).fetchall())
+        bad = inspect(rows[sym], cal.get(market[sym]), divs)
         msg = " ".join(f"{k}{len(v)}" for k, v in bad.items() if v)
         for k, v in bad.items():
             if v:
