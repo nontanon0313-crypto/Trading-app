@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 
+import patterns as P
 import popular as PP
 import research as R
 
@@ -25,7 +26,7 @@ def main():
     con = sqlite3.connect(R.DB_PATH)
     t0, t1 = R.epoch(2021, 1, 1), R.epoch(2026, 1, 1)
     h = R.load_1m(con, sym, t0, t1, table="h1")
-    m = R.load_1m(con, sym, t0, t1, table="m1")
+    m = P.load_m1_active(con, sym, t0, t1)
     hs, _ = PP.week_starts(h["ts"])
     ms, _ = PP.week_starts(m["ts"])
     mmap = {int(m["ts"][i]) // 86400: i for i in ms}
