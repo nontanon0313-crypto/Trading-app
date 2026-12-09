@@ -4,6 +4,8 @@
   python trades.py run --base h1     # 1時間足のデータで、1時間足・4時間足・日足の売買(6銘柄)
   python trades.py run --base m1     # 1分足のデータで、5分足の売買(6銘柄)
   python trades.py run --base h1 --cost standard   # コストを東京サーバー・スタンダードプランにする(既定はNYサーバー・プロコース)
+  python trades.py run --base h1 --sides    # シグナルを「両方・買い側のみ・売り側のみ」の3通りに分けて測る(下記)
+  python trades.py run --base h1 --old      # 期間を 2003〜2011年(探索) / 2012〜2020年(確認) にする(1時間足が揃ってから)
 
 対象: patterns.pyの全62パターン(決済はヒゲ・実体の2通り、向きは元の向き・逆向きの2通り)。銘柄は為替6銘柄(金・銀は除外)。
 期間: 探索(2021〜2023年)と確認(2024〜2025年)を別々に測る。2026年は使わない。
@@ -47,7 +49,20 @@
   - 時給・日給・月給・年給: 6銘柄に資金を等しく分け、銘柄ごとに売買を複利で積み重ねた、期間全体の収益を、
     1時間・1日・1か月・1年あたりの複利に換算する(暦の時間。レバレッジなし)。
 
+  - シグナルの分け方(--sides。結果を見る前に固定):
+      両方: 今までどおり(買いのシグナルで買い、売りのシグナルで売る)。
+      買い側のみ: 売りのシグナルでは入らない。売り側のみ: 買いのシグナルでは入らない。決済は今までと同じ(逆ブレイク等)。
+      逆向きは、それぞれのシグナルで反対に入る(買い側のみ・逆向き = 買いのシグナル(下げ止まり・上昇の合図)で売る)。
+      それ以外の定義は上と同じ。「両方」の結果は、--sides なしの結果と完全に一致する(selftest_sides.py で確認)。
+  - --sides の候補の規則(高ボラ時間込み・条件なしの全体):
+      候補 = 探索期間で売買30回以上・t値2以上(元の向き・逆向きとも)。確認期間でもt値2以上なら「確認期間で残った」(仮の判定。
+      確認期間は「両方」の成績を既に見ているため)。本当の判定は2003〜2020年(--old)で、両方の期間でt値2以上なら「残った」。
+      偶然の目安: 元の向き・逆向きを別々に数え、t値2以上・-2以下の数を、それぞれ「30回以上売買した設定の数×2.28%」と並べる。
+      分け方ごとに別々に数える。コストを引いているため、値動きがランダムでも平均はマイナスに寄り、t値-2以下は目安より
+      多く、2以上は目安より少なく出る(模擬データで確認)。偶然との比較は、主にt値2以上の数で見る。
+
 出力: results/trades_<base>.csv.gz(設定×期間×高ボラ時間の扱い×条件ごとの集計) と、画面への要約。
+      --sides は results/trades_<base>_sides.csv.gz(「向き」の次に「シグナル」の列)。--old はファイル名の末尾に _old。
 """
 import argparse
 import csv
@@ -339,7 +354,11 @@ class Agg:
         r[6] += np.bincount(cat + 3, minlength=7)
 
 
-def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
+SIDES = ("両方", "買い側のみ", "売り側のみ")
+P_CHANCE = 0.0228          # t値2以上(片側)が偶然に出る割合の目安
+
+
+def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",), side_key=False):
     rates, macro, ev = envd
     tfs = BASE_TFS[base]
     m = P.load_m1_active(con, sym, t0, t1) if base == "m1" else R.load_1m(con, sym, t0, t1, table="h1")
@@ -373,55 +392,60 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period):
         variants = ("A", "B", "C") if tf <= 60 else ("A", "B")
         info.append(f"{tf}分足{n}本 売買禁止の足: " + " ".join(f"{k}{v}" for k, v in tm["n_ban"].items()))
         for name, _, _, fn in P.SIGNALS:
-            long, short = fn(cx)
-            for exd in EXITS:
-                up, dn = cx.brk[exd]
-                for var in variants:
-                    tr = simulate(long, short, dn, up, ban, nxt, force, var, n)
-                    if not tr:
-                        continue
-                    a = np.array(tr, dtype=np.int64)
-                    d, e, x, fo, xo = a[:, 0], a[:, 1], a[:, 2], a[:, 3].astype(bool), a[:, 4]
-                    i = e - 1
-                    tx, mx = exit_points(tm, x, xo, var, tf, h1v)
-                    gross = (mx - mid[e]) / mid[e] * 1e4
-                    exit_half = np.where((var != "B") & ban[x] & ~fo, np.maximum(cost_px, tm["spr"][x]), cost_px) / 2
-                    cost = (cost_px / 2 + exit_half) / mid[e] * 1e4
-                    hold = (tx - tm["t0"][e]) / 3600.0
-                    hi_max = rmax[exd][0].query(e, np.maximum(x - 1, e))         # 保有中の高値(実体なら終値)の最大
-                    lo_min = -rmax[exd][1].query(e, np.maximum(x - 1, e))        # 保有中の安値(実体なら終値)の最小
-                    brk_up = np.isfinite(up_line[e]) & (hi_max > np.nan_to_num(up_line[e], nan=np.inf))
-                    brk_dn = np.isfinite(dn_line[e]) & (lo_min < np.nan_to_num(dn_line[e], nan=-np.inf))
-                    move_long = mx - mid[e]
-                    for inv in (False, True):
-                        dd = -d if inv else d
-                        net = dd * gross - cost
-                        long_side = dd > 0
-                        cat = classify(dd, dd * move_long, cost_px, wave[e],
-                                       np.where(long_side, brk_up, brk_dn), np.where(long_side, brk_dn, brk_up))
-                        dist = np.where(long_side, up_line[e] - mid[e], mid[e] - dn_line[e]) / wave[e]
-                        groups = {"時刻": tm["hour"][e], "曜日": tm["wday"][e],
-                                  "同じ足のトレンド": dirs[tf][i] * dd, "上位足1のトレンド": htf[0][i] * dd,
-                                  "上位足2のトレンド": htf[1][i] * dd, "経済指標": evs[i], "VIX": vix[i],
-                                  "米実質金利": rr[i], "上位足ラインまでの距離": bin_code(dist, [0.5, 1, 2]),
-                                  "直前の波形の大きさ": wave_bin[e]}
-                        groups = {k: np.asarray(v, dtype=np.int64) for k, v in groups.items()}
-                        cfg = (base, name, tf, exd, var, "逆向き" if inv else "元の向き")
-                        hvm = tm["hv"][e]
-                        for hv_mode, msk in (("高ボラ時間込み", np.ones(len(net), bool)), ("高ボラ時間除外", ~hvm)):
-                            if not msk.any():
-                                continue
-                            agg.add(cfg + (period, hv_mode), net[msk], hold[msk], {k: v[msk] for k, v in groups.items()},
-                                    cat[msk])
-                            key = cfg + (period, hv_mode)
-                            comp.setdefault(key, {})[sym] = float(np.prod(1 + net[msk] / 1e4))
+            long0, short0 = fn(cx)
+            for side in sides:
+                long = long0 if side != "売り側のみ" else np.zeros_like(long0)
+                short = short0 if side != "買い側のみ" else np.zeros_like(short0)
+                for exd in EXITS:
+                    up, dn = cx.brk[exd]
+                    for var in variants:
+                        tr = simulate(long, short, dn, up, ban, nxt, force, var, n)
+                        if not tr:
+                            continue
+                        a = np.array(tr, dtype=np.int64)
+                        d, e, x, fo, xo = a[:, 0], a[:, 1], a[:, 2], a[:, 3].astype(bool), a[:, 4]
+                        i = e - 1
+                        tx, mx = exit_points(tm, x, xo, var, tf, h1v)
+                        gross = (mx - mid[e]) / mid[e] * 1e4
+                        exit_half = np.where((var != "B") & ban[x] & ~fo, np.maximum(cost_px, tm["spr"][x]), cost_px) / 2
+                        cost = (cost_px / 2 + exit_half) / mid[e] * 1e4
+                        hold = (tx - tm["t0"][e]) / 3600.0
+                        hi_max = rmax[exd][0].query(e, np.maximum(x - 1, e))         # 保有中の高値(実体なら終値)の最大
+                        lo_min = -rmax[exd][1].query(e, np.maximum(x - 1, e))        # 保有中の安値(実体なら終値)の最小
+                        brk_up = np.isfinite(up_line[e]) & (hi_max > np.nan_to_num(up_line[e], nan=np.inf))
+                        brk_dn = np.isfinite(dn_line[e]) & (lo_min < np.nan_to_num(dn_line[e], nan=-np.inf))
+                        move_long = mx - mid[e]
+                        for inv in (False, True):
+                            dd = -d if inv else d
+                            net = dd * gross - cost
+                            long_side = dd > 0
+                            cat = classify(dd, dd * move_long, cost_px, wave[e],
+                                           np.where(long_side, brk_up, brk_dn), np.where(long_side, brk_dn, brk_up))
+                            dist = np.where(long_side, up_line[e] - mid[e], mid[e] - dn_line[e]) / wave[e]
+                            groups = {"時刻": tm["hour"][e], "曜日": tm["wday"][e],
+                                      "同じ足のトレンド": dirs[tf][i] * dd, "上位足1のトレンド": htf[0][i] * dd,
+                                      "上位足2のトレンド": htf[1][i] * dd, "経済指標": evs[i], "VIX": vix[i],
+                                      "米実質金利": rr[i], "上位足ラインまでの距離": bin_code(dist, [0.5, 1, 2]),
+                                      "直前の波形の大きさ": wave_bin[e]}
+                            groups = {k: np.asarray(v, dtype=np.int64) for k, v in groups.items()}
+                            cfg = (base, name, tf, exd, var, "逆向き" if inv else "元の向き") + ((side,) if side_key else ())
+                            hvm = tm["hv"][e]
+                            for hv_mode, msk in (("高ボラ時間込み", np.ones(len(net), bool)), ("高ボラ時間除外", ~hvm)):
+                                if not msk.any():
+                                    continue
+                                agg.add(cfg + (period, hv_mode), net[msk], hold[msk], {k: v[msk] for k, v in groups.items()},
+                                        cat[msk])
+                                key = cfg + (period, hv_mode)
+                                comp.setdefault(key, {})[sym] = float(np.prod(1 + net[msk] / 1e4))
     return info
 
 
-def write_csv(path, agg, comp, years):
+def write_csv(path, agg, comp, years, side_key=False):
+    k = 1 if side_key else 0
     with gzip.open(path, "wt", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["データ", "パターン", "時間足", "決済", "禁止時間の決済", "向き", "期間", "高ボラ時間", "条件", "値",
+        w.writerow(["データ", "パターン", "時間足", "決済", "禁止時間の決済", "向き"] + (["シグナル"] if side_key else [])
+                   + ["期間", "高ボラ時間", "条件", "値",
                     "件数", "平均bps", "標準偏差bps", "t値", "勝率", "平均保有時間", "年給", "月給", "日給", "時給"] + BIN_LABELS
                    + CAT_LABELS)
         for key, r in sorted(agg.d.items(), key=lambda kv: tuple(map(str, kv[0]))):
@@ -430,11 +454,11 @@ def write_csv(path, agg, comp, years):
             sd = math.sqrt(max(s2 / n - mean * mean, 0.0) * n / (n - 1)) if n > 1 else 0.0
             t = mean / (sd / math.sqrt(n)) if sd > 0 else 0.0
             yr = mo = dy = hr = ""
-            if key[8] == "全体":
-                c = comp.get(key[:8], {})
+            if key[8 + k] == "全体":
+                c = comp.get(key[:8 + k], {})
                 if c:
                     tot = float(np.mean([c.get(s_, 1.0) for s_ in SYMS]))
-                    y = years[key[6]]
+                    y = years[key[6 + k]]
                     a = tot ** (1 / y) - 1 if tot > 0 else -1.0
                     yr, mo = f"{a:.5f}", f"{(1 + a) ** (1 / 12) - 1:.6f}" if a > -1 else ""
                     dy, hr = (f"{(1 + a) ** (1 / 365.25) - 1:.7f}", f"{(1 + a) ** (1 / 8766) - 1:.8f}") if a > -1 else ("", "")
@@ -470,7 +494,67 @@ def summary(agg, comp, years, base):
     print(f"(探索期間で30回以上売買した設定: {len(rows)}通り。うち平均がプラス: {sum(1 for r in rows if r[3] > 0)}通り)")
 
 
+def tstat(r):
+    n, s, s2 = r[0], r[1], r[2]
+    if n < 2:
+        return 0.0
+    m = s / n
+    sd = math.sqrt(max(s2 / n - m * m, 0.0) * n / (n - 1))
+    return m / (sd / math.sqrt(n)) if sd > 0 else 0.0
+
+
+def sides_summary(agg, base, old, ref_path=None):
+    """分け方ごとの、偶然の目安との比較と、候補(探索期間で30回以上・t値2以上)の確認期間の成績"""
+    p1, p2 = ("2003〜2011年", "2012〜2020年") if old else ("探索(2021〜2023年)", "確認(2024〜2025年)")
+    print(f"\n【シグナルの分け方ごと】({base}、高ボラ時間込み・条件なし。( )は偶然の目安=30回以上の設定の数×{P_CHANCE * 100:.2f}%。"
+          "コストを引いているため、ランダムでもt≤-2は目安より多く、t≥2は少なく出る)")
+    print(f"  分け方 向き: 30回以上の設定 | {p1} t≥2 (目安) t≤-2 (目安) | {p2} t≥2 (目安) t≤-2 (目安)")
+    for side in SIDES:
+        for d in ("元の向き", "逆向き"):
+            parts = []
+            for per in ("探索", "確認"):
+                ts_ = [tstat(r) for key, r in agg.d.items() if key[6] == side and key[5] == d and key[7] == per
+                       and key[8] == "高ボラ時間込み" and key[9] == "全体" and r[0] >= 30]
+                e = len(ts_) * P_CHANCE
+                parts.append((len(ts_), sum(t >= 2 for t in ts_), sum(t <= -2 for t in ts_), e))
+            print(f"  {side} {d}: {parts[0][0]}/{parts[1][0]} | {parts[0][1]} ({parts[0][3]:.1f}) {parts[0][2]} ({parts[0][3]:.1f}) | "
+                  f"{parts[1][1]} ({parts[1][3]:.1f}) {parts[1][2]} ({parts[1][3]:.1f})")
+
+    def get(key6, per):
+        return agg.d.get(key6 + (per, "高ボラ時間込み", "全体", 0))
+
+    if not old:
+        cands = [key[:7] for key, r in agg.d.items() if key[7] == "探索" and key[8] == "高ボラ時間込み" and key[9] == "全体"
+                 and r[0] >= 30 and tstat(r) >= 2]
+        print(f"\n【候補】{p1}で30回以上・t値2以上: {len(cands)}通り。設定 | 探索: 件数 平均bps t値 | 確認: 件数 平均bps t値")
+    else:
+        cands = []
+        if ref_path and os.path.exists(ref_path):
+            with gzip.open(ref_path, "rt", encoding="utf-8") as f:
+                rd = csv.DictReader(f)
+                for r in rd:
+                    if (r["期間"] == "探索" and r["高ボラ時間"] == "高ボラ時間込み" and r["条件"] == "全体"
+                            and int(r["件数"]) >= 30 and float(r["t値"]) >= 2):
+                        cands.append((r["データ"], r["パターン"], int(r["時間足"]), r["決済"], r["禁止時間の決済"], r["向き"], r["シグナル"]))
+            print(f"\n【2021〜2023年の候補の、2003〜2020年での成績】{len(cands)}通り(両方の期間でt値2以上なら「残った」)")
+        else:
+            print(f"\n(2021〜2025年の結果 {ref_path} がないため、候補の判定はしません)")
+    kept = 0
+    for c in sorted(cands, key=lambda c: -tstat(get(c, "探索") or (0, 0, 0))):
+        r1, r2 = get(c, "探索"), get(c, "確認")
+        f = lambda r: f"{r[0]} {r[1] / r[0]:+.2f} {tstat(r):.2f}" if r and r[0] else "-"
+        ok = bool(r2 and r2[0] >= 2 and tstat(r2) >= 2 and (not old or (r1 and tstat(r1) >= 2)))
+        kept += ok
+        print(f"  {c[1]} {c[2]}分 決済{c[3]} 禁止時{c[4]} {c[5]} {c[6]} | {f(r1)} | {f(r2)}{' ← 残った' if ok else ''}")
+    print(f"  残った: {kept}通り")
+
+
 def cmd_run(a):
+    global PERIODS
+    if a.old:
+        PERIODS = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
+        print("期間: 探索=2003〜2011年、確認=2012〜2020年")
+    sides = SIDES if a.sides else ("両方",)
     OANDA.clear()
     OANDA.update(COSTS[a.cost])
     print(f"コスト: {a.cost} " + " / ".join(f"{s} {v}" for s, v in OANDA.items()), flush=True)
@@ -482,15 +566,19 @@ def cmd_run(a):
         for sym in SYMS:
             t_s = time.time()
             try:
-                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period)
+                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period, sides, a.sides)
             except SystemExit as e:
                 print(f"  {period} {sym}: 飛ばしました({e})", flush=True)
                 continue
             print(f"  {period} {sym}: 完了 ({time.time() - t_s:.0f}秒) " + " / ".join(info), flush=True)
     os.makedirs(R.OUT_DIR, exist_ok=True)
-    path = os.path.join(R.OUT_DIR, f"trades_{a.base}.csv.gz")
-    write_csv(path, agg, comp, years)
-    summary(agg, comp, years, a.base)
+    stem = f"trades_{a.base}" + ("_sides" if a.sides else "")
+    path = os.path.join(R.OUT_DIR, stem + ("_old" if a.old else "") + ".csv.gz")
+    write_csv(path, agg, comp, years, a.sides)
+    if a.sides:
+        sides_summary(agg, a.base, a.old, os.path.join(R.OUT_DIR, stem + ".csv.gz"))
+    else:
+        summary(agg, comp, years, a.base)
     print(f"\n(設定×期間×高ボラ時間の扱い×条件ごとの集計 {len(agg.d)}行を {path} に保存しました)")
     return 0
 
@@ -501,6 +589,8 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--base", default="h1", choices=["h1", "m1"])
     r.add_argument("--cost", default="pro", choices=sorted(COSTS))
+    r.add_argument("--sides", action="store_true")
+    r.add_argument("--old", action="store_true")
     a = p.parse_args()
     sys.exit({"run": cmd_run}[a.cmd](a))
 
