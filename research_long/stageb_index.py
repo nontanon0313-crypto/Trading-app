@@ -196,7 +196,8 @@ def run_one(data, plans, sizing, lev, start, end):
 # ---------------- 実行 ----------------
 def load_candidates():
     with open(CAND_CSV, encoding="utf-8") as fh:
-        rows = [r for r in csv.DictReader(fh) if r["グループ"] == "指数" and r["候補"] == "1"]
+        rows = [r for r in csv.DictReader(fh) if r["グループ"] == "指数" and r["候補"] == "1"
+                and r.get("シグナル", "両方") == "両方"]
     out = []
     for r in rows:
         out.append({"パターン": r["パターン"], "時間足": r["時間足"], "上位足": r["上位足"], "決済": r["決済"],

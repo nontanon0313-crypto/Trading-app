@@ -158,5 +158,18 @@ groups = {r["グループ"] for r in outs[0]}
 expect(len(outs[0]) > 1000 and groups == {"指数", "米国株", "日本株"}, f"全体の実行で結果が出る({len(outs[0])}行、3グループ)")
 expect(outs[0] == outs[1], "2016年以降の価格を変えても、探索期間の結果は同じ")
 
+# 9) シグナルを分けて測る(--sides): 両方の行は分けない場合と同じ。買い側のみの元の向きは買いだけ、逆向きは売りだけ
+r_both = PL.measure_symbol(("AAPL", "US", "2000-01-01", "2015-12-31", None, {"USD": [("1990-01-01", 0.03)]},
+                            {"USD": 0.03}, os.path.join(tmp, "a", "p.sqlite")))
+r_side = PL.measure_symbol(("AAPL", "US", "2000-01-01", "2015-12-31", None, {"USD": [("1990-01-01", 0.03)]},
+                            {"USD": 0.03}, os.path.join(tmp, "a", "p.sqlite"), ("両方", "買い側のみ", "売り側のみ")))
+same = all(r_side[2].get(k) == v for k, v in r_both[2].items())
+n_b = sum(1 for k in r_side[2] if k[5] == "買い側のみ")
+n_s = sum(1 for k in r_side[2] if k[5] == "売り側のみ")
+expect(same and n_b > 100 and n_s > 100, f"両方の結果は分けない場合と同じ。買い側のみ {n_b}・売り側のみ {n_s} の設定")
+lo_only = PL.simulate(np.array([True, False, False, True, False] * 20), np.array([False, True, False, False, True] * 20),
+                      np.ones(100, bool), np.zeros(100, bool), np.zeros(100, bool), np.zeros(100, bool), 100)
+expect(all(t[0] == 1 for t in lo_only), "買い側のみでは、売りのシグナルで入らない")
+
 print("自己テスト(パターンの一括検証): " + ("すべてOK" if ok else "NGあり"))
 sys.exit(0 if ok else 1)

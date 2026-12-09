@@ -3,6 +3,7 @@
 
   python patterns_long.py explore            # 探索期間(2000〜2015年)
   python patterns_long.py explore --workers 2 --symbols AAPL,^GSPC
+  python patterns_long.py explore --sides     # シグナルを 両方 / 買い側のみ / 売り側のみ に分けて測る(結果は別のファイル)
 
 定義(結果を見る前に固定。README.md の「パターンの一括検証」):
   - 足: 日足(Yahooの日足)、週足(月〜金で区切る)、月足(暦の月で区切る)。足の始値=最初の日の始値、終値=最後の日の終値。
@@ -24,6 +25,9 @@
   - 年率: 資金を銘柄数で等分し、銘柄ごとに売買を複利で積み重ねた、期間全体の収益の年率(レバレッジなし。FXと同じ)。
     比較用に、同じ銘柄を売買の対象になった日から持ち続けた場合(同じコスト)の年率も出す。
   - 候補: 売買30回以上、超過のt値2以上、年率が持ち続けた場合を上回る。
+  - --sides(2026-12-10に追加): パターンの買いのシグナル(下げ止まり・上昇の合図)と売りのシグナル(上げ止まり・下落の合図)を分けて測る。
+    買い側のみ = 売りのシグナルでは入らない(決済は同じ)。売り側のみ = 買いのシグナルでは入らない。
+    逆向きは、それぞれのシグナルで反対に入る(買い側のみ・逆向き = 下げ止まりの合図で売る)。
 グループ: 指数(指数CFD・SOXX・SOXL) / 米国株 / 日本株 に分けて集計する。
 """
 import argparse
@@ -274,7 +278,8 @@ def rate_fn_from(rates, ccy):
 def measure_symbol(args):
     """1銘柄の全ての設定の集計。戻り値: (銘柄, グループ, {設定: [回数, 損益の和, 超過の和, 超過の2乗和, 超過の回数]},
     持ち続けた場合の対数損益, 期間内に売買の対象の日があったか)"""
-    sym, market, start, end, cal, rates, rate_now, db = args
+    sym, market, start, end, cal, rates, rate_now, db = args[:8]
+    sides = args[8] if len(args) > 8 else ("両方",)
     con = sqlite3.connect(db)
     got = load_symbol(con, sym, end)
     if got is None:
@@ -333,24 +338,27 @@ def measure_symbol(args):
                 up, dn = ctxs[tf].brk[ex]
                 for name, *_ in SIGNALS:
                     long, short = sigs[tf][name]
-                    trades = simulate(long, short, ok_l, ok_s, dn, up, n)
-                    for inv in (False, True):
-                        acc = [0, 0.0, 0.0, 0.0, 0]
-                        for d_, e, x in trades:
-                            side = -d_ if inv else d_
-                            de = int(fi[e])
-                            dx = None if x is None else int(fi[x])
-                            r, xx, _ = book.trade(side, de, dx)
-                            acc[0] += 1
-                            acc[1] += r
-                            m = book.random_mean(side, xx - de, blocks)
-                            if m is not None:
-                                exr = r - (m + book.spr - book.jp_fin(side, de, xx))
-                                acc[2] += exr
-                                acc[3] += exr * exr
-                                acc[4] += 1
-                        if acc[0]:
-                            res[(name, tf, flt, ex, inv)] = acc
+                    for sd in sides:
+                        ol = ok_l if sd != "売り側のみ" else np.zeros_like(ok_l)
+                        os_ = ok_s if sd != "買い側のみ" else np.zeros_like(ok_s)
+                        trades = simulate(long, short, ol, os_, dn, up, n)
+                        for inv in (False, True):
+                            acc = [0, 0.0, 0.0, 0.0, 0]
+                            for d_, e, x in trades:
+                                side = -d_ if inv else d_
+                                de = int(fi[e])
+                                dx = None if x is None else int(fi[x])
+                                r, xx, _ = book.trade(side, de, dx)
+                                acc[0] += 1
+                                acc[1] += r
+                                m = book.random_mean(side, xx - de, blocks)
+                                if m is not None:
+                                    exr = r - (m + book.spr - book.jp_fin(side, de, xx))
+                                    acc[2] += exr
+                                    acc[3] += exr * exr
+                                    acc[4] += 1
+                            if acc[0]:
+                                res[(name, tf, flt, ex, inv, sd)] = acc
     return sym, group_of(sym, market), res, hold, bool(can.any())
 
 
@@ -378,11 +386,11 @@ def summarize(results, start, end):
             mean_ex = sx / ne if ne else 0.0
             sd = math.sqrt(max(sxx / ne - mean_ex ** 2, 0.0) * ne / (ne - 1)) if ne > 1 else 0.0
             t = mean_ex / (sd / math.sqrt(ne)) if sd > 0 else 0.0
-            name, tf, flt, ex, inv = k
+            name, tf, flt, ex, inv, sd = k
             ok = n >= MIN_TRADES and t >= T_MIN and cagr > hold_cagr
             out.append({"グループ": g, "パターン": name, "分類": fam.get(name, ""), "時間足": TF_NAME[tf],
                         "上位足": "・".join(TF_NAME[f] for f in flt) or "なし", "決済": ex,
-                        "向き": "逆向き" if inv else "元の向き", "売買数": n,
+                        "向き": "逆向き" if inv else "元の向き", "シグナル": sd, "売買数": n,
                         "平均損益%": 100 * (math.exp(sr / n) - 1) if n else 0.0,
                         "平均超過%": 100 * (math.exp(mean_ex) - 1), "t値": t, "年率%": 100 * cagr,
                         "持ち続けた年率%": 100 * hold_cagr, "銘柄数": N, "候補": int(ok)})
@@ -411,7 +419,8 @@ def cmd_explore(a):
     con.close()
     mk = {s: CD.market_of(s, "") for s in dts}
     cal = CD.calendars(dts, mk)
-    jobs = [(s, m, start, end, cal[CD.market_of(s, "")], rates, rate_now, db) for s, m in uni if s in have]
+    sides = ("両方", "買い側のみ", "売り側のみ") if getattr(a, "sides", False) else ("両方",)
+    jobs = [(s, m, start, end, cal[CD.market_of(s, "")], rates, rate_now, db, sides) for s, m in uni if s in have]
     print(f"探索期間 {start}〜{end} / 銘柄 {len(jobs)} / パターン {len(SIGNALS)} / 並列 {a.workers}", flush=True)
     t0 = time.time()
     results = []
@@ -422,7 +431,8 @@ def cmd_explore(a):
                 print(f"  {i}/{len(jobs)} 銘柄 ({time.time() - t0:.0f}秒)", flush=True)
     rows = summarize(results, start, end)
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-    path = os.path.join(HERE, "results", "patterns_long_explore.csv")
+    path = os.path.join(HERE, "results", "patterns_long_explore_sides.csv" if len(sides) > 1 else
+                        "patterns_long_explore.csv")
     if rows:
         with open(path, "w", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
@@ -434,19 +444,23 @@ def cmd_explore(a):
 
 
 def report(rows):
+    sides = sorted({r["シグナル"] for r in rows}, key=["両方", "買い側のみ", "売り側のみ"].index)
     for g in ("指数", "米国株", "日本株"):
-        rs = [r for r in rows if r["グループ"] == g]
-        if not rs:
-            continue
-        valid = [r for r in rs if r["売買数"] >= MIN_TRADES]
-        tpass = [r for r in valid if r["t値"] >= T_MIN]
-        cand = sorted([r for r in rs if r["候補"]], key=lambda r: -r["年率%"])
-        print(f"\n[{g}] 銘柄 {rs[0]['銘柄数']} / 持ち続けた場合の年率 {rs[0]['持ち続けた年率%']:.2f}%")
-        print(f"  売買{MIN_TRADES}回以上の設定 {len(valid)} / 超過のt値{T_MIN:g}以上 {len(tpass)}"
-              f"(偶然だけでも約{0.023 * len(valid):.0f}は出る目安) / 候補 {len(cand)}")
-        for r in cand[:15]:
-            print(f"  年率{r['年率%']:6.2f}% t{r['t値']:5.2f} 超過{r['平均超過%']:+.2f}% {r['売買数']:5d}回 | "
-                  f"{r['パターン']} | {r['時間足']} | 上位足{r['上位足']} | 決済{r['決済']} | {r['向き']}")
+        for sd in sides:
+            rs = [r for r in rows if r["グループ"] == g and r["シグナル"] == sd]
+            if not rs:
+                continue
+            valid = [r for r in rs if r["売買数"] >= MIN_TRADES]
+            tpass = [r for r in valid if r["t値"] >= T_MIN]
+            tneg = [r for r in valid if r["t値"] <= -T_MIN]
+            cand = sorted([r for r in rs if r["候補"]], key=lambda r: -r["年率%"])
+            tag = "" if len(sides) == 1 else f" シグナル:{sd}"
+            print(f"\n[{g}{tag}] 銘柄 {rs[0]['銘柄数']} / 持ち続けた場合の年率 {rs[0]['持ち続けた年率%']:.2f}%")
+            print(f"  売買{MIN_TRADES}回以上の設定 {len(valid)} / 超過のt値{T_MIN:g}以上 {len(tpass)}・{-T_MIN:g}以下 {len(tneg)}"
+                  f"(偶然だけでもそれぞれ約{0.023 * len(valid):.0f}は出る目安) / 候補 {len(cand)}")
+            for r in cand[:10]:
+                print(f"  年率{r['年率%']:6.2f}% t{r['t値']:5.2f} 超過{r['平均超過%']:+.2f}% {r['売買数']:5d}回 | "
+                      f"{r['パターン']} | {r['時間足']} | 上位足{r['上位足']} | 決済{r['決済']} | {r['向き']}")
 
 
 def main():
@@ -456,6 +470,7 @@ def main():
     e.add_argument("--workers", type=int, default=max((os.cpu_count() or 2) - 1, 1))
     e.add_argument("--symbols")
     e.add_argument("--db", default=DB_PATH)
+    e.add_argument("--sides", action="store_true")
     a = p.parse_args()
     return {"explore": cmd_explore}[a.cmd](a)
 
