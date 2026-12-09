@@ -4,6 +4,7 @@
   python hold_risk.py explore    # 探索期間(2000〜2015年)で 規則6 × 対象3 × 倍率1〜5 を測り、1つ選ぶ
   python hold_risk.py confirm    # 選んだ1つだけを確認期間(2016〜2025年)で測る
   python hold_risk.py final      # 選んだ1つだけを2026年で測る(先に2026年のデータを取得)
+  python hold_risk.py pre        # 選んだ1つだけを1991〜1999年(探索期間より前の、まだ使っていない期間)で測る
 
 定義(結果を見る前に固定。README.md の「予兆で避けながら持ち続ける方法」):
   - 対象: 米国30 / 米国S500 / 4つの指数の等分。倍率の戻し方は毎月初め(持ち続ける方法で選ばれた戻し方)
@@ -141,7 +142,7 @@ def cmd_check(a, period):
         print("探索期間で選ばれたものがありません(先に explore)")
         return 1
     key = (sel["予兆の規則"], sel["対象"], int(sel["倍率"]))
-    label = {"confirm": "確認期間", "final": "最終テスト(2026年)"}[period]
+    label = {"confirm": "確認期間", "final": "最終テスト(2026年)", "pre": "1991〜1999年(追加の確認)"}[period]
     print(f"{label}で測るもの: {key[0]} {key[1]} {key[2]}倍(探索の年率 {sel['年率%']:.2f}%)")
     rows = run_all(a.db, period, only=key)
     if not rows:
@@ -154,7 +155,7 @@ def cmd_check(a, period):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["explore", "confirm", "final"])
+    p.add_argument("cmd", choices=["explore", "confirm", "final", "pre"])
     p.add_argument("--db", default=DB_PATH)
     a = p.parse_args()
     if a.cmd == "explore":

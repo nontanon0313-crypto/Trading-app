@@ -110,8 +110,10 @@ if best:
     key = (best["予兆の規則"], best["対象"], best["倍率"])
     conf = R.run_all(os.path.join(tmp, "a", "p.sqlite"), "confirm", only=key)
     fin = R.run_all(os.path.join(tmp, "a", "p.sqlite"), "final", only=key)
-    expect(len(conf) == 1 and conf[0]["開始"] >= "2016-01-01" and len(fin) == 1 and fin[0]["開始"] >= "2026-01-01",
-           "確認期間・最終テストは選んだ1つだけを測る")
+    pre = R.run_all(os.path.join(tmp, "a", "p.sqlite"), "pre", only=key)
+    expect(len(conf) == 1 and conf[0]["開始"] >= "2016-01-01" and len(fin) == 1 and fin[0]["開始"] >= "2026-01-01"
+           and len(pre) == 1 and "1997-12-01" <= pre[0]["開始"] <= "1999-12-31",
+           "確認期間・最終テスト・1991〜1999年は選んだ1つだけを測る(模擬データは1997年からのため、250営業日後の1997年12月に開始)")
 vd2, _ = R.load_vix(os.path.join(tmp, "a", "p.sqlite"), "2015-12-31")
 expect(vd2[-1] <= "2015-12-31", "VIXも期間の最後の日までしか読まない")
 

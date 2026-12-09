@@ -33,7 +33,8 @@ import sim as S
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "data", "prices.sqlite")
 PERIODS = {"explore": ("2000-01-01", "2015-12-31"), "confirm": ("2016-01-01", "2025-12-31"),
-           "final": ("2026-01-01", "2026-12-31")}
+           "final": ("2026-01-01", "2026-12-31"), "pre": ("1991-01-01", "1999-12-31")}
+# pre: 探索期間より前の、まだ使っていない期間(選んだものの追加の確認だけに使う)
 CAPITAL = 200000
 TARGETS = {"日本225": ("^N225",), "米国30": ("^DJI",), "米国S500": ("^GSPC",), "米国NQ100ミニ": ("^NDX",),
            "米国半導体ETF": ("SOXX",), "4指数の等分": ("^N225", "^DJI", "^GSPC", "^NDX")}
