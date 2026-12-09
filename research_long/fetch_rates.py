@@ -5,6 +5,7 @@
 
   USD: TB3MS(米3か月物国債の利回り)
   JPY: IR3TIB01JPM156N(OECDの3か月物インターバンク金利)
+  VIX: VIXCLS(恐怖指数の日々の終値。予兆の規則に使う。値はそのまま)
 1990年〜最新まで取得する。2026年の値は「今のGMOの料率」との差を求めるためだけに使い(最新の月)、
 検証(2025年まで)の計算には使わない。
 FREDのAPIキーは ~/fx-research/.fred_key(FXの検証と共用)か、このフォルダの .fred_key から読む。
@@ -23,7 +24,7 @@ import fetch_prices as FP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://api.stlouisfed.org/fred/series/observations"
-SERIES = {"USD": "TB3MS", "JPY": "IR3TIB01JPM156N"}
+SERIES = {"USD": "TB3MS", "JPY": "IR3TIB01JPM156N", "VIX": "VIXCLS"}
 KEY_PATHS = [os.path.join(HERE, ".fred_key"), os.path.expanduser("~/fx-research/.fred_key")]
 
 
@@ -69,7 +70,7 @@ def cmd_run(_a):
             con.execute("DELETE FROM macro WHERE series=?", (cur,))
             con.executemany("INSERT INTO macro VALUES(?,?,?)", [(cur, d, v) for d, v in obs])
         if obs:
-            print(f"{cur}({sid}): {len(obs)}件 {obs[0][0]}〜{obs[-1][0]} 最新 {obs[-1][1]:.2f}%")
+            print(f"{cur}({sid}): {len(obs)}件 {obs[0][0]}〜{obs[-1][0]} 最新 {obs[-1][1]:.2f}")
         else:
             print(f"{cur}({sid}): 空です")
             ok = False

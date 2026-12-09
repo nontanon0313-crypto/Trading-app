@@ -45,7 +45,7 @@ RESULT = os.path.join(HERE, "results", "hold_explore.csv")
 class Hold:
     """持ち続ける売買の計算。data は sim.Data。"""
 
-    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL):
+    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None):
         self.d, self.syms, self.lev, self.policy = data, syms, lev, policy
         self.inst = {s: S.make_inst(s, "IDX") for s in syms}
         self.start, self.end, self.elig = start, end, elig
@@ -59,6 +59,9 @@ class Hold:
         self.costs = {"スプレッド": 0.0, "持ち越し": 0.0}
         self.n_trades = 0
         self.n_checks = 0        # 倍率を戻す判断をした回数
+        self.risk = risk         # risk(銘柄, 日付, 市場) が True なら「予兆あり」(翌営業日の始値で全て決済し、消えたら戻す)
+        self.off = {s: False for s in syms}
+        self.n_off = 0           # 予兆で決済した回数
 
     def fx(self, s, d, strict):
         return 1.0 if self.inst[s].ccy == "JPY" else self.d.fx_at(d, strict=strict)
@@ -83,13 +86,13 @@ class Hold:
         return sum(self.qty[s] * self.inst[s].unit * prices.get(s, self.px[s]) * self.fx(s, d, strict)
                    * self.inst[s].margin for s in self.syms)
 
-    def rebalance(self, s, o, d, strict, prices):
+    def rebalance(self, s, o, d, strict, prices, lev=None):
         self.n_checks += 1
         inst = self.inst[s]
         eq = self.equity(prices, d, strict)
         if eq <= 0:
             return
-        target = self.lev * eq / len(self.syms)
+        target = (self.lev if lev is None else lev) * eq / len(self.syms)
         unit_yen = inst.unit * o * self.fx(s, d, strict)
         q = round(math.floor(target / unit_yen / inst.step + 1e-6) * inst.step, 6)
         dq = q - self.qty[s]
@@ -137,12 +140,18 @@ class Hold:
                     o = float(series[s].o[series[s].idx[d]])
                     prices[s] = o
                     pdt = series[s].prev_date(d)
-                    if waiting and self.qty[s] == 0:
+                    if self.off[s]:
+                        if self.qty[s] > 0:
+                            self.rebalance(s, o, d, strict, prices, lev=0.0)
+                            self.n_off += 1
+                    elif waiting and self.qty[s] == 0:
                         self.rebalance(s, o, d, strict, prices)
                     elif self.started and not waiting:
-                        if self.policy == "毎日" or (self.policy == "毎月" and pdt and pdt[:7] != d[:7]):
+                        if self.risk and self.qty[s] == 0:
+                            self.rebalance(s, o, d, strict, prices)      # 予兆が消えたので戻す
+                        elif self.policy == "毎日" or (self.policy == "毎月" and pdt and pdt[:7] != d[:7]):
                             self.rebalance(s, o, d, strict, prices)
-                if waiting and all(self.qty[s] > 0 for s in self.syms):
+                if waiting and all(self.qty[s] > 0 or self.off[s] for s in self.syms):
                     waiting = False
                 # 安値での維持率(取引時間中のロスカットを避ける)
                 if any(self.qty.values()):
@@ -153,11 +162,13 @@ class Hold:
                     if eq < req:
                         self.violation = (d, eq, req)
                         break
-                # 終値: 評価・持ち越し費用
+                # 終値: 評価・持ち越し費用・予兆の判定
                 for s in ms:
                     self.mark(s, float(series[s].c[series[s].idx[d]]), d, strict)
                     if self.qty[s]:
                         self.carry(s, d, strict)
+                    if self.risk:
+                        self.off[s] = bool(self.risk(s, d, market))
             if self.violation:
                 break
             # 開始の判断: 全ての対象が、その日までの最新の日で売買の対象になった最初の日(終値の後)
@@ -212,7 +223,7 @@ class Hold:
         return {"年率%": 100 * cagr if not self.violation else float("nan"),
                 "違反": self.violation[0] if self.violation else "", "開始": self.started or "",
                 "最終資産": final, "最大下落%": 100 * mdd,
-                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"]}
+                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"], "予兆で決済": self.n_off}
 
 
 def eligibility(con, data, syms, end):
