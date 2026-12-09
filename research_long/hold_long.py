@@ -60,6 +60,7 @@ class Hold:
         self.costs = {"スプレッド": 0.0, "持ち越し": 0.0}
         self.n_trades = 0
         self.n_checks = 0        # 倍率を戻す判断をした回数
+        self.log = []            # 売買の記録
         self.risk = risk         # risk(銘柄, 日付, 市場) が True なら「予兆あり」(翌営業日の始値で全て決済し、消えたら戻す)
         self.off = {s: False for s in syms}
         self.n_off = 0           # 予兆で決済した回数
@@ -87,7 +88,7 @@ class Hold:
         return sum(self.qty[s] * self.inst[s].unit * prices.get(s, self.px[s]) * self.fx(s, d, strict)
                    * self.inst[s].margin for s in self.syms)
 
-    def rebalance(self, s, o, d, strict, prices, lev=None):
+    def rebalance(self, s, o, d, strict, prices, lev=None, reason=""):
         self.n_checks += 1
         inst = self.inst[s]
         eq = self.equity(prices, d, strict)
@@ -99,6 +100,9 @@ class Hold:
         dq = q - self.qty[s]
         if abs(dq) < 1e-12:
             return
+        self.log.append({"日付": d, "銘柄": s, "売買": "買い" if dq > 0 else "売り", "数量": round(abs(dq), 6),
+                         "数量(後)": q, "始値": o, "約定値": o * (1 + inst.spread / 2) if dq > 0 else o * (1 - inst.spread / 2),
+                         "理由": reason})
         self.mark(s, o, d, strict)
         c = abs(dq) * unit_yen * inst.spread / 2
         self.cash -= c
@@ -143,15 +147,16 @@ class Hold:
                     pdt = series[s].prev_date(d)
                     if self.off[s]:
                         if self.qty[s] > 0:
-                            self.rebalance(s, o, d, strict, prices, lev=0.0)
+                            self.rebalance(s, o, d, strict, prices, lev=0.0, reason="予兆で決済")
                             self.n_off += 1
                     elif waiting and self.qty[s] == 0:
-                        self.rebalance(s, o, d, strict, prices)
+                        self.rebalance(s, o, d, strict, prices, reason="開始")
                     elif self.started and not waiting:
                         if self.risk and self.qty[s] == 0:
-                            self.rebalance(s, o, d, strict, prices)      # 予兆が消えたので戻す
+                            self.rebalance(s, o, d, strict, prices, reason="再開")      # 予兆が消えたので戻す
                         elif self.policy == "毎日" or (self.policy == "毎月" and pdt and pdt[:7] != d[:7]):
-                            self.rebalance(s, o, d, strict, prices)
+                            self.rebalance(s, o, d, strict, prices,
+                                           reason="毎日の調整" if self.policy == "毎日" else "月初の調整")
                 if waiting and all(self.qty[s] > 0 or self.off[s] for s in self.syms):
                     waiting = False
                 # 安値での維持率(取引時間中のロスカットを避ける)

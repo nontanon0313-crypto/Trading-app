@@ -177,6 +177,16 @@ FX(`research/`)とは別の、株・CFDを数か月〜1年持つ手法の検証�
 - 資産(GMOのCFD口座の資産、円)は ~/stock-research/.long_equity に1行で書く。トピックはFXと同じ ~/fx-research/.ntfy
 - 動かし方: `bash ~/stock-research/long_bot.sh start|stop|status|log`
 - 判定は検証(hold_risk.py)と全ての日で一致することを自己テストで確認(`selftest_notify.py`)
+- 2026年11月の動き: 11/20 の終値 6,910.39(高値7,818.93から−11.6%)で【決済】、11/23 の終値 7,237.17(−7.4%)で【再開】。
+  一時的な急落で、安く売って少し上で買い直す形になった(下げが一定を超えたら降りる規則が受け入れている損)
+
+## 仮の自動売買(paper_long.py、2026-12-10から1か月)
+- 実際のお金は使わず、検証と同じ計算(hold_long.py の Hold)で、開始日から毎日売買したことにして記録する。毎朝の通知の実行で自動で計算し直す
+- 開始 2026-12-09(この日の終値で判断し、翌営業日 12/10 の始値から売買)、資金20万円
+- 新しい仮の売買は【仮の売買】で知らせ、毎日の通知に仮の口座の資産を添える
+- 記録: `python paper_long.py show`(どこでどう売買したか・毎日の資産・コスト)、data/paper_trades.csv、data/paper_equity.csv
+- 売買の約定はYahooの通常取引の始値(GMOの米国S500は先物を参照するため、実際の価格とは少し違う)
+- 自己テスト `selftest_paper.py`(検証と同じ計算になること、理由つきの記録、通知への組み込み)
 
 ## 米国株の強い銘柄を持つ方法のやり直し(momentum_us2.py、2026-12-10に決定)
 - ユーザーの方針: VIXが20を超えたら持たない、決算の前に決済する、分散で1銘柄の急落をカバーする。ニュースへの即反応は、
@@ -260,5 +270,6 @@ FX(`research/`)とは別の、株・CFDを数か月〜1年持つ手法の検証�
 | `fetch_earnings.py` | EDGARから米国株の決算の日付を取得。`check` / `run` |
 | `momentum_us2.py` | 強い銘柄を持つ方法のやり直し(VIX・決算・分散)。`explore` / `confirm` |
 | `stageb2_index.py` | 指数の売りの合図で買う方法。`explore` / `confirm` / `pre` / `final` |
+| `paper_long.py` | 仮の自動売買(デモ)。`init` / `run` / `show` |
 | `notify_long.py` `long_bot.sh` | 運用の通知(米国S500・3倍・高値から10%)。`run` / `loop` / `status` / `test` |
-| `selftest.py` `selftest_sim.py` `selftest_patterns.py` `selftest_hold.py` `selftest_stageb.py` `selftest_momentum.py` `selftest_risk.py` `selftest_earn.py` `selftest_notify.py` `selftest_stageb2.py` | 模擬データでの自己テスト(通信なし) |
+| `selftest.py` `selftest_sim.py` `selftest_patterns.py` `selftest_hold.py` `selftest_stageb.py` `selftest_momentum.py` `selftest_risk.py` `selftest_earn.py` `selftest_notify.py` `selftest_stageb2.py` `selftest_paper.py` | 模擬データでの自己テスト(通信なし) |

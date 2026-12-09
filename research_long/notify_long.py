@@ -15,6 +15,7 @@
 資産は、GMOのCFD口座の資産(円)を ~/stock-research/.long_equity に1行で書いておく(変わったら書き直す)。
 通知のトピックは FXのボットと同じ ~/fx-research/.ntfy(このフォルダに .ntfy があればそちら)。
 状態は data/notify_long_state.json に保存し、同じ終値で2回通知しない。
+仮の自動売買(paper_long.py)を設定している場合は、毎朝その計算もし直し、新しい仮の売買と仮の口座の資産も知らせる。
 """
 import argparse
 import datetime as dt
@@ -160,7 +161,7 @@ def save_state(st):
     json.dump(st, open(STATE, "w", encoding="utf-8"), ensure_ascii=False)
 
 
-def run_once(con=None, today=None, sender=send, do_update=True):
+def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
     con = con or FP.open_db()
     today = today or dt.datetime.now(JST).date()
     if do_update:
@@ -176,7 +177,22 @@ def run_once(con=None, today=None, sender=send, do_update=True):
         return 0
     fxr = closes(con, "JPY=X", 1)
     fx = fxr[-1][1] if fxr else None
+    paper_line = ""
+    try:
+        import paper_long as PP
+        res = PP.run(paper_db or PP.DB_PATH)
+        if res is not None:
+            new, eq, cap, viol, last, qty = res
+            for t in new:
+                msg = "【仮の売買】" + PP.describe(t)
+                print(msg)
+                sender(msg, important=False)
+            paper_line = (f"\n仮の口座: {eq:,.0f}円(開始から {100 * (eq / cap - 1):+.1f}%)・建玉 {qty:.1f}枚"
+                          + (f"・違反 {viol}" if viol else ""))
+    except Exception as e:  # noqa
+        paper_line = f"\n仮の口座: 計算できませんでした({e})"
     for text, imp in decide(j, prev, fx, read_equity()):
+        text += paper_line
         print(text)
         sender(text, important=imp)
     save_state({"日付": j["日付"], "予兆": j["予兆"]})
