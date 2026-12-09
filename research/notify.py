@@ -2,6 +2,7 @@
 """スマホへの通知(ntfy)。トピック名は research/.ntfy に1行で保存する(なければ何もしない)。
 
   python notify.py test      # 試しに1件送る
+  python notify.py send 文 [重要]   # 1件送る(phone/bot.sh から使う)
 
 通知の種類(bot.py から使う):
   重要(音・振動あり): エラー・失敗・注文が約定しない・決済できない・設定を読めない・緊急停止
@@ -58,6 +59,9 @@ def classify(text):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "send":            # python notify.py send 文 [重要]
+        send(sys.argv[2], important=(len(sys.argv) > 3 and sys.argv[3] == "重要"))
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "test":
         if not topic():
             sys.exit("トピックがありません(research/.ntfy)")

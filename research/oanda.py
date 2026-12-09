@@ -69,7 +69,7 @@ def inst(sym):
 # ---------- DB ----------
 def open_db(path=None):
     os.makedirs(os.path.dirname(path or DB_PATH), exist_ok=True)
-    con = sqlite3.connect(path or DB_PATH)
+    con = sqlite3.connect(path or DB_PATH, timeout=120)     # 取得の処理と同じデータを使うため、書き込み中は最大2分待つ
     con.executescript("""
     CREATE TABLE IF NOT EXISTS oanda_log(ts INTEGER, method TEXT, path TEXT, status INTEGER, req TEXT, res TEXT);
     CREATE TABLE IF NOT EXISTS oanda_bars(symbol TEXT, tf INTEGER, ts INTEGER, bo REAL, bh REAL, bl REAL, bc REAL,
