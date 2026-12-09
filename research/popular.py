@@ -31,6 +31,7 @@
     一目均衡表: 転換線(9)が基準線(26)を上抜け=買い・下抜け=売り、終値が雲(先行スパン1・2、26本先行)の上限を上抜け=買い・下限を下抜け=売り /
     移動平均(単純): 25本と75本、50本と200本のゴールデンクロス=買い・デッドクロス=売り。合図の次の足で約定。
  5. 窓埋め: 週明け最初の1時間足の始値と、前の足(金曜最後)の終値の差(中値)。その時点までの日足の14日ATRの0.1倍以上 / 0.3倍以上。
+    週明け = 前の足が金曜(UTC)、その足が日曜か月曜(UTC)、間が24時間超〜4日未満(データの欠けや祝日の空きは除く)。
     週明けの、売買禁止でない最初の1時間足(通常は月曜9時)で、窓を埋める向き(金曜の終値の向き)に入る。
     それまでに金曜の終値に届いていたら(窓が埋まっていたら)入らず、その割合を出す。
  6. 東京時間のブレイク: 日本時間9時〜15時(9時台〜14時台の足)の高値・安値(bid)。15時台〜23時台の足で、終値が初めて高値を上回ったら買い、
@@ -286,6 +287,16 @@ def cmd_cot(a):
 
 
 # ---------------------------------------------------------------- 4〜6 の共通
+def week_starts(ts):
+    """週明けの最初の足の位置。前の足が金曜(UTC)で、その足が日曜か月曜(UTC)、間が24時間超〜4日未満のものだけ
+    (データの欠けや祝日で空いた所は除く)。戻り値: (位置の配列, 除いた空きの数)"""
+    gap = np.diff(ts)
+    cand = np.flatnonzero(gap > 24 * 3600) + 1
+    wd = ((ts // 86400) + 3) % 7          # 0=月 … 4=金 5=土 6=日
+    ok = (wd[cand - 1] == 4) & np.isin(wd[cand], (6, 0)) & (gap[cand - 1] < 4 * 86400)
+    return cand[ok], int((~ok).sum())
+
+
 def h1_loop(con, fn):
     """期間・銘柄ごとに fn(per, sym, bars, tm_by_tf) を呼ぶ"""
     evh = I.ev_hours_of(con)
@@ -422,7 +433,7 @@ def cmd_indicators(a):
 # ---------------------------------------------------------------- 5. 窓埋め
 def cmd_gap(a):
     con = sqlite3.connect(R.DB_PATH)
-    res, fill = {}, {}
+    res, fill, skip_n = {}, {}, {}
 
     def fn(per, sym, bars, tms):
         acc = res.setdefault(per, EE.Acc())
@@ -435,7 +446,8 @@ def cmd_gap(a):
         mc = (b["ac"] + b["bc"]) / 2
         mh, ml = (b["ah"] + b["bh"]) / 2, (b["al"] + b["bl"]) / 2
         atr_d = P.atr_sma(bd["bh"], bd["bl"], bd["bc"])
-        starts = np.flatnonzero(np.diff(b["ts"]) > 24 * 3600) + 1
+        starts, skipped = week_starts(b["ts"])
+        skip_n[per] = skip_n.get(per, 0) + skipped
         for th in (0.1, 0.3):
             ds, es = [], []
             for i in starts:
@@ -461,7 +473,8 @@ def cmd_gap(a):
                 add_excess(acc, (th,), np.array(ds), np.array(es), mid, ban)
     h1_loop(con, fn)
     pers = [p for p, _ in TR.PERIODS]
-    print("\n【5. 週明けの窓埋め】")
+    print("\n【5. 週明けの窓埋め】(週明け以外の24時間超の空き(データの欠け・祝日)は除外: " +
+          " | ".join(f"{p} {skip_n.get(p, 0)}か所" for p in pers) + ")")
     for th in (0.1, 0.3):
         print(f"  窓がATRの{th}倍以上: " + " | ".join(
             f"{p} {fill.get((p, th), [0, 0])[1]}回 うち入る前に埋まっていた {fill.get((p, th), [0, 1])[0] / max(fill.get((p, th), [0, 1])[1], 1) * 100:.0f}%"

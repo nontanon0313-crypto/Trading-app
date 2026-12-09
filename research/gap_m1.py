@@ -9,7 +9,9 @@
   - 9時の時点で埋まっていない窓: 週明けの売買禁止でない最初の5分足(通常は月曜9時)で、窓を埋める向き(金曜の終値の向き)に入る。
     1・3・6・12・24時間後(12・36・72・144・288本後)の約定価格までの変化(bps)から、売買禁止でない全ての5分足の平均を引いた超過分。
     プラス=埋まる向き、マイナス=開いた向きに続く。コストは引かない。
+  - 週明け: popular.py の week_starts と同じ(前の足が金曜、その足が日曜か月曜、間が24時間超〜4日未満。データの欠け・祝日の空きは除く)。
   - 期間: その銘柄の1分足がある全ての期間。年ごとの件数も出す。
+  - 確認: 同じ週明けを1時間足(h1表)でも測り、窓の大きさと「9時より前に埋まったか」が一致するかを表示する(10bps以上の窓は12件まで並べる)。
 出力: 画面への要約。
 """
 import argparse
@@ -20,11 +22,55 @@ import sys
 import numpy as np
 
 import patterns as P
+import popular as PP
 import research as R
 import trades as TR
 
 H_BARS = ((1, 12), (3, 36), (6, 72), (12, 144), (24, 288))
 FILL_MIN = (5, 15, 30, 60, 120, 360, 1440)
+
+
+def fill_before(bh_, bl_, i, e, fc, gap):
+    if e <= i:
+        return False
+    return bool((bl_[i:e].min() <= fc) if gap > 0 else (bh_[i:e].max() >= fc))
+
+
+def compare_h1(con, sym, t0, t1, b, starts, bd, atr, nx, evh):
+    """同じ週明けを、1時間足(h1表)でも測り、窓の大きさと「9時より前に埋まったか」が一致するかを確かめる"""
+    try:
+        m = R.load_1m(con, sym, max(t0, R.epoch(2021, 1, 1)), t1, table="h1")
+    except (SystemExit, sqlite3.OperationalError) as e:
+        print(f"  (1時間足との比較: 飛ばしました {e})")
+        return
+    h = R.resample(m, 60)
+    th = TR.exec_view(h, 60, {60: h}, evh)
+    nh = np.r_[TR.next_ok(th["ban"]), len(th["ban"])]
+    hs, _ = PP.week_starts(h["ts"])
+    hmap = {int(h["ts"][i]) // 86400: i for i in hs}
+    mo = (b["ao"] + b["bo"]) / 2
+    mc = (b["ac"] + b["bc"]) / 2
+    mh, ml = (b["ah"] + b["bh"]) / 2, (b["al"] + b["bl"]) / 2
+    ho, hc = (h["ao"] + h["bo"]) / 2, (h["ac"] + h["bc"]) / 2
+    hh, hl = (h["ah"] + h["bh"]) / 2, (h["al"] + h["bl"]) / 2
+    rows, nm, agree, both = [], 0, 0, 0
+    for i in starts:
+        k = hmap.get(int(b["ts"][i]) // 86400)
+        if k is None:
+            nm += 1
+            continue
+        g5 = (mo[i] - mc[i - 1]) / mc[i - 1] * 1e4
+        g1 = (ho[k] - hc[k - 1]) / hc[k - 1] * 1e4
+        f5 = fill_before(mh, ml, i, int(nx[i]), mc[i - 1], g5)
+        f1 = fill_before(hh, hl, k, int(nh[k]), hc[k - 1], g1)
+        both += 1
+        agree += f5 == f1
+        if abs(g5) >= 10:
+            rows.append(f"{str(np.datetime64(int(b['ts'][i]), 's'))[:16]} 窓 5分足{g5:+.1f}bps/1時間足{g1:+.1f}bps "
+                        f"9時前に埋まった 5分足{'はい' if f5 else 'いいえ'}/1時間足{'はい' if f1 else 'いいえ'}")
+    print(f"  1時間足との比較: 同じ週明け {both}回(1時間足に無い週明け {nm}回)。9時前に埋まったかの一致 {agree}/{both}回")
+    for r in rows[:12]:
+        print(f"    {r}")
 
 
 def cmd_run(a):
@@ -46,10 +92,11 @@ def cmd_run(a):
         mc = (b["ac"] + b["bc"]) / 2
         mh, ml = (b["ah"] + b["bh"]) / 2, (b["al"] + b["bl"]) / 2
         atr = P.atr_sma(bd["bh"], bd["bl"], bd["bc"])
-        starts = np.flatnonzero(np.diff(b["ts"]) > 24 * 3600) + 1
+        starts, skipped = PP.week_starts(b["ts"])
         d0 = np.datetime64(int(t0), "s").astype("datetime64[D]")
         d1 = np.datetime64(int(t1), "s").astype("datetime64[D]")
-        print(f"\n■ {sym}  1分足の期間 {d0}〜{d1}(週明け {len(starts)}回)")
+        print(f"\n■ {sym}  1分足の期間 {d0}〜{d1}(週明け {len(starts)}回、週明け以外の24時間超の空き {skipped}か所は除外)")
+        compare_h1(con, sym, int(t0), int(t1) + 60, b, starts, bd, atr, nx, evh)
         base = {}
         for hh, k in H_BARS:
             f = np.full(n, np.nan)
