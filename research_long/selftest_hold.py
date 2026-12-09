@@ -111,7 +111,7 @@ def make_db(path, mult):
     con = FP.open_db(path)
     con.execute("CREATE TABLE IF NOT EXISTS macro(series TEXT, date TEXT, value REAL, PRIMARY KEY(series, date))")
     con.executemany("INSERT INTO macro VALUES(?,?,?)", [("USD", "1990-01-01", 3.0), ("JPY", "1990-01-01", 0.5)])
-    days = wdays("1997-01-01", 7500)
+    days = wdays("1997-01-01", 7800)
     g = np.random.default_rng(5)
     for sym in ("^N225", "^DJI", "^GSPC", "^NDX", "SOXX", "SPY", "QQQ", "DIA", "1321.T", "JPY=X"):
         cl = 1000 * np.exp(np.cumsum(g.normal(0.0002, 0.01, len(days))))
@@ -133,6 +133,10 @@ expect(strip(res[0]) == strip(res[1]), "2016年以降の価格を変えても、
 best = H.pick(res[0])
 conf = H.run_all(os.path.join(tmp, "a", "p.sqlite"), "confirm", only=(best["対象"], best["戻し方"], best["倍率"]))
 expect(len(conf) == 1 and conf[0]["開始"] >= "2016-01-01", "確認期間は選んだ1つだけを、2016年から測る")
+fin = H.run_all(os.path.join(tmp, "a", "p.sqlite"), "final", only=(best["対象"], best["戻し方"], best["倍率"]))
+expect(len(fin) == 1 and fin[0]["開始"] >= "2026-01-01", "最終テストは選んだ1つだけを、2026年から測る")
+expect(H.S.load_data(os.path.join(tmp, "a", "p.sqlite"), ["^DJI"]).s["^DJI"].dates[-1] <= "2025-12-31",
+       "最終テスト以外の読み込みは2025年まで(2026年の値は使わない)")
 
 print("自己テスト(持ち続ける方法): " + ("すべてOK" if ok else "NGあり"))
 sys.exit(0 if ok else 1)

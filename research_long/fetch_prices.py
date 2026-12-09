@@ -5,13 +5,15 @@
   python fetch_prices.py run      # universe_base.csv と universe_jp.csv の全銘柄を取得(中断しても再実行で続きから)
   python fetch_prices.py run --force          # 取得済みの銘柄も取り直す
   python fetch_prices.py run --symbols AAPL,7203.T
+  python fetch_prices.py final --symbols ^DJI,DIA,JPY=X   # 最終テスト用: 指定の銘柄だけ、今日までの全期間を取り直す
 
 保存先: data/prices.sqlite
   bars(symbol, date, open, high, low, close, adjclose, volume)
     close は分割だけを調整した終値、adjclose は分割と配当を調整した終値(Yahooの値をそのまま保存)
   events(symbol, date, kind, value)   kind='div'(1株あたりの配当額) / 'split'(分割の倍率。1株→2株なら2.0)
   fetch_log(symbol, fetched_at, status, n, first, last)
-2026年は最終テスト用のため取得しない(END)。標準ライブラリのみ使用。
+2026年は最終テスト用のため、run では取得しない(END)。final は、検証で選んだ方法の最終テストのときだけ使う。
+標準ライブラリのみ使用。
 """
 import argparse
 import csv
@@ -170,6 +172,25 @@ def cmd_check(_a):
     return 0 if ok else 1
 
 
+def cmd_final(a):
+    """最終テスト用。指定の銘柄だけ、1990年〜今日までを取り直す(2026年の行も保存する)。"""
+    end = dt.date.today()
+    ng = []
+    con = open_db()
+    for s in a.symbols.split(","):
+        try:
+            raw = http_get(url_for(s, START, end))
+            rows, ev, _off = parse(raw, end=end) if raw else ([], [], 0)
+            save(con, s, rows, ev, "ok" if rows else "empty")
+            n26 = sum(1 for r in rows if r[0] >= "2026-01-01")
+            print(f"{s}: {len(rows)}行 {rows[0][0] if rows else '-'}〜{rows[-1][0] if rows else '-'} (2026年 {n26}行)")
+        except Exception as e:  # noqa
+            ng.append(s)
+            print(f"{s}: 失敗 {e}")
+        time.sleep(WAIT)
+    return 0 if not ng else 1
+
+
 def cmd_run(a):
     syms = a.symbols.split(",") if a.symbols else load_symbols()
     con = open_db()
@@ -205,8 +226,10 @@ def main():
     r = sp.add_parser("run")
     r.add_argument("--force", action="store_true")
     r.add_argument("--symbols")
+    f = sp.add_parser("final")
+    f.add_argument("--symbols", required=True)
     a = p.parse_args()
-    return {"check": cmd_check, "run": cmd_run}[a.cmd](a)
+    return {"check": cmd_check, "run": cmd_run, "final": cmd_final}[a.cmd](a)
 
 
 if __name__ == "__main__":

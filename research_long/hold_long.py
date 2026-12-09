@@ -3,6 +3,7 @@
 
   python hold_long.py explore     # 探索期間(2000〜2015年)で、対象×倍率×倍率の戻し方を全て測る
   python hold_long.py confirm     # 探索期間で選んだ1つ(違反なしで年率が最も高いもの)だけを、確認期間(2016〜2025年)で測る
+  python hold_long.py final       # 同じ1つだけを、最終テスト(2026年)で測る(先に fetch_prices.py final で2026年を取得)
 
 定義(結果を見る前に固定。README.md の「レバレッジをかけて持ち続ける方法」):
   - 対象: 日本225 / 米国30 / 米国S500 / 米国NQ100ミニ / 米国半導体ETF / 4つの指数を等分した組み合わせ
@@ -31,7 +32,8 @@ import sim as S
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "data", "prices.sqlite")
-PERIODS = {"explore": ("2000-01-01", "2015-12-31"), "confirm": ("2016-01-01", "2025-12-31")}
+PERIODS = {"explore": ("2000-01-01", "2015-12-31"), "confirm": ("2016-01-01", "2025-12-31"),
+           "final": ("2026-01-01", "2026-12-31")}
 CAPITAL = 200000
 TARGETS = {"日本225": ("^N225",), "米国30": ("^DJI",), "米国S500": ("^GSPC",), "米国NQ100ミニ": ("^NDX",),
            "米国半導体ETF": ("SOXX",), "4指数の等分": ("^N225", "^DJI", "^GSPC", "^NDX")}
@@ -275,7 +277,7 @@ def cmd_explore(a):
     return 0
 
 
-def cmd_confirm(a):
+def cmd_confirm(a, period="confirm"):
     if not os.path.exists(RESULT):
         raise SystemExit("先に explore を実行してください")
     with open(RESULT, encoding="utf-8") as fh:
@@ -287,16 +289,26 @@ def cmd_confirm(a):
         print("探索期間で違反のないものがありません")
         return 1
     key = (best["対象"], best["戻し方"], int(best["倍率"]))
-    print(f"確認期間で測るもの(探索期間で選んだ1つ): {key[0]} {key[2]}倍 {key[1]}(探索期間の年率 {best['年率%']:.2f}%)")
-    show(run_all(a.db, "confirm", only=key))
+    label = {"confirm": "確認期間", "final": "最終テスト(2026年)"}[period]
+    print(f"{label}で測るもの(探索期間で選んだ1つ): {key[0]} {key[2]}倍 {key[1]}(探索期間の年率 {best['年率%']:.2f}%)")
+    rows = run_all(a.db, period, only=key)
+    if not rows:
+        print("データがありません(fetch_prices.py final で取得してください)")
+        return 1
+    show(rows)
+    if period == "final":
+        r = rows[0]
+        print(f"  期間 {r['開始']}〜 / 最終資産 {r['最終資産']:,.0f}円(20万円から) / 違反 {r['違反'] or 'なし'}")
     return 0
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("cmd", choices=["explore", "confirm"])
+    p.add_argument("cmd", choices=["explore", "confirm", "final"])
     p.add_argument("--db", default=DB_PATH)
     a = p.parse_args()
+    if a.cmd == "final":
+        return cmd_confirm(a, "final")
     return {"explore": cmd_explore, "confirm": cmd_confirm}[a.cmd](a)
 
 
