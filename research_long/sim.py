@@ -280,7 +280,7 @@ class Engine:
             return False
         px = self.fill_px(inst, side, px_mid, opening=True)
         unit_yen = inst.unit * px_mid * self.fx(inst, d)
-        qty = math.floor(frac * eq / unit_yen / inst.step + 1e-9) * inst.step
+        qty = round(math.floor(frac * eq / unit_yen / inst.step + 1e-6) * inst.step, 6)
         if qty < inst.min_qty - 1e-9:
             self.skipped += 1
             return False
