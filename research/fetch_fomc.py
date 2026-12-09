@@ -7,6 +7,7 @@
 取得元: https://www.federalreserve.gov/monetarypolicy/fomchistorical{年}.htm
   各会合の議事要旨(Minutes)へのリンクの日付(会合の最終日=政策発表日。例: fomcminutes20170201.htm、minutes/20030916.htm)を使う。
   見出しが「(unscheduled)」(臨時会合)または「Conference Call」(電話会議)の日付は、定例会合ではないため除く。
+  2日以内に次の日付がある日付は、会合の初日の資料などとして除く(例: 2012年10月23日)。
   確認のため、見出し(「January 26-27 Meeting - 2010」など)から読んだ日付との違いも表示する。
 """
 import argparse
@@ -56,7 +57,11 @@ def parse_minutes(text, year):
     ds = {f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in re.findall(r"(?:fomcminutes|minutes/)(\d{8})", text) if int(d[:4]) == year}
     t = clean(text)
     ex = {dt.date(year, MONTHS[m], int(d)).isoformat() for m, d in UNSCHED.findall(t)}
-    return sorted(ds - ex)
+    out = sorted(ds - ex)
+    # 2日以内に次の日付があれば、会合の初日などの別の資料の日付として除く(会合の最終日だけを残す)
+    keep = [d for k, d in enumerate(out)
+            if not (k + 1 < len(out) and (dt.date.fromisoformat(out[k + 1]) - dt.date.fromisoformat(d)).days <= 2)]
+    return keep
 
 
 def parse(text, year):
