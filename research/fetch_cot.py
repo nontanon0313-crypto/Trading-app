@@ -6,7 +6,7 @@
 
 取得元: https://www.cftc.gov/files/dea/history/deacot{年}.zip(中の annual.txt、カンマ区切り)
   使う列: 市場名 / 日付(火曜日の時点) / 建玉の合計 / 非商業の買い / 非商業の売り
-  市場: シカゴ・マーカンタイル取引所の JAPANESE YEN / EURO FX / BRITISH POUND / AUSTRALIAN DOLLAR
+  市場: シカゴ・マーカンタイル取引所の JAPANESE YEN / EURO FX / BRITISH POUND(古い名前 POUND STERLING) / AUSTRALIAN DOLLAR
        (「/」を含む組み合わせの先物と、小型(MINI)は除く)
 """
 import argparse
@@ -20,7 +20,7 @@ import zipfile
 
 import fetch_macro as FM
 
-CCY = {"JPY": "JAPANESE YEN", "EUR": "EURO FX", "GBP": "BRITISH POUND", "AUD": "AUSTRALIAN DOLLAR"}
+CCY = {"JPY": ("JAPANESE YEN",), "EUR": ("EURO FX",), "GBP": ("BRITISH POUND", "POUND STERLING"), "AUD": ("AUSTRALIAN DOLLAR",)}
 
 
 def get(url):
@@ -60,9 +60,11 @@ def parse(raw):
             continue
         mk = r[i_mk].strip().upper()
         if "CHICAGO MERCANTILE EXCHANGE" not in mk or "/" in mk or "MINI" in mk:
+            if mk.startswith(("BRITISH POUND", "POUND STERLING")) and "/" not in mk and "MINI" not in mk:
+                print(f"  (確認用) ポンドの市場名: {mk}", flush=True)
             continue
-        for c, key in CCY.items():
-            if mk.startswith(key):
+        for c, keys in CCY.items():
+            if any(mk.startswith(k) for k in keys):
                 try:
                     out.append((c, r[i_dt].strip(), float(r[i_oi]), float(r[i_l]), float(r[i_s])))
                 except ValueError:
