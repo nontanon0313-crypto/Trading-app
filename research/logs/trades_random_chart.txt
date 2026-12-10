@@ -1,15 +1,15 @@
-チャートパターンの設定: 624通り。ランダム200回
-  探索 USDJPY: 完了 (326秒)
-  探索 EURJPY: 完了 (322秒)
-  探索 GBPJPY: 完了 (311秒)
-  探索 AUDJPY: 完了 (248秒)
-  探索 EURUSD: 完了 (292秒)
-  探索 GBPUSD: 完了 (270秒)
-  確認 USDJPY: 完了 (195秒)
-  確認 EURJPY: 完了 (158秒)
-  確認 GBPJPY: 完了 (174秒)
-  確認 AUDJPY: 完了 (160秒)
-  確認 EURUSD: 完了 (173秒)
-  確認 GBPUSD: 完了 (181秒)
-944行を /data/data/com.termux/files/home/fx-research/results/trades_random_chart.csv に保存しました
+チャートパターンの設定: 840通り。ランダム200回
+  探索 USDJPY: 完了 (327秒)
+  探索 EURJPY: 完了 (400秒)
+  探索 GBPJPY: 完了 (389秒)
+  探索 AUDJPY: 完了 (346秒)
+  探索 EURUSD: 完了 (408秒)
+  探索 GBPUSD: 完了 (391秒)
+  確認 USDJPY: 完了 (334秒)
+  確認 EURJPY: 完了 (238秒)
+  確認 GBPJPY: 完了 (243秒)
+  確認 AUDJPY: 完了 (234秒)
+  確認 EURUSD: 完了 (249秒)
+  確認 GBPUSD: 完了 (250秒)
+1310行を /data/data/com.termux/files/home/fx-research/results/trades_random_chart.csv に保存しました
 確かめ: trades.py の集計と件数・平均が違った設定×期間 0件
