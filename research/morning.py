@@ -6,9 +6,9 @@
   python morning.py loop       # 毎朝(日本時間9時10分〜)判断して送り続ける(nohup で裏で動かす)
 
 決まり(daily_pf.py・ボットと同じ):
-  - 日足は Dukascopy の1分足(直近35日)から作る(ニューヨーク市場の終了で区切る。research.resample と同じ)。
+  - 日足は Dukascopy の1分足(直近10日)から作る(ニューヨーク市場の終了で区切る。research.resample と同じ)。
     データはメモリの中だけで使い、DBには保存しない(2026年のデータを検証に混ぜないため)。
-    最後に確定した日足の終わりまでのデータが揃っていなければ、15分ごとに取り直す(11時まで)。
+    最後に確定した日足の終わりまでのデータが揃っていないか、1組でも価格を取れなければ、15分ごとに取り直す(11時まで)。
   - 手法A: 最後に確定した日足が包み足で、その向きがスワップの向き(前月の3か月金利、高い通貨を買う向き)と同じなら
     「今日入る」。決済は strategies.json の daily.A(保有日数・決済の種類)に従う(保有中かどうかは自分で管理する)。
   - 手法B: 長期金利の差の向き(2か月前までの10年金利)。VIX(2日前の米国日付までの終値)が上限(20)以上なら持たない。
@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAST = os.path.join(HERE, "data", "morning_last.json")
 JST = 9 * 3600
 SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
-DAYS_BACK = 35
+DAYS_BACK = 10          # 包み足は直近2本の日足で決まる。取得の数を減らす(Dukascopyの混雑を避ける)
 
 
 def minute_bars(con, sym, now):
@@ -46,6 +46,7 @@ def minute_bars(con, sym, now):
     for k in range(DAYS_BACK, -1, -1):
         day = today - dt.timedelta(days=k)
         base = FD.day_epoch(day)
+        time.sleep(0.5)                                    # 間隔を空けて取る(混雑で断られないように)
         for r in FD.fetch_day(sym, day):
             if r[1] == r[2] == r[3] == r[4] and r[9] == 0:
                 continue                                   # 取引のない足(週末の平らな足)
@@ -105,8 +106,8 @@ def judge(now):
             m = minute_bars(con, sym, now)
             b = complete_daily(m, now)
         except Exception as e:  # noqa
-            lines.append(f"{sym}: 価格を取れません({e!r})")
-            continue
+            print(f"{sym}: 価格を取れません({e!r})。後で取り直します", flush=True)
+            return None                                     # 1組でも取れなければ、後で全部取り直す
         if b is None:
             return None                                     # まだ揃っていない(後で取り直す)
         lg, sh = DP.SIG_ENGULF(P.Ctx(b, sym, 1440))
@@ -180,7 +181,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "now":
         if not run_once():
-            print("最後に確定した日足のデータがまだ揃っていません。しばらくしてからもう一度実行してください")
+            print("価格を取れなかったか、最後に確定した日足のデータがまだ揃っていません。しばらくしてからもう一度実行してください")
     elif cmd == "loop":
         cmd_loop()
     else:
