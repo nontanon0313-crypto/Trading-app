@@ -814,10 +814,85 @@ def market_state(cx):
 STATE_NAMES = {0: "その他", 1: "急騰", 2: "急落", 3: "上昇からのレンジ", 4: "下降からのレンジ", 5: "上昇トレンド", 6: "下降トレンド"}
 
 
+# ---------- 本数と値幅で決めるフラッグ・ペナント(2026年12月追加。節目に頼らない。結果を見る前に確認済み) ----------
+BAR_IMPULSE = 10          # 1波の本数
+BAR_CORR = (3, 15)        # 調整の本数(最小・最大)
+BAR_RETRACE = 0.5         # 調整の戻りの上限(1波の値幅に対する割合)
+
+
+def bar_flag_base(cx, k):
+    """1波: 足jの終値が10本前の終値からATR14(足j)×k以上上昇。調整: 足j+1〜i-1(3〜15本)で、その安値が
+    「1波の高値(足j-9〜jの高値の最大) − 1波の値幅×50%」を割らず、高値が1波の高値を超えない。
+    シグナル: 足iの終値が調整の高値(足j+1〜i-1の高値の最大)を上抜けたら買い。下降は逆。
+    当てはまる調整の本数が複数あるときは、短いほうを使う。戻り値: 買い, 売り, 調整の始まりの足(j+1)"""
+    n, c, h, l, atr = cx.n, cx.c, cx.h, cx.l, cx.atr
+    N = BAR_IMPULSE
+    lg, sh = np.zeros(n, bool), np.zeros(n, bool)
+    start = np.full(n, -1)
+    idx = np.arange(n)
+    for m in range(BAR_CORR[0], BAR_CORR[1] + 1):
+        j = idx - m - 1
+        ok = j - N >= 0
+        jj = np.where(ok, j, 0)
+        A = np.where(ok, c[jj] - c[np.maximum(jj - N, 0)], np.nan)
+        top = np.full(n, np.nan)
+        bot = np.full(n, np.nan)
+        hh = np.lib.stride_tricks.sliding_window_view(h, N)       # 足 t-N+1〜t
+        ll = np.lib.stride_tricks.sliding_window_view(l, N)
+        top[N - 1:] = hh.max(axis=1)
+        bot[N - 1:] = ll.min(axis=1)
+        top_j, bot_j = np.where(ok, top[jj], np.nan), np.where(ok, bot[jj], np.nan)
+        ch = np.full(n, np.nan)
+        cl = np.full(n, np.nan)
+        hw = np.lib.stride_tricks.sliding_window_view(h, m)        # 足 t-m+1〜t
+        lw = np.lib.stride_tricks.sliding_window_view(l, m)
+        ch[m:] = hw.max(axis=1)[:n - m]                            # 足 i-m〜i-1
+        cl[m:] = lw.min(axis=1)[:n - m]
+        aj = np.where(ok, atr[jj], np.nan)
+        with np.errstate(invalid="ignore"):
+            up = (A >= k * aj) & (cl >= top_j - BAR_RETRACE * A) & (ch <= top_j) & (c > ch)
+            dn = (-A >= k * aj) & (ch <= bot_j + BAR_RETRACE * (-A)) & (cl >= bot_j) & (c < cl)
+        new_up = up & ~lg & ~sh
+        new_dn = dn & ~lg & ~sh
+        start[new_up | new_dn] = (idx - m)[new_up | new_dn]
+        lg |= new_up
+        sh |= new_dn
+    return lg, sh, start
+
+
+def bar_flag_events(cx, k, eps, kind):
+    """bar_flag_base のシグナルを、調整の足の高値・安値に当てはめた2本の直線の形で分ける(flag_shape_events と同じ判定)"""
+    h, l, atr = cx.h, cx.l, cx.atr
+    lg0, sh0, start = bar_flag_base(cx, k)
+    lg, sh = np.zeros(cx.n, bool), np.zeros(cx.n, bool)
+    for out, src in ((lg, lg0), (sh, sh0)):
+        for i in np.flatnonzero(src):
+            a, b_ = int(start[i]), i
+            m = b_ - a
+            x = np.arange(m, dtype=float)
+            gap = (np.polyfit(x, h[a:b_], 1)[0] - np.polyfit(x, l[a:b_], 1)[0]) * m
+            if kind == "フラッグ" and abs(gap) <= eps * atr[i]:
+                out[i] = True
+            elif kind == "ペナント" and gap < -eps * atr[i]:
+                out[i] = True
+    return lg, sh
+
+
+for _k in (2, 3, 5):
+    for _e in EPS:
+        for _kind in ("フラッグ", "ペナント"):
+            SIGNALS.append((f"{_kind}(本数・勢い{_k}・近さ{_e})", "チャートパターン",
+                            f"1波={BAR_IMPULSE}本で終値がATR14×{_k}以上動き、その後{BAR_CORR[0]}〜{BAR_CORR[1]}本の調整が1波の"
+                            f"{int(BAR_RETRACE * 100)}%以内(1波の高値・安値を超えない)。調整の高値(安値)を終値で抜けたら1波の向きに入る。"
+                            + ("調整の高値・安値の2本の直線が平行(開き方がATR14×%s以内)" % _e if _kind == "フラッグ"
+                               else "調整の高値・安値の2本の直線が収束(ATR14×%sより多く近づく)" % _e),
+                            lambda cx, k=_k, e=_e, kind=_kind: bar_flag_events(cx, k, e, kind)))
+
+
 # ---------- 節目の戻りの割合を23.6%にしたチャートパターン(2026年12月追加。結果を見る前に確認済み) ----------
 # 38.2%の節目では、フラッグの調整やヘッドアンドショルダーの肩のような細かい波が節目にならず、シグナルがほとんど出なかった。
 # 節目(cx.S と piv)だけを23.6%で決め直し、それ以外(ATR・決済のブレイク・相場の状態・パターンの数値)は変えない。
-# 節目を使わないパターン(ラウンドボトム/カップ、カップ&ハンドル)は、38.2%と同じ結果になるため加えない。
+# 節目を使わないパターン(ラウンドボトム/カップ、カップ&ハンドル、本数で決めるフラッグ・ペナント)は、38.2%と同じ結果になるため加えない。
 FINE_RATIO = 0.236
 FINE_TAG = "[節目23.6%]"
 
@@ -837,7 +912,7 @@ class _FineCtx:
 
 def _add_fine():
     base = [(nm, g, t, fn) for nm, g, t, fn in SIGNALS
-            if g == "チャートパターン" and not nm.startswith(("ラウンドボトム/カップ", "カップ&ハンドル"))]
+            if g == "チャートパターン" and not nm.startswith(("ラウンドボトム/カップ", "カップ&ハンドル")) and "本数" not in nm]
     for nm, g, t, fn in base:
         SIGNALS.append((nm + FINE_TAG, g, t + "(節目は戻り23.6%で決める)", lambda cx, fn=fn: fn(_FineCtx(cx))))
 
