@@ -46,7 +46,7 @@ RESULT = os.path.join(HERE, "results", "hold_explore.csv")
 class Hold:
     """持ち続ける売買の計算。data は sim.Data。"""
 
-    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None):
+    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None, flip=None):
         self.d, self.syms, self.lev, self.policy = data, syms, lev, policy
         self.inst = {s: S.make_inst(s, "IDX") for s in syms}
         self.start, self.end, self.elig = start, end, elig
@@ -64,6 +64,9 @@ class Hold:
         self.risk = risk         # risk(銘柄, 日付, 市場) が True なら「予兆あり」(翌営業日の始値で全て決済し、消えたら戻す)
         self.off = {s: False for s in syms}
         self.n_off = 0           # 予兆で決済した回数
+        self.flip = flip         # 予兆の間、決済の代わりに売りに反転する倍率(None なら決済だけ。hold_flip.py)
+        if flip:
+            assert all(self.inst[s].kind == "idx" for s in syms), "売りへの反転は指数CFDだけ"
 
     def fx(self, s, d, strict):
         return 1.0 if self.inst[s].ccy == "JPY" else self.d.fx_at(d, strict=strict)
@@ -80,12 +83,12 @@ class Hold:
         for s in self.syms:
             if self.qty[s]:
                 p = prices.get(s, self.px[s])
-                hs = self.inst[s].spread / 2
+                hs = self.inst[s].spread / 2 * (1 if self.qty[s] > 0 else -1)   # 買いは売値、売りは買値で評価
                 eq += self.qty[s] * self.inst[s].unit * (p * (1 - hs) - self.px[s]) * self.fx(s, d, strict)
         return eq
 
     def required(self, prices, d, strict):
-        return sum(self.qty[s] * self.inst[s].unit * prices.get(s, self.px[s]) * self.fx(s, d, strict)
+        return sum(abs(self.qty[s]) * self.inst[s].unit * prices.get(s, self.px[s]) * self.fx(s, d, strict)
                    * self.inst[s].margin for s in self.syms)
 
     def rebalance(self, s, o, d, strict, prices, lev=None, reason=""):
@@ -96,7 +99,8 @@ class Hold:
             return
         target = (self.lev if lev is None else lev) * eq / len(self.syms)
         unit_yen = inst.unit * o * self.fx(s, d, strict)
-        q = round(math.floor(target / unit_yen / inst.step + 1e-6) * inst.step, 6)
+        sgn = -1 if target < 0 else 1
+        q = sgn * round(math.floor(abs(target) / unit_yen / inst.step + 1e-6) * inst.step, 6)
         dq = q - self.qty[s]
         if abs(dq) < 1e-12:
             return
@@ -145,25 +149,34 @@ class Hold:
                     o = float(series[s].o[series[s].idx[d]])
                     prices[s] = o
                     pdt = series[s].prev_date(d)
-                    if self.off[s]:
+                    if self.off[s] and self.flip:
+                        if self.qty[s] >= 0:
+                            if self.qty[s] > 0:
+                                self.n_off += 1
+                            self.rebalance(s, o, d, strict, prices, lev=-self.flip, reason="予兆で売りに反転")
+                        elif self.policy == "毎月" and pdt and pdt[:7] != d[:7]:
+                            self.rebalance(s, o, d, strict, prices, lev=-self.flip, reason="月初の調整(売り)")
+                    elif self.off[s]:
                         if self.qty[s] > 0:
                             self.rebalance(s, o, d, strict, prices, lev=0.0, reason="予兆で決済")
                             self.n_off += 1
                     elif waiting and self.qty[s] == 0:
                         self.rebalance(s, o, d, strict, prices, reason="開始")
                     elif self.started and not waiting:
-                        if self.risk and self.qty[s] == 0:
-                            self.rebalance(s, o, d, strict, prices, reason="再開")      # 予兆が消えたので戻す
+                        if self.risk and self.qty[s] <= 0:
+                            self.rebalance(s, o, d, strict, prices,
+                                           reason="買いに戻す" if self.qty[s] < 0 else "再開")      # 予兆が消えたので戻す
                         elif self.policy == "毎日" or (self.policy == "毎月" and pdt and pdt[:7] != d[:7]):
                             self.rebalance(s, o, d, strict, prices,
                                            reason="毎日の調整" if self.policy == "毎日" else "月初の調整")
-                if waiting and all(self.qty[s] > 0 or self.off[s] for s in self.syms):
+                if waiting and all(self.qty[s] != 0 or self.off[s] for s in self.syms):
                     waiting = False
                 # 安値での維持率(取引時間中のロスカットを避ける)
                 if any(self.qty.values()):
                     low = dict(prices)
                     for s in ms:
-                        low[s] = float(series[s].l[series[s].idx[d]])
+                        ii = series[s].idx[d]
+                        low[s] = float(series[s].l[ii] if self.qty[s] >= 0 else series[s].h[ii])   # 売りは高値
                     eq, req = self.equity(low, d, strict), self.required(low, d, strict)
                     if eq < req:
                         self.violation = (d, eq, req)
