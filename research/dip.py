@@ -5,6 +5,8 @@
   python dip.py run --tf h1 [--old]    # 1時間足: 2021〜2023年 / 2024〜2025年(--old は 2003〜2011年 / 2012〜2020年)
   python dip.py run --tf m5            # 5分足(1分足から作る): 2021〜2023年 / 2024〜2025年
   python dip.py addon [--old]          # 今の手法A・B(日足)に、押し目・戻りの間だけ量を上乗せする
+  python dip.py tfcompare              # 日足・4時間足・1時間足・15分足・5分足で、スプレッドを引く前と後の1日あたりの損益を比べる
+                                       # (2021〜2023 / 2024〜2025年、日足は1時間足から作り9時に約定。5つの時間足がそろった組だけ)
   python dip.py check --tf m5 --cfg 押し目買い,20,ATR2,更新 [--ncal 50]   # 1つの設定だけ補正の回数を増やして測り直す
 
 定義(ご確認いただいた内容。結果を見る前に固定):
@@ -853,6 +855,123 @@ def cmd_check(a):
     return 0
 
 
+# ---------- 時間軸ごとの比較(スプレッドを引く前と後) ----------
+TFC = ((1440, "日足"), (240, "4時間足"), (60, "1時間足"), (15, "15分足"), (5, "5分足"))
+TFC_NREP = 50
+
+
+def tf_data(src, tf, h1bars, evh, start_t0, sym):
+    """1つの時間足の材料: (終値, ATR, 約定の材料, 期間の最初の足, 約定の時刻)"""
+    b = R.resample(src, tf)
+    if len(b["t0"]) < LOOK + 50:
+        return None
+    c = (b["bc"] + b["ac"]) / 2
+    atr = P.atr_sma((b["bh"] + b["ah"]) / 2, (b["bl"] + b["al"]) / 2, c)
+    tm = TR.exec_view(b, tf, {tf: b, 60: h1bars}, evh)
+    nxt = ban_next(tm["ban"])
+    D = {"mid": tm["mid"], "nxt_in": nxt, "nxt_out": nxt, "cost": TR.OANDA[sym]}
+    return c, atr, D, int(np.searchsorted(b["t0"], start_t0)), tm["t0"].astype(np.int64)
+
+
+def tfc_measure(c, atr, D, start, tt, rng):
+    """設定ごとに [回数, 引く前の合計, スプレッドの合計, 保有日数の合計, ランダムの引く前の合計, ランダムのスプレッドの合計, ランダムの保有日数の合計]
+    (ランダムは TFC_NREP 回の平均。合図の位置を間隔を保ってずらし、保有の本数は実際と同じ)"""
+    q, sigs = all_signals(c, atr)
+    n = q["n"]
+    lo, hi = max(start, LOOK), n - 1
+    out = {}
+    for cf in configs():
+        kind, L, dp, end = cf
+        d = 1 if kind == "押し目買い" else -1
+        sig = kept(q, D, sigs[(d, L, dp)][sigs[(d, L, dp)] >= start])
+        e, x, r = trades(q, D, sig, d, end)
+        cost = D["cost"] / D["mid"][e]
+        days = (tt[x] - tt[e]) / 86400
+        v = [len(r), float((r + cost).sum()), float(cost.sum()), float(days.sum()), 0.0, 0.0, 0.0]
+        if len(r):
+            for _ in range(TFC_NREP):
+                ee, xx, rr = trades(q, D, shifted(sig, lo, hi, rng), d, end, holds=x - e)
+                cc = D["cost"] / D["mid"][ee]
+                v[4] += float((rr + cc).sum()) / TFC_NREP
+                v[5] += float(cc.sum()) / TFC_NREP
+                v[6] += float(((tt[xx] - tt[ee]) / 86400).sum()) / TFC_NREP
+        out[cf] = np.array(v)
+    return out
+
+
+def cmd_tfcompare(a):
+    con = sqlite3.connect(R.DB_PATH, timeout=300)
+    evh = np.unique(np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64) // 3600)
+    pers = (("探索", R.EXPLORE), ("確認", R.CONFIRM))
+    res = {}                                                   # (期間, 時間足, 組) → 設定ごとの合計
+    t_s = time.time()
+    for pn, (t0, t1) in pers:
+        for si, sym in enumerate(TR.SYMS):
+            try:
+                h = R.load_1m(con, sym, t0 - 400 * 86400, t1, table="h1")         # 日足の250本の履歴のため約1年前から
+            except SystemExit as e:
+                print(f"  {pn} {sym}: 1時間足を飛ばしました({e})", flush=True)
+                continue
+            h1b = R.resample(h, 60)
+            for tf, nm in TFC[:3]:
+                got = tf_data(h, tf, h1b, evh, t0, sym)
+                if got:
+                    c, atr, D, start, tt = got
+                    res[(pn, tf, sym)] = tfc_measure(c, atr, D, start, tt, np.random.default_rng(si * 100 + tf))
+            del h
+            try:
+                m = P.load_m1_active(con, sym, t0 - 7 * 86400, t1)
+            except (SystemExit, sqlite3.OperationalError) as e:
+                print(f"  {pn} {sym}: 1分足を飛ばしました({e})", flush=True)
+                continue
+            for tf, nm in TFC[3:]:
+                got = tf_data(m, tf, h1b, evh, t0, sym)
+                if got:
+                    c, atr, D, start, tt = got
+                    res[(pn, tf, sym)] = tfc_measure(c, atr, D, start, tt, np.random.default_rng(si * 100 + tf))
+            del m
+            print(f"  {pn} {sym}: 完了 ({time.time() - t_s:.0f}秒)", flush=True)
+    rows = []
+    print("\n単位: bps/日(保有1日あたり)。引く前 = スプレッドを引く前の損益。各値は、その時間足で30回以上の設定の中央値")
+    for pn, _ in pers:
+        syms = [s_ for s_ in TR.SYMS if all((pn, tf, s_) in res for tf, _ in TFC)]
+        print(f"\n■ {pn}(5つの時間足がそろった組: {', '.join(syms) if syms else 'なし'})")
+        if not syms:
+            continue
+        for kind in KINDS:
+            for ends, en in ((ENDS, "全て"), (("更新",), "更新"), ((10, 20, 60), "10・20・60本")):
+                print(f"  {kind}(終わり: {en})")
+                for tf, nm in TFC:
+                    vals = []
+                    for cf in configs():
+                        if cf[0] != kind or cf[3] not in ends:
+                            continue
+                        v = sum(res[(pn, tf, s_)][cf] for s_ in syms)
+                        if v[0] < MIN_N or v[3] <= 0:
+                            continue
+                        g, cst, dy = v[1] / v[3] * 1e4, v[2] / v[3] * 1e4, v[3] / v[0]
+                        rg = v[4] / v[6] * 1e4 if v[6] > 0 else float("nan")
+                        vals.append((g, rg, cst, g - cst, rg - v[5] / v[6] * 1e4 if v[6] > 0 else float("nan"), dy, v[2] / v[0] * 1e4))
+                        if en == "全て":
+                            rows.append([pn, nm, kind, cf[1], depth_name(cf[2]), cf[3], int(v[0]), f"{dy:.3f}", f"{v[2] / v[0] * 1e4:.3f}",
+                                         f"{g:.3f}", f"{cst:.3f}", f"{g - cst:.3f}", f"{rg:.3f}", f"{vals[-1][4]:.3f}"])
+                    if not vals:
+                        print(f"    {nm}: 30回以上の設定なし")
+                        continue
+                    md = np.nanmedian(np.array(vals), axis=0)
+                    print(f"    {nm}({len(vals)}通り): 合図 引く前{md[0]:+.2f} / ランダム 引く前{md[1]:+.2f} / スプレッド{md[2]:.2f} → "
+                          f"引いた後 合図{md[3]:+.2f}・ランダム{md[4]:+.2f}(保有{md[5]:.2f}日、1回のスプレッド{md[6]:.2f}bps)")
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, "dip_tfcompare.csv")
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["期間", "時間足", "種類", "平均の本数", "深さ", "終わり", "回数", "保有日数の平均", "1回のスプレッドbps",
+                    "引く前bps/日", "スプレッドbps/日", "引いた後bps/日", "ランダムの引く前bps/日", "ランダムの引いた後bps/日"])
+        w.writerows(rows)
+    print(f"\n(結果は {path}、{time.time() - t_s:.0f}秒)")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -861,13 +980,14 @@ def main():
     r.add_argument("--old", action="store_true")
     r2 = sub.add_parser("addon")
     r2.add_argument("--old", action="store_true")
+    sub.add_parser("tfcompare")
     r3 = sub.add_parser("check")
     r3.add_argument("--tf", choices=("d1", "h1", "m5"), required=True)
     r3.add_argument("--cfg", required=True, help="例: 押し目買い,20,ATR2,更新")
     r3.add_argument("--ncal", type=int, default=50)
     r3.add_argument("--old", action="store_true")
     a = p.parse_args()
-    sys.exit({"run": cmd_run, "addon": cmd_addon, "check": cmd_check}[a.cmd](a))
+    sys.exit({"run": cmd_run, "addon": cmd_addon, "check": cmd_check, "tfcompare": cmd_tfcompare}[a.cmd](a))
 
 
 if __name__ == "__main__":
