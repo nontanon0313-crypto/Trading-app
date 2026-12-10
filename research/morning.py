@@ -7,7 +7,8 @@
 
 決まり(daily_pf.py・ボットと同じ):
   - 日足は Dukascopy の1分足(直近10日)から作る(ニューヨーク市場の終了で区切る。research.resample と同じ)。
-    データはメモリの中だけで使い、DBには保存しない(2026年のデータを検証に混ぜないため)。
+    データはDBには保存しない(2026年のデータを検証に混ぜないため)。取り直しで同じ日を何度も取らないよう、
+    終わった日の分だけ data/morning_cache に保存する(20日より古い分は消す)。
     最後に確定した日足の終わりまでのデータが揃っていないか、1組でも価格を取れなければ、15分ごとに取り直す(11時まで)。
   - 手法A: 最後に確定した日足が包み足で、その向きがスワップの向き(前月の3か月金利、高い通貨を買う向き)と同じなら
     「今日入る」。決済は strategies.json の daily.A(保有日数・決済の種類)に従う(保有中かどうかは自分で管理する)。
@@ -38,6 +39,29 @@ SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
 DAYS_BACK = 10          # 包み足は直近2本の日足で決まる。取得の数を減らす(Dukascopyの混雑を避ける)
 
 
+CACHE = os.path.join(HERE, "data", "morning_cache")
+
+
+def day_rows(sym, day, today):
+    """1日分の1分足。終わった日(UTCで今日より前)は data/morning_cache に保存し、取り直しのときは保存した分を使う
+    (取り直しで同じ日を何度も取らない。DBには入れない)"""
+    path = os.path.join(CACHE, f"{sym}_{day.isoformat()}.json")
+    if day < today and os.path.exists(path):
+        return [tuple(r) for r in json.load(open(path, encoding="utf-8"))]
+    time.sleep(0.5)                                        # 間隔を空けて取る(混雑で断られないように)
+    rows = FD.fetch_day(sym, day)
+    if day < today:
+        os.makedirs(CACHE, exist_ok=True)
+        json.dump(rows, open(path, "w", encoding="utf-8"))
+        for f in os.listdir(CACHE):                        # 20日より古い分は消す
+            try:
+                if dt.date.fromisoformat(f.rsplit("_", 1)[1][:10]) < today - dt.timedelta(days=20):
+                    os.remove(os.path.join(CACHE, f))
+            except ValueError:
+                pass
+    return rows
+
+
 def minute_bars(con, sym, now):
     """直近の1分足(取引のない足を除く)。{ts, bo..ac}"""
     div = float(con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()[0])
@@ -46,8 +70,7 @@ def minute_bars(con, sym, now):
     for k in range(DAYS_BACK, -1, -1):
         day = today - dt.timedelta(days=k)
         base = FD.day_epoch(day)
-        time.sleep(0.5)                                    # 間隔を空けて取る(混雑で断られないように)
-        for r in FD.fetch_day(sym, day):
+        for r in day_rows(sym, day, today):
             if r[1] == r[2] == r[3] == r[4] and r[9] == 0:
                 continue                                   # 取引のない足(週末の平らな足)
             rows.append((base + r[0],) + r[1:9])
@@ -156,11 +179,13 @@ def run_once(now=None):
 
 def cmd_loop():
     done = None
+    tried = None                                           # 今日取りに行ったか(11時を過ぎてから起動した日は失敗の通知を送らない)
     while True:
         now = time.time()
         j = dt.datetime.fromtimestamp(now + JST, dt.timezone.utc)
         wd = j.weekday()
         if wd < 5 and done != j.date() and (9, 10) <= (j.hour, j.minute) < (11, 0):
+            tried = j.date()
             try:
                 ok = run_once(now)
             except Exception as e:  # noqa
@@ -171,7 +196,7 @@ def cmd_loop():
             else:
                 time.sleep(15 * 60)
                 continue
-        elif wd < 5 and done != j.date() and (j.hour, j.minute) >= (11, 0):
+        elif wd < 5 and done != j.date() and tried == j.date() and (j.hour, j.minute) >= (11, 0):
             NT.send(f"{j:%m/%d} 今日の判断を作れませんでした(価格のデータが揃いません)", important=True, now=now)
             done = j.date()
         time.sleep(60)
