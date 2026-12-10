@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""「米国S500・3倍・高値から10%」の売買の通知(ntfy)。売買は手動で行う。
+"""「米国S500・3倍・高値から10%・押し目で5倍」の売買の通知(ntfy)。売買は手動で行う。
 
   python notify_long.py run      # 1回だけ: データを更新し、最新の終値で判定して、必要なら通知する
   python notify_long.py loop     # 毎日 日本時間8:00 に run を繰り返す(long_bot.sh から使う)
   python notify_long.py status   # 今の状態を表示する(通知しない)
   python notify_long.py test     # 通知のテスト
 
-規則(hold_risk.py で3つの期間すべて合格したもの。README.md の「予兆で避けながら持ち続ける方法」):
+規則(hold_risk.py・hold_gmo.py で合格したもの。README.md の「予兆で避けながら持ち続ける方法」「GMOの証拠金の扱いでの測り直し」):
   - 予兆: 米国S500(S&P500)の終値が、直近250営業日の最高の終値から10%以上下げている
   - 予兆が出たら、次の取引開始(通常取引の始値。日本時間23:30、夏は22:30)で米国S500を全て決済
-  - 予兆が消えたら、次の取引開始で 資産 × 3倍 分を買う
-  - 予兆がない間は、毎月初めの営業日の取引開始で、建玉を 資産 × 3倍 に合わせる
-  - 数量 = 資産 × 3 ÷ (S&P500の終値 × 取引単位 × ドル円) を0.1枚単位に切り捨て(取引単位は sim.py の値)
+  - 予兆が消えたら、次の取引開始で 資産 × 倍率 分を買う
+  - 倍率: 通常は3倍。押し目の間は5倍(押し目 = 250営業日の高値の更新の後の最初の、高値から5%以上の下げ。終値が200日平均より上。
+    高値の更新から合図までに200日平均以下になったら次の高値の更新まで待つ。60営業日後か、高値から10%の予兆で終わり。hold_dip.py)
+  - 押し目が始まったら全て決済して 資産 × 5倍 で建て直す(GMOでは含み益は確定しないと使えないため)。終わったら3倍まで減らす
+  - 予兆がない間は、毎月初めの営業日の取引開始で、建玉を 資産 × 倍率 に合わせる(増やす時は全て決済して建て直す)
+  - 数量 = 資産 × 倍率 ÷ (S&P500の終値 × 取引単位 × ドル円) を0.1枚単位に切り捨て(取引単位は sim.py の値)
 資産は、GMOのCFD口座の資産(円)を ~/stock-research/.long_equity に1行で書いておく(変わったら書き直す)。
 通知のトピックは FXのボットと同じ ~/fx-research/.ntfy(このフォルダに .ntfy があればそちら)。
 状態は data/notify_long_state.json に保存し、同じ終値で2回通知しない。
@@ -26,7 +29,10 @@ import sys
 import time
 import urllib.request
 
+import numpy as np
+
 import fetch_prices as FP
+import hold_dip as HD
 import sim as S
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +41,8 @@ EQUITY = os.path.join(HERE, ".long_equity")
 NTFY_PATHS = [os.path.join(HERE, ".ntfy"), os.path.expanduser("~/fx-research/.ntfy")]
 SYMS = ("^GSPC", "SPY", "JPY=X")
 LEV = 3.0
+DIP_LEV = 5.0
+DIP = (0.05, 60, 200)    # 押し目: 高値から5%・60営業日後に終わり・200日平均
 DROP = 0.10
 LOOK = 250
 STEP = 0.1
@@ -105,6 +113,20 @@ def judge(rows):
     return {"日付": last_d, "終値": last_c, "高値": hi, "下げ": dd, "予兆": dd <= -DROP, "日数": len(rows[-LOOK:])}
 
 
+def dip_state(rows):
+    """rows: 全ての [(日付, 終値)]。押し目の判定を最初の日から順に動かし、(最新の日が押し目の間か, 合図からの日数) を返す"""
+    D = [d for d, _ in rows]
+    c = np.array([x for _, x in rows], dtype=float)
+    data = type("Data", (), {})()
+    data.s = {"^GSPC": S.Series(D, c, c, c, c)}
+    sw = HD.Swing(data, 1, DIP[0], DIP[1], DIP[2], floor=DROP)
+    on = False
+    for d in D:
+        on = sw("^GSPC", d, "US")
+    st = sw.st.get("^GSPC", {})
+    return on, (st.get("n", 0) if on else 0)
+
+
 def month_start_next(d):
     """d の次の平日が新しい月か(次の取引開始が月初めか)"""
     x = dt.date.fromisoformat(d) + dt.timedelta(days=1)
@@ -113,10 +135,10 @@ def month_start_next(d):
     return x.month != dt.date.fromisoformat(d).month
 
 
-def quantity(equity, price, fx):
+def quantity(equity, price, fx, lev=LEV):
     if not equity or not price or not fx:
         return None
-    return round(math.floor(LEV * equity / (price * UNIT * fx) / STEP + 1e-6) * STEP, 1)
+    return round(math.floor(lev * equity / (price * UNIT * fx) / STEP + 1e-6) * STEP, 1)
 
 
 def read_equity():
@@ -130,23 +152,34 @@ def read_equity():
 
 def decide(j, prev, fx, equity):
     """前回の状態 prev と今回の判定 j から、送る通知の一覧を返す。[(文, 重要か)]"""
-    q = quantity(equity, j["終値"], fx)
-    qtxt = (f"{q:.1f}枚(資産{equity:,.0f}円 × 3倍 ÷ 終値{j['終値']:,.0f} × {fx:.2f}円)" if q is not None
+    dip = bool(j.get("押し目")) and not j["予兆"]
+    lev = DIP_LEV if dip else LEV
+    q = quantity(equity, j["終値"], fx, lev)
+    qtxt = (f"{q:.1f}枚(資産{equity:,.0f}円 × {lev:.0f}倍 ÷ 終値{j['終値']:,.0f} × {fx:.2f}円)" if q is not None
             else "資産が未設定のため数量を出せません(.long_equity に資産を書いてください)")
     when = "次の取引開始(日本時間23:30、夏は22:30)の始値で"
     head = f"{j['日付']} 終値 {j['終値']:,.2f} / 250日高値 {j['高値']:,.2f} から {100 * j['下げ']:+.1f}%"
+    state = ("予兆あり(持たない)" if j["予兆"] else
+             (f"押し目の間(5倍、合図から{j.get('押し目の日数', 0)}営業日目/60)" if dip else "保有中(3倍)"))
+    prev_dip = bool(prev and prev.get("押し目")) and not (prev and prev.get("予兆"))
     out = []
     if prev is None:
-        out.append((f"【開始】{head}\n今の状態: " + ("予兆あり(持たない)" if j["予兆"] else f"保有。{when}米国S500を {qtxt}"),
-                    True))
+        out.append((f"【開始】{head}\n今の状態: {state}" + ("" if j["予兆"] else f"。{when}米国S500を合計 {qtxt}"), True))
     elif j["予兆"] and not prev.get("予兆"):
         out.append((f"【決済】{head}\n予兆が出ました。{when}米国S500を全て決済してください", True))
     elif not j["予兆"] and prev.get("予兆"):
         out.append((f"【再開】{head}\n予兆が消えました。{when}米国S500を {qtxt} 買ってください", True))
-    elif not j["予兆"] and month_start_next(j["日付"]):
-        out.append((f"【月初の調整】{head}\n{when}米国S500の建玉を合計 {qtxt} にしてください", True))
+    elif dip and not prev_dip:
+        out.append((f"【押し目】{head}\n押し目の合図です(60営業日、5倍)。{when}米国S500を全て決済し、"
+                    f"合計 {qtxt} で建て直してください(含み益を確定して使うため)", True))
+    elif not dip and prev_dip:
+        out.append((f"【押し目の終わり】{head}\n{when}米国S500の建玉を合計 {qtxt} まで減らしてください"
+                    "(減らす分だけ決済)", True))
+    elif month_start_next(j["日付"]):
+        out.append((f"【月初の調整】{head}\n{when}米国S500の建玉を合計 {qtxt} にしてください。"
+                    "今より増やす場合は全て決済して建て直し、減らす場合は減らす分だけ決済", True))
     else:
-        out.append((f"【毎日】{head} / " + ("予兆あり(持たない)" if j["予兆"] else "保有中(予兆なし)"), False))
+        out.append((f"【毎日】{head} / {state}", False))
     return out
 
 
@@ -166,11 +199,13 @@ def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
     today = today or dt.datetime.now(JST).date()
     if do_update:
         update(con, today)
-    rows = closes(con, "^GSPC")
+    allrows = closes(con, "^GSPC", 100000)
+    rows = allrows[-(LOOK + 5):]
     if len(rows) < LOOK:
         sender("【エラー】S&P500のデータが足りません", True)
         return 1
     j = judge(rows)
+    j["押し目"], j["押し目の日数"] = dip_state(allrows)
     prev = load_state()
     if prev and prev.get("日付") == j["日付"]:
         print(f"{j['日付']} は通知済み")
@@ -195,7 +230,7 @@ def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
         text += paper_line
         print(text)
         sender(text, important=imp)
-    save_state({"日付": j["日付"], "予兆": j["予兆"]})
+    save_state({"日付": j["日付"], "予兆": j["予兆"], "押し目": j["押し目"]})
     return 0
 
 
@@ -221,7 +256,9 @@ def main():
         return 0
     if a.cmd == "status":
         con = FP.open_db()
-        j = judge(closes(con, "^GSPC"))
+        allrows = closes(con, "^GSPC", 100000)
+        j = judge(allrows[-(LOOK + 5):])
+        j["押し目"], j["押し目の日数"] = dip_state(allrows)
         print(json.dumps({**j, "前回": load_state(), "資産": read_equity()}, ensure_ascii=False, default=str))
         return 0
     if a.cmd == "loop":

@@ -61,6 +61,30 @@ expect(t(N.decide(j_on, {"予兆": False}, 155.0, 200000)) == "【毎日】" and
 expect(N.month_start_next("2026-07-31") and N.month_start_next("2026-10-30") and not N.month_start_next("2026-12-09"),
        "次の平日が新しい月かの判定(金曜の月末も含む)")
 
+# 3b) 押し目: 判定は検証(hold_dip.py の Swing)と同じ。通知は【押し目】(5倍で建て直し)と【押し目の終わり】(3倍まで減らす)
+import hold_dip as HD  # noqa: E402
+Dd = wdays("2023-01-02", 520)
+cd = np.array([4000.0 + 4 * i for i in range(400)] + [(4000 + 4 * 399) * 0.94] * 70 + [(4000 + 4 * 399) * 1.01] * 50)
+datad = S.Data({"^GSPC": S.Series(Dd, cd, cd, cd, cd)}, None)
+sw = HD.Swing(datad, 1, 0.05, 60, 200, floor=0.10)
+ref = [sw("^GSPC", d, "US") for d in Dd]
+rows_d = list(zip(Dd, cd))
+got = [N.dip_state(rows_d[:i + 1])[0] for i in range(380, 520, 7)]
+expect(got == [ref[i] for i in range(380, 520, 7)] and ref[400] and not ref[399] and ref[459] and not ref[460],
+       "押し目の判定が検証と一致(5%下げた日から60営業日で終わる)")
+expect(N.dip_state(rows_d[:411]) == (True, 10), "押し目の合図からの日数")
+jd = dict(j_on, 押し目=True, 押し目の日数=0)
+m = N.decide(jd, {"予兆": False, "押し目": False}, 155.0, 200000)[0][0]
+expect(m.startswith("【押し目】") and "全て決済" in m and "0.9枚" in m, "押し目の合図は【押し目】: 全て決済して 資産×5倍(0.9枚)で建て直す")
+m = N.decide(j_on, {"予兆": False, "押し目": True}, 155.0, 200000)[0][0]
+expect(m.startswith("【押し目の終わり】") and "0.5枚" in m, "押し目の終わりは【押し目の終わり】: 3倍(0.5枚)まで減らす")
+m = N.decide(dict(j_me, 押し目=True, 押し目の日数=20), {"予兆": False, "押し目": True}, 155.0, 200000)[0][0]
+expect(m.startswith("【月初の調整】") and "0.9枚" in m, "押し目の間の月初の調整は5倍の数量")
+m = N.decide(dict(j_off, 押し目=False), {"予兆": False, "押し目": True}, 155.0, 200000)[0][0]
+expect(m.startswith("【決済】"), "押し目の間に高値から10%下げたら【決済】")
+m = N.decide(dict(j_on, 押し目=True, 押し目の日数=5), {"予兆": False, "押し目": True}, 155.0, 200000)[0][0]
+expect(m.startswith("【毎日】") and "5営業日目" in m, "押し目の間の【毎日】に日数を出す")
+
 # 4) 通しの実行: 同じ終値で2回通知しない。データの更新は過去の行を残す
 tmp = tempfile.mkdtemp()
 db = os.path.join(tmp, "data", "p.sqlite")
