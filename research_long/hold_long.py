@@ -46,7 +46,8 @@ RESULT = os.path.join(HERE, "results", "hold_explore.csv")
 class Hold:
     """持ち続ける売買の計算。data は sim.Data。"""
 
-    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None, flip=None, boost=None, short=None):
+    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None, flip=None, boost=None, short=None,
+                 gmo=False, base="資産"):
         self.d, self.syms, self.lev, self.policy = data, syms, lev, policy
         self.inst = {s: S.make_inst(s, "IDX") for s in syms}
         self.start, self.end, self.elig = start, end, elig
@@ -72,6 +73,12 @@ class Hold:
         self.short = short       # short(銘柄, 日付, 市場) が返す売りの倍率(予兆で何も持たない間だけ売る。0なら売らない。hold_dip.py)
         self.swant = {s: 0.0 for s in syms}
         self.n_short = 0
+        # gmo=True: GMOの扱い(含み益は新しく建てる余力にも維持率にも入らず、含み損だけ入る)。px は建値(中値)のまま動かさず、
+        #   倍率を上げる時(と売買の向きを変える時)は全て決済して建て直す(利益を確定して使う)。減らす時は一部を決済する
+        # base="入金": 倍率をかける元を min(今の資産, 入金額) にする(増えた分は使わず、余裕として残す)
+        self.gmo, self.base = gmo, base
+        self.last = {s: 0.0 for s in syms}     # 最新の評価の価格(中値)
+        self.n_rebuild = 0
         if flip or short:
             assert all(self.inst[s].kind == "idx" for s in syms), "売りへの反転は指数CFDだけ"
 
@@ -79,7 +86,10 @@ class Hold:
         return 1.0 if self.inst[s].ccy == "JPY" else self.d.fx_at(d, strict=strict)
 
     def mark(self, s, price, d, strict):
-        """建玉を price(中値)で評価し直し、差額を cash に入れる。"""
+        """建玉を price(中値)で評価し直し、差額を cash に入れる。gmo では損益を確定せず、最新の価格だけ覚える"""
+        self.last[s] = price
+        if self.gmo:
+            return
         if self.qty[s]:
             self.cash += self.qty[s] * self.inst[s].unit * (price - self.px[s]) * self.fx(s, d, strict)
         self.px[s] = price
@@ -89,13 +99,26 @@ class Hold:
         eq = self.cash
         for s in self.syms:
             if self.qty[s]:
-                p = prices.get(s, self.px[s])
-                hs = self.inst[s].spread / 2 * (1 if self.qty[s] > 0 else -1)   # 買いは売値、売りは買値で評価
-                eq += self.qty[s] * self.inst[s].unit * (p * (1 - hs) - self.px[s]) * self.fx(s, d, strict)
+                eq += self.unreal(s, prices, d, strict)
         return eq
 
+    def ref(self, s):
+        return self.last[s] if self.gmo else self.px[s]
+
+    def unreal(self, s, prices, d, strict):
+        """評価損益(買いは売値、売りは買値で評価)"""
+        p = prices.get(s, self.ref(s))
+        hs = self.inst[s].spread / 2 * (1 if self.qty[s] > 0 else -1)
+        return self.qty[s] * self.inst[s].unit * (p * (1 - hs) - self.px[s]) * self.fx(s, d, strict)
+
+    def maint_equity(self, prices, d, strict):
+        """維持率の判定に使う資産。gmo では含み損だけ入れる(建玉ごと)"""
+        if not self.gmo:
+            return self.equity(prices, d, strict)
+        return self.cash + sum(min(self.unreal(s, prices, d, strict), 0.0) for s in self.syms if self.qty[s])
+
     def required(self, prices, d, strict):
-        return sum(abs(self.qty[s]) * self.inst[s].unit * prices.get(s, self.px[s]) * self.fx(s, d, strict)
+        return sum(abs(self.qty[s]) * self.inst[s].unit * prices.get(s, self.ref(s)) * self.fx(s, d, strict)
                    * self.inst[s].margin for s in self.syms)
 
     def rebalance(self, s, o, d, strict, prices, lev=None, reason=""):
@@ -104,7 +127,8 @@ class Hold:
         eq = self.equity(prices, d, strict)
         if eq <= 0:
             return
-        target = (self.cur[s] if lev is None else lev) * eq / len(self.syms)
+        base = min(eq, self.capital) if self.base == "入金" else eq
+        target = (self.cur[s] if lev is None else lev) * base / len(self.syms)
         unit_yen = inst.unit * o * self.fx(s, d, strict)
         sgn = -1 if target < 0 else 1
         q = sgn * round(math.floor(abs(target) / unit_yen / inst.step + 1e-6) * inst.step, 6)
@@ -114,8 +138,28 @@ class Hold:
         self.log.append({"日付": d, "銘柄": s, "売買": "買い" if dq > 0 else "売り", "数量": round(abs(dq), 6),
                          "数量(後)": q, "始値": o, "約定値": o * (1 + inst.spread / 2) if dq > 0 else o * (1 - inst.spread / 2),
                          "理由": reason})
-        self.mark(s, o, d, strict)
-        c = abs(dq) * unit_yen * inst.spread / 2
+        cur = self.qty[s]
+        if self.gmo:
+            fx = self.fx(s, d, strict)
+            self.last[s] = o
+            if cur == 0 or cur * q < 0 or abs(q) > abs(cur):
+                # 全て決済して建て直す(含み益は確定しないと使えないため)
+                self.cash += cur * inst.unit * (o - self.px[s]) * fx
+                vol = abs(cur) + abs(q)
+                self.px[s] = o
+                if cur:
+                    self.n_rebuild += 1
+                    self.log[-1]["理由"] += "(全て決済して建て直す)"
+            else:
+                # 一部を決済する(決済した分の損益を確定。残りの建値はそのまま)
+                self.cash += (cur - q) * inst.unit * (o - self.px[s]) * fx
+                vol = abs(dq)
+                if q == 0:
+                    self.px[s] = o
+        else:
+            self.mark(s, o, d, strict)
+            vol = abs(dq)
+        c = vol * unit_yen * inst.spread / 2
         self.cash -= c
         self.costs["スプレッド"] += c
         self.qty[s] = q
@@ -197,7 +241,7 @@ class Hold:
                     for s in ms:
                         ii = series[s].idx[d]
                         low[s] = float(series[s].l[ii] if self.qty[s] >= 0 else series[s].h[ii])   # 売りは高値
-                    eq, req = self.equity(low, d, strict), self.required(low, d, strict)
+                    eq, req = self.maint_equity(low, d, strict), self.required(low, d, strict)
                     if eq < req:
                         self.violation = (d, eq, req)
                         break
@@ -224,7 +268,7 @@ class Hold:
                 if okk:
                     self.started, waiting = d, True
                     for s in self.syms:
-                        self.px[s] = self.latest(s, d, True)
+                        self.px[s] = self.last[s] = self.latest(s, d, True)
             if self.started:
                 self.curve.append((d, self.equity({s: self.latest(s, d, True) for s in self.syms}, d, False)))
         return self.result()
@@ -232,7 +276,7 @@ class Hold:
     def carry(self, s, d, strict):
         inst, ser = self.inst[s], self.d.s[s]
         fx = self.fx(s, d, strict)
-        n = self.qty[s] * inst.unit * self.px[s] * fx
+        n = self.qty[s] * inst.unit * self.ref(s) * fx
         v = 0.0
         if inst.kind == "idx":
             ref = self.d.s.get(inst.ref)
@@ -266,7 +310,7 @@ class Hold:
         return {"年率%": 100 * cagr if not self.violation else float("nan"),
                 "違反": self.violation[0] if self.violation else "", "開始": self.started or "",
                 "最終資産": final, "最大下落%": 100 * mdd,
-                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"], "予兆で決済": self.n_off, "倍率を上げた": self.n_boost, "戻り売り": self.n_short,
+                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"], "予兆で決済": self.n_off, "倍率を上げた": self.n_boost, "戻り売り": self.n_short, "建て直し": self.n_rebuild,
                 "買い": sum(1 for x in self.log if x["理由"] in ("開始", "再開"))}
 
 
