@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""仮の自動売買(デモ): 「米国S500・3倍・高値から10%・押し目で5倍(GMOの証拠金の扱い)」を、実際のお金を使わずに、検証と同じ計算で日々売買したことにして記録する。
+"""仮の自動売買(デモ): 「米国S500・3倍・高値から10%(GMOの証拠金の扱い)」を、実際のお金を使わずに、検証と同じ計算で日々売買したことにして記録する。
 
   python paper_long.py init --start 2026-12-09 --capital 200000   # 始める(開始日の終値で判断し、翌営業日の始値から売買)
   python paper_long.py run      # 最新のデータで計算し直し、記録を書き出す(notify_long.py の毎朝の実行から自動で呼ばれる)
@@ -32,6 +32,7 @@ SYM = "^GSPC"
 LEV = 3
 POLICY = "毎月"
 RULE = "高値から10%"
+USE_DIP = False          # 押し目で5倍にするか(notify_long.py と同じ。dip_random.py の結果で止めた)
 DIP_LEV = 5
 DIP = (0.05, 60, 200)    # 押し目: 高値から5%・60営業日後に終わり・200日平均(notify_long.py と同じ)
 JST = dt.timezone(dt.timedelta(hours=9))
@@ -53,7 +54,7 @@ def simulate(db, start, capital, today):
             break
         sw(SYM, d, "US")
     h = H.Hold(data, (SYM,), LEV, POLICY, start, today, elig, capital=capital, risk=risk, gmo=True,
-               boost=lambda s, d, m: DIP_LEV - LEV if sw(s, d, m) else 0)
+               boost=(lambda s, d, m: DIP_LEV - LEV if sw(s, d, m) else 0) if USE_DIP else None)
     r = h.run()
     return h, r
 
@@ -120,7 +121,7 @@ def cmd_show(a):
         return 1
     h, r = simulate(a.db, cfg["開始"], cfg["資金"], dt.datetime.now(JST).date().isoformat())
     print(f"仮の自動売買: 開始 {cfg['開始']} / 資金 {cfg['資金']:,.0f}円 / 規則 米国S500・{LEV}倍・{RULE}・{POLICY}・"
-          f"押し目で{DIP_LEV}倍・GMOの証拠金の扱い")
+          + (f"押し目で{DIP_LEV}倍・" if USE_DIP else "") + "GMOの証拠金の扱い")
     print("\n[売買]")
     for t in h.log:
         print("  " + describe(t))

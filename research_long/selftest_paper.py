@@ -85,7 +85,8 @@ for d in D:
         break
     sw("^GSPC", d, "US")
 h = H.Hold(data, ("^GSPC",), 3, "毎月", start, D[-1], {"^GSPC": {d: True for d in D}}, 200000,
-           risk=HR.Risk(data, "高値から10%", [], np.array([])), gmo=True, boost=lambda s, d, m: 2 if sw(s, d, m) else 0)
+           risk=HR.Risk(data, "高値から10%", [], np.array([])), gmo=True,
+           boost=(lambda s, d, m: 2 if sw(s, d, m) else 0) if P.USE_DIP else None)
 h.run()
 expect(abs(h.curve[-1][1] - eq) < 1e-6 and len(h.log) == len(new), "検証と同じ計算(最後の資産と売買の数が一致)")
 
@@ -100,6 +101,10 @@ FP.save(con2, "^GSPC", [(d, x, x, x, x, x, 1) for d, x in zip(D2, c2)], [])
 FP.save(con2, "SPY", [(d, 600.0, 600.0, 600.0, 600.0, 600.0, 1) for d in D2], [])
 FP.save(con2, "JPY=X", [(d, 155.0, 155.0, 155.0, 155.0, 155.0, 1) for d in D2], [])
 P.cmd_init(type("A", (), {"start": D2[k - 30], "capital": 200000})())
+new_off = P.run(db2, today=D2[-1])[0]
+expect(not any(t["理由"].startswith("押し目") for t in new_off), "押し目を止めている間(既定)は、5倍にしない")
+P.USE_DIP = N.USE_DIP = True
+P.cmd_init(type("A", (), {"start": D2[k - 30], "capital": 200000})())
 new_b = P.run(db2, today=D2[-1])[0]
 boost = [t for t in new_b if t["理由"].startswith("押し目で倍率を上げる")]
 expect(boost and boost[0]["日付"] == D2[k + 1] and "全て決済して建て直す" in boost[0]["理由"]
@@ -107,6 +112,7 @@ expect(boost and boost[0]["日付"] == D2[k + 1] and "全て決済して建て�
        f"押し目の合図(終値 {D2[k]})の翌営業日に全て決済して5倍で建て直す。通知の判定と同じ日")
 lev_after = boost[0]["数量(後)"] * c2[k] * 155 / 200000 if boost else 0
 expect(4.0 < lev_after < 5.2, f"建て直した後の倍率はおよそ5倍(資産の増減込みで{lev_after:.2f}倍)")
+P.USE_DIP = N.USE_DIP = False
 P.cmd_init(type("A", (), {"start": start, "capital": 200000})())
 P.run(db, today=D[-1])
 

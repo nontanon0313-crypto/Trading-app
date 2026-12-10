@@ -61,8 +61,9 @@ expect(t(N.decide(j_on, {"予兆": False}, 155.0, 200000)) == "【毎日】" and
 expect(N.month_start_next("2026-07-31") and N.month_start_next("2026-10-30") and not N.month_start_next("2026-12-09"),
        "次の平日が新しい月かの判定(金曜の月末も含む)")
 
-# 3b) 押し目: 判定は検証(hold_dip.py の Swing)と同じ。通知は【押し目】(5倍で建て直し)と【押し目の終わり】(3倍まで減らす)
+# 3b) 押し目(USE_DIP = True の時): 判定は検証(hold_dip.py の Swing)と同じ。【押し目】(5倍で建て直し)と【押し目の終わり】
 import hold_dip as HD  # noqa: E402
+N.USE_DIP = True
 Dd = wdays("2023-01-02", 520)
 cd = np.array([4000.0 + 4 * i for i in range(400)] + [(4000 + 4 * 399) * 0.94] * 70 + [(4000 + 4 * 399) * 1.01] * 50)
 datad = S.Data({"^GSPC": S.Series(Dd, cd, cd, cd, cd)}, None)
@@ -84,6 +85,9 @@ m = N.decide(dict(j_off, 押し目=False), {"予兆": False, "押し目": True},
 expect(m.startswith("【決済】"), "押し目の間に高値から10%下げたら【決済】")
 m = N.decide(dict(j_on, 押し目=True, 押し目の日数=5), {"予兆": False, "押し目": True}, 155.0, 200000)[0][0]
 expect(m.startswith("【毎日】") and "5営業日目" in m, "押し目の間の【毎日】に日数を出す")
+
+N.USE_DIP = False
+expect(N.dip_state(rows_d[:411]) == (False, 0), "押し目を止めている間(既定)は、押し目の判定をしない")
 
 # 4) 通しの実行: 同じ終値で2回通知しない。データの更新は過去の行を残す
 tmp = tempfile.mkdtemp()

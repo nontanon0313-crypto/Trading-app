@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""「米国S500・3倍・高値から10%・押し目で5倍」の売買の通知(ntfy)。売買は手動で行う。
+"""「米国S500・3倍・高値から10%」の売買の通知(ntfy)。売買は手動で行う。
+(押し目で5倍は 2026-12-10 に採用したが、同日、タイミングに意味があるとは言えない結果(dip_random.py)のため止めた。
+ USE_DIP = True で戻せる)
 
   python notify_long.py run      # 1回だけ: データを更新し、最新の終値で判定して、必要なら通知する
   python notify_long.py loop     # 毎日 日本時間8:00 に run を繰り返す(long_bot.sh から使う)
@@ -41,6 +43,7 @@ EQUITY = os.path.join(HERE, ".long_equity")
 NTFY_PATHS = [os.path.join(HERE, ".ntfy"), os.path.expanduser("~/fx-research/.ntfy")]
 SYMS = ("^GSPC", "SPY", "JPY=X")
 LEV = 3.0
+USE_DIP = False          # 押し目で5倍にするか(dip_random.py の結果で止めた)
 DIP_LEV = 5.0
 DIP = (0.05, 60, 200)    # 押し目: 高値から5%・60営業日後に終わり・200日平均
 DROP = 0.10
@@ -115,6 +118,8 @@ def judge(rows):
 
 def dip_state(rows):
     """rows: 全ての [(日付, 終値)]。押し目の判定を最初の日から順に動かし、(最新の日が押し目の間か, 合図からの日数) を返す"""
+    if not USE_DIP:
+        return False, 0
     D = [d for d, _ in rows]
     c = np.array([x for _, x in rows], dtype=float)
     data = type("Data", (), {})()
