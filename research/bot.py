@@ -497,9 +497,17 @@ class DailyPF:
                 b_up, b_dn = cx.brk[bk]
                 brk = DP.broke_against(newA[2], b_up[-1], b_dn[-1])
             days_up = use_days and cnt >= ca["保有日数"]
-            if flat or days_up or brk:
+            trl = False
+            if ca["決済"] == "追いかけ":
+                cx = cx or P.Ctx(b, sym, 1440)
+                ks = int(np.searchsorted(b["ts"], newA[6]))    # 合図の足
+                if ks < len(b["ts"]) and int(b["ts"][ks]) == int(newA[6]):
+                    mc = (b["bc"] + b["ac"]) / 2
+                    _, line, trl = DP.trail_state(newA[2], mc, ks + 1, len(b["ts"]) - 1, cx.atr[ks], ca["ATR倍"])
+            if flat or days_up or brk or trl:
                 closeA, a_dir, last_exit = True, 0, S         # 決済の日の合図(足S)は使わない
-                notes.append("A決済" + ("(年末年始の前)" if flat else ("(ブレイク)" if brk else f"({cnt}日)")))
+                notes.append("A決済" + ("(年末年始の前)" if flat else ("(ブレイク)" if brk else
+                                                              ("(最も有利な終値から戻した)" if trl else f"({cnt}日)"))))
         # 2) 手法Bの向き
         tb = 0
         if cb["enabled"] and not flat:
@@ -807,7 +815,7 @@ def backtest_trades(h1, sym, st, t_start):
 
 def selftest_daily(h1, tmp, check):
     ok = True
-    for ex, nd in (("日数", 2), ("実体", 2), ("ヒゲか日数", 5)):
+    for ex, nd in (("日数", 2), ("実体", 2), ("ヒゲか日数", 5), ("追いかけ", 40)):
         ok &= selftest_daily_one(h1, tmp, check, ex, nd)
     return ok
 

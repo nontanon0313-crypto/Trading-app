@@ -6,12 +6,13 @@
   python morning.py loop       # 毎朝(日本時間9時10分〜)判断して送り続ける(nohup で裏で動かす)
 
 決まり(daily_pf.py・ボットと同じ):
-  - 日足は Dukascopy の1分足(直近10日)から作る(ニューヨーク市場の終了で区切る。research.resample と同じ)。
-    データはDBには保存しない(2026年のデータを検証に混ぜないため)。取り直しで同じ日を何度も取らないよう、
-    終わった日の分だけ data/morning_cache に保存する(20日より古い分は消す)。
+  - 日足は Dukascopy の1分足(直近120日)を1時間足にまとめてから作る(ニューヨーク市場の終了で区切る。検証と同じく1時間足から)。
+    データはDBには保存しない(2026年のデータを検証に混ぜないため)。同じ日を何度も取らないよう、
+    終わった日の1時間足を data/morning_cache_h に保存する(130日より古い分は消す)。初回は取得に時間がかかる。
     最後に確定した日足の終わりまでのデータが揃っていないか、1組でも価格を取れなければ、15分ごとに取り直す(11時まで)。
   - 手法A: 最後に確定した日足が包み足で、その向きがスワップの向き(前月の3か月金利、高い通貨を買う向き)と同じなら
-    「今日入る」。決済は strategies.json の daily.A(保有日数・決済の種類)に従う(保有中かどうかは自分で管理する)。
+    「今日入る」。決済は strategies.json の daily.A(保有日数・決済の種類)に従う。ルール通りに入っていた場合の保有の状態
+    (保有中なら、決済「追いかけ」の最も有利な終値・決済の線・最長まであと何日、今日決済するか)も書く(daily_pf.positions で計算)。
   - 手法B: 長期金利の差の向き(2か月前までの10年金利)。VIX(2日前の米国日付までの終値)が上限(20)以上なら持たない。
   - 年末年始(12/24〜1/3)と、その前の最後の日は、全てノーポジション。
   - 金利・VIXは daily_pf.py fetch で macro_live 表を更新してから使う。
@@ -36,26 +37,46 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LAST = os.path.join(HERE, "data", "morning_last.json")
 JST = 9 * 3600
 SYMS = ("USDJPY", "EURJPY", "GBPJPY", "AUDJPY", "EURUSD", "GBPUSD")
-DAYS_BACK = 10          # 包み足は直近2本の日足で決まる。取得の数を減らす(Dukascopyの混雑を避ける)
+DAYS_BACK = 120         # 手法Aの決済「追いかけ」(最長40日)の状態と、ATR(14日)を作るため約4か月分
+KEEP_DAYS = 130
 
 
-CACHE = os.path.join(HERE, "data", "morning_cache")
+CACHE = os.path.join(HERE, "data", "morning_cache_h")
+
+
+def to_hourly(rows):
+    """1分足の行(取引のない足を除く)を1時間足の行にまとめる(同じ形: 日の始まりからの秒, 売値OHLC, 買値OHLC, 出来高)"""
+    rows = [r for r in rows if not (r[1] == r[2] == r[3] == r[4] and r[9] == 0)]
+    out, cur = [], None
+    for r in rows:
+        h = r[0] // 3600 * 3600
+        if cur is None or cur[0] != h:
+            if cur is not None:
+                out.append(tuple(cur))
+            cur = [h, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]]
+        else:
+            cur[2], cur[3], cur[4] = max(cur[2], r[2]), min(cur[3], r[3]), r[4]
+            cur[6], cur[7], cur[8] = max(cur[6], r[6]), min(cur[7], r[7]), r[8]
+            cur[9] += r[9]
+    if cur is not None:
+        out.append(tuple(cur))
+    return out
 
 
 def day_rows(sym, day, today):
-    """1日分の1分足。終わった日(UTCで今日より前)は data/morning_cache に保存し、取り直しのときは保存した分を使う
-    (取り直しで同じ日を何度も取らない。DBには入れない)"""
+    """1日分の1時間足(1分足から作る)。終わった日(UTCで今日より前)は data/morning_cache_h に保存し、次からは保存した分を使う
+    (同じ日を何度も取らない。DBには入れない。130日より古い分は消す)"""
     path = os.path.join(CACHE, f"{sym}_{day.isoformat()}.json")
     if day < today and os.path.exists(path):
         return [tuple(r) for r in json.load(open(path, encoding="utf-8"))]
     time.sleep(0.5)                                        # 間隔を空けて取る(混雑で断られないように)
-    rows = FD.fetch_day(sym, day)
+    rows = to_hourly(FD.fetch_day(sym, day))
     if day < today:
         os.makedirs(CACHE, exist_ok=True)
         json.dump(rows, open(path, "w", encoding="utf-8"))
-        for f in os.listdir(CACHE):                        # 20日より古い分は消す
+        for f in os.listdir(CACHE):
             try:
-                if dt.date.fromisoformat(f.rsplit("_", 1)[1][:10]) < today - dt.timedelta(days=20):
+                if dt.date.fromisoformat(f.rsplit("_", 1)[1][:10]) < today - dt.timedelta(days=KEEP_DAYS):
                     os.remove(os.path.join(CACHE, f))
             except ValueError:
                 pass
@@ -63,7 +84,7 @@ def day_rows(sym, day, today):
 
 
 def minute_bars(con, sym, now):
-    """直近の1分足(取引のない足を除く)。{ts, bo..ac}"""
+    """直近の1時間足(1分足から、取引のない足を除いて作る)。{ts, bo..ac}"""
     div = float(con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()[0])
     today = dt.datetime.fromtimestamp(now, dt.timezone.utc).date()
     rows = []
@@ -71,9 +92,7 @@ def minute_bars(con, sym, now):
         day = today - dt.timedelta(days=k)
         base = FD.day_epoch(day)
         for r in day_rows(sym, day, today):
-            if r[1] == r[2] == r[3] == r[4] and r[9] == 0:
-                continue                                   # 取引のない足(週末の平らな足)
-            rows.append((base + r[0],) + r[1:9])
+            rows.append((base + r[0],) + tuple(r[1:9]))
     a = np.array(rows, dtype=np.float64)
     m = {"ts": a[:, 0].astype(np.int64)}
     for j, nm in enumerate(("bo", "bh", "bl", "bc", "ao", "ah", "al", "ac"), start=1):
@@ -88,7 +107,7 @@ def complete_daily(m, now):
     b = {k: v[keep] for k, v in b.items()}
     end = int(b["ts"][-1]) + 86400
     last_min = int(m["ts"][(m["ts"] < end)].max())
-    if last_min < end - 2 * 3600:                           # 終わりの2時間より前でデータが止まっている
+    if last_min < end - 3 * 3600:                           # 終わりの2時間より前でデータが止まっている(1時間足の始まりで見る)
         return None
     return b
 
@@ -135,13 +154,16 @@ def judge(now):
             return None                                     # まだ揃っていない(後で取り直す)
         lg, sh = DP.SIG_ENGULF(P.Ctx(b, sym, 1440))
         sig = 1 if (lg[-1] and not sh[-1]) else (-1 if (sh[-1] and not lg[-1]) else 0)
+        a_hold = a_state(b, sym, rates, y10, vd, vv, cfg, now)
         cd = DP.carry_dir(rates, sym, ym)
         stale = vday is None or dn - 2 - vday > 10               # ボットと同じ: VIXが10日以上古ければ持たない
         tb = DP.y10_dir(y10, sym, ym) if not (v >= lim) and not stale else 0
         if ye:
-            a_txt, b_txt = "年末年始のため入らない", "年末年始のためノーポジション"
+            a_txt, b_txt = "年末年始のため入らない" + ("(保有中のAは今日決済)" if a_hold.get("was") else ""), "年末年始のためノーポジション"
         else:
-            if sig and sig == cd and tb != -sig:
+            if a_hold.get("txt"):
+                a_txt = a_hold["txt"]
+            elif sig and sig == cd and tb != -sig:
                 a_txt = f"{'買い' if sig > 0 else '売り'}の合図(スワップの向きと同じ) → 今日入る"
             elif sig and sig == cd:
                 a_txt = "合図あり(手法Bと逆向きのため見送り)"
@@ -161,11 +183,46 @@ def judge(now):
     if last.get("vix_ok") is False and state["vix_ok"]:
         head.append("★ VIXが上限を下回りました(手法Bの待機が終わり)")
     a_cfg = cfg["A"]
-    rule = f"手法Aの決済: {a_cfg['決済']}" + (f"・{a_cfg['保有日数']}日" if "日数" in a_cfg["決済"] else "")
+    if a_cfg["決済"] == "追いかけ":
+        rule = (f"手法Aの決済: 入ってからの終値の最高値(売りは最安値)からATR{a_cfg['ATR倍']:g}倍戻したら翌朝、"
+                f"または最長{a_cfg['保有日数']}日(ルール通りに入っていた場合の状態)")
+    else:
+        rule = f"手法Aの決済: {a_cfg['決済']}" + (f"・{a_cfg['保有日数']}日" if "日数" in a_cfg["決済"] else "")
     text = "\n".join(head + [vtxt + ("" if not ye else " / 年末年始"), *lines, rule])
     os.makedirs(os.path.dirname(LAST), exist_ok=True)
     json.dump(state, open(LAST, "w", encoding="utf-8"))
     return text
+
+
+def fmt(sym, x):
+    return f"{x:.3f}" if sym.endswith("JPY") else f"{x:.5f}"
+
+
+def a_state(b, sym, rates, y10, vd, vv, cfg, now):
+    """ルール通りに入っていた場合の手法Aの状態(daily_pf.positions と同じ判定。今日の約定の分の足を足して計算)。
+    {"txt": 保有中・今日入る・今日決済の文(なければ None), "was": 昨日まで保有していたか}"""
+    n = len(b["t0"])
+    bb = {k: np.r_[v, v[-1:]] for k, v in b.items()}         # 今日の約定の分(値は使わない)
+    t9 = (int(now) + JST) // 86400 * 86400 - JST + 9 * 3600
+    bb["t0"][-1] = bb["ts"][-1] = t9
+    st = {}
+    pa, _, _ = DP.positions(bb, {"ban": np.zeros(n + 1, bool)}, sym, rates, y10, vd, vv, cfg, state=st)
+    prev, cur = int(np.sign(pa[n - 1])), int(np.sign(pa[n]))
+    ca = cfg["A"]
+    word = {1: "買い", -1: "売り"}
+    if prev and not cur:
+        return {"txt": f"{word[prev]}を今日決済(ルール通りに入っていた場合)", "was": True}
+    if cur and not prev:
+        return {"txt": None, "was": False}                    # 今日入る(合図の文で書く)
+    if cur and st:
+        left = st["exit_after"] - n
+        txt = f"{word[cur]}で保有中(ルール通りに入っていた場合)"
+        if ca["決済"] == "追いかけ" and st["line"] is not None:
+            txt += (f": 最も有利な終値 {fmt(sym, st['best'])}・決済の線 {fmt(sym, st['line'])}"
+                    f"(ATR {fmt(sym, st['atr'])}。日足の終値が線を{'下回' if cur > 0 else '上回'}ったら翌朝決済)")
+        txt += f"・最長まであと{max(left, 0)}日"
+        return {"txt": txt, "was": True}
+    return {"txt": None, "was": False}
 
 
 def run_once(now=None):

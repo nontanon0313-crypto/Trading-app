@@ -12,7 +12,9 @@
     足の日付 = 足の最初の1時間足の日本時間の日付。
   - 手法A: 日足の包み足(元の向き)で、スワップの向き(約定日の前月の3か月金利、高い通貨を買う向き)と同じものだけ。
     合図の次の日に約定し、決済は「日数」(保有日数(既定2日)後の約定時刻) / 「ヒゲ」「実体」(確定した日足が反対側へ
-    ブレイクしたら次の約定日) / 「ヒゲか日数」「実体か日数」(早いほう)。保有中・決済の日の合図は使わない(choose.py と同じ)。
+    ブレイクしたら次の約定日) / 「ヒゲか日数」「実体か日数」(早いほう) / 「追いかけ」(約定してからの日足の終値(中値)の最高値
+    (売りは最安値)から、合図の足のATR×「ATR倍」だけ逆に戻したら次の約定日、または保有日数(最長)の早いほう。hold.py と同じ)。
+    保有中・決済の日の合図は使わない(choose.py と同じ)。
   - 手法B: 長期金利の差の向き(約定日の2か月前までの最新の10年金利。月の値が翌月半ばに公表されるため)に保有。
     VIX(約定日の2日前の米国日付までの最新の終値。前日の終値は約定時点でまだFREDに載らないため)が20以上の日は持たない。
   - 年末年始(12/24〜1/3)はノーポジション: 次の約定日が年末年始に入る日の約定で、A・Bとも決済し、新規は入らない。
@@ -44,16 +46,26 @@ import trades as TR
 
 JST = 9 * 3600
 DEFAULT = {"enabled": True, "倍率": 1.0, "証拠金率": 0.04, "清算割合の上限": 0.5, "調整の幅": 0.1, "symbols": list(TR.SYMS),
-           "A": {"enabled": True, "決済": "日数", "保有日数": 2, "重み": 1.0}, "B": {"enabled": True, "VIX上限": 20.0, "重み": 1.0}}
+           "A": {"enabled": True, "決済": "日数", "保有日数": 2, "重み": 1.0, "ATR倍": 1.0}, "B": {"enabled": True, "VIX上限": 20.0, "重み": 1.0}}
 LEVERAGES = (1, 2, 3, 4, 5, 6, 8, 10, 12, 15)
 SIG_ENGULF = {nm: fn for nm, _, _, fn in P.SIGNALS}["包み足"]
-A_EXITS = ("日数", "ヒゲ", "実体", "ヒゲか日数", "実体か日数")   # 手法Aの決済(ヒゲ・実体=反対側へのブレイク。hold.py と同じ)
+A_EXITS = ("日数", "ヒゲ", "実体", "ヒゲか日数", "実体か日数", "追いかけ")   # 手法Aの決済(ヒゲ・実体=反対側へのブレイク。hold.py と同じ)
 
 
 def a_exit_kind(ca):
-    """(ブレイクの種類 or None, 日数を使うか)"""
+    """(ブレイクの種類 or None, 日数を使うか)。追いかけ = 最も有利な終値からATR倍戻したら(保有日数が最長)"""
     m = ca["決済"]
-    return (None if m == "日数" else m[:2]), m in ("日数", "ヒゲか日数", "実体か日数")
+    return (None if m in ("日数", "追いかけ") else m[:2]), m in ("日数", "ヒゲか日数", "実体か日数", "追いかけ")
+
+
+def trail_state(d, mc, e, j, atr_sig, k):
+    """追いかける損切り: 約定の足 e から確定した最後の足 j までの、最も有利な終値・決済の線・決済するか
+    (買いは終値の最高値 − ATR×k を終値が下回ったら(以下)、売りは最安値 + ATR×k を上回ったら(以上)。hold.py の「追いかけ」と同じ)"""
+    if j < e or not atr_sig > 0:
+        return None, None, False
+    best = float(mc[e:j + 1].max() if d == 1 else mc[e:j + 1].min())
+    line = best - d * k * atr_sig
+    return best, line, bool(d * (best - mc[j]) >= k * atr_sig)
 
 
 def broke_against(d, up, dn):
@@ -107,6 +119,8 @@ def check_cfg(d):
         errs.append(f"daily: A の決済は {A_EXITS} のいずれか")
     if not isinstance(a.get("保有日数"), int) or a["保有日数"] < 1:
         errs.append("daily: A の保有日数は1以上の整数")
+    if a.get("決済") == "追いかけ" and (not isinstance(a.get("ATR倍"), (int, float)) or a["ATR倍"] <= 0):
+        errs.append("daily: A の ATR倍 は正の数")
     for nm, s in (("A", a), ("B", b)):
         if not isinstance(s.get("重み"), (int, float)) or s["重み"] <= 0:
             errs.append(f"daily: {nm} の重みは正の数")
@@ -123,8 +137,9 @@ def with_default(d):
 
 
 # ---------- 検証(足をまとめて計算) ----------
-def positions(b, tm, sym, rates, y10, vd, vv, cfg):
-    """日ごとの手法A・Bの量(約定iから約定i+1まで)と、日ごとの約定の有無。cfg: daily の設定"""
+def positions(b, tm, sym, rates, y10, vd, vv, cfg, state=None):
+    """日ごとの手法A・Bの量(約定iから約定i+1まで)と、日ごとの約定の有無。cfg: daily の設定。
+    state(辞書)を渡すと、最後の約定日の後の手法Aの状態(向き・約定の足・合図の足のATR・最も有利な終値・決済の線・保有日数)を入れる"""
     n = len(b["t0"])
     bd = (b["t0"] + JST) // 86400
     ye = is_ye(bd)
@@ -135,15 +150,18 @@ def positions(b, tm, sym, rates, y10, vd, vv, cfg):
     ca, cb = cfg["A"], cfg["B"]
     bk, use_days = a_exit_kind(ca)
     bup, bdn = cx.brk[bk] if bk else (None, None)
+    trail = ca["決済"] == "追いかけ"
+    mc = (b["bc"] + b["ac"]) / 2
     nd = ca["保有日数"]
     posA, posB = np.zeros(n), np.zeros(n)
-    a_dir, a_exit, last_exit, b_dir = 0, -1, -1, 0
+    a_dir, a_exit, last_exit, b_dir, a_e = 0, -1, -1, 0, -1
     for i in range(n):
         if ban[i]:
             posA[i], posB[i] = a_dir * ca["重み"], b_dir * cb["重み"]
             continue
         ym = month_of(bd[i])
-        if a_dir and (flat[i] or (use_days and i >= a_exit) or (bk and broke_against(a_dir, bup[i - 1], bdn[i - 1]))):
+        tr = trail and a_dir and trail_state(a_dir, mc, a_e, i - 1, cx.atr[a_e - 1], ca["ATR倍"])[2]
+        if a_dir and (flat[i] or (use_days and i >= a_exit) or (bk and broke_against(a_dir, bup[i - 1], bdn[i - 1])) or tr):
             a_dir, last_exit = 0, i
         tb = 0
         if cb["enabled"] and not flat[i]:
@@ -156,8 +174,15 @@ def positions(b, tm, sym, rates, y10, vd, vv, cfg):
         if ca["enabled"] and not a_dir and not flat[i] and i >= 1 and i - 1 >= last_exit:
             sig = 1 if (lg[i - 1] and not sh[i - 1]) else (-1 if (sh[i - 1] and not lg[i - 1]) else 0)
             if sig and carry_dir(rates, sym, ym) == sig and b_dir != -sig:
-                a_dir, a_exit = sig, i + nd
+                a_dir, a_exit, a_e = sig, i + nd, i
         posA[i], posB[i] = a_dir * ca["重み"], b_dir * cb["重み"]
+    if state is not None:
+        state.clear()
+        if a_dir:
+            j = n - 1
+            best, line, _ = trail_state(a_dir, mc, a_e, j, cx.atr[a_e - 1], ca.get("ATR倍", 1.0))
+            state.update({"dir": a_dir, "e": a_e, "atr": float(cx.atr[a_e - 1]), "best": best, "line": line,
+                          "days": int((~ban[a_e + 1:]).sum()) if a_e + 1 < n else 0, "exit_after": a_exit})
     return posA, posB, ~ban
 
 
