@@ -4,6 +4,7 @@
   python hold.py run            # 2021〜2023年(探索)と2024〜2025年(確認)
   python hold.py run --old      # 2003〜2011年と2012〜2020年(1時間足が揃ってから)
   python hold.py random [--old] # 包み足の代わりにランダムな日に入った場合との比較(200回)
+  python hold.py run --set 2 [--old]     # 追加の決済の候補(下記)。random --set 2 は探索の年率の上位6つだけランダムと比べる
 
 定義(ご確認いただいた内容。結果を見る前に固定):
   - 決済の候補: 決まった日数(1・2・3・4・5・6・8・10・15・20日) / 反対側へのブレイク(ヒゲ・実体。trades.py と同じ節目) /
@@ -25,6 +26,11 @@
   - ランダムとの比較(random): 銘柄・期間ごとに、包み足の買いの合図と売りの合図の位置を、それぞれ足の中でランダムに並べ替える
     (回数と買い・売りの割合は同じ。スワップの向きの絞り込み・手法B・決済・倍率は同じ)。倍率は決済ごとに run と同じ規則で
     探索期間から選んだもの。実際の年率以上になった割合を「偶然の確率」とする。200回。
+  - 追加の決済の候補(--set 2、2026-12-11に確認。全て確定した日足の終値(中値)で判定し、次の約定日に決済):
+      日数 30・40・60日 / 反対向きの包み足 / 損切り(約定値から不利にATR 1・2・3倍)・利確(有利にATR 1・2・3・5倍)・その両方の組み合わせ /
+      最も有利な終値(約定日から)からATR 1・2・3倍戻したら / 終値が 5・10・20日平均を逆に越えたら /
+      終値が直前 5・10・20日の安値(売りは高値)を越えたら / 以上の全てに「最長 10・15・20・40日」を付けたもの。計148通り。
+      ATRは合図の足のATR(14日)。それ以外の決まり(倍率の選び方・手法B・年末年始など)は上と同じ。
 出力: 画面への要約。
 """
 import argparse
@@ -47,12 +53,33 @@ JST = 9 * 3600
 DAYS = (1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
 EXITS = [("日数", n) for n in DAYS] + [("ブレイク", "ヒゲ"), ("ブレイク", "実体")] + \
         [("ブレイクか日数", (k, n)) for k in ("ヒゲ", "実体") for n in DAYS]
+# 決済の候補の追加(--set 2、2026-12-11に確認): 全て「確定した日足の終値で判定し、次の約定日に決済」
+CAPS = (10, 15, 20, 40)
+BASE2 = ([("逆の合図", None)] +
+         [("損益", (ks, None)) for ks in (1, 2, 3)] + [("損益", (None, kt)) for kt in (1, 2, 3, 5)] +
+         [("損益", (ks, kt)) for ks in (1, 2, 3) for kt in (1, 2, 3, 5)] +
+         [("追いかけ", k) for k in (1, 2, 3)] + [("平均", L) for L in (5, 10, 20)] + [("安値", N) for N in (5, 10, 20)])
+EXITS2 = [("日数", n) for n in (30, 40, 60)] + BASE2 + [("最長", (ex, X)) for ex in BASE2 for X in CAPS]
+NTOP = 6            # --set 2 のランダムとの比較は、探索の年率の上位6つの決済
 MIN_N = 60
 NRAND = 200
 
 
 def label(ex):
     kind, v = ex
+    if kind == "最長":
+        return f"{label(v[0])}(最長{v[1]}日)"
+    if kind == "逆の合図":
+        return "反対向きの包み足"
+    if kind == "損益":
+        ks, kt = v
+        return "・".join(([f"損切りATR{ks}倍"] if ks else []) + ([f"利確ATR{kt}倍"] if kt else []))
+    if kind == "追いかけ":
+        return f"最も有利な終値からATR{v}倍戻したら"
+    if kind == "平均":
+        return f"終値が{v}日平均を逆に越えたら"
+    if kind == "安値":
+        return f"終値が直前{v}日の安値(売りは高値)を越えたら"
     if kind == "日数":
         return f"{v}日"
     if kind == "ブレイク":
@@ -96,15 +123,52 @@ def prepare(con, t0, t1, cfg, inputs, evh):
         c, atr = cx.c, cx.atr
         pre = np.full(n, np.nan)
         pre[21:] = (c[20:-1] - c[:-21]) / atr[21:]                 # 合図の足iで (c[i-1]-c[i-21])/atr[i]
-        out[sym] = {"bd": bd, "ban": tm["ban"] | ye, "flat": np.r_[~ye[:-1] & ye[1:], False], "mid": tm["mid"],
+        mc, mh, ml = (b["bc"] + b["ac"]) / 2, (b["bh"] + b["ah"]) / 2, (b["bl"] + b["al"]) / 2
+        ma = {L: X_rolling_mean(mc, L) for L in (5, 10, 20)}
+        lowp = {N: np.r_[np.full(N, np.nan), np.lib.stride_tricks.sliding_window_view(ml, N).min(axis=1)[:-1]] for N in (5, 10, 20)}
+        highp = {N: np.r_[np.full(N, np.nan), np.lib.stride_tricks.sliding_window_view(mh, N).max(axis=1)[:-1]] for N in (5, 10, 20)}
+        out[sym] = {"mc": mc, "atr": atr, "ma": ma, "lowp": lowp, "highp": highp,
+                    "bd": bd, "ban": tm["ban"] | ye, "flat": np.r_[~ye[:-1] & ye[1:], False], "mid": tm["mid"],
                     "lg": lg, "sh": sh, "brk": cx.brk, "carry": carry, "vix": vix, "tb": tb, "diff": diff,
                     "hs": TR.OANDA[sym] / 2, "ext_hi": ext_hi, "ext_lo": ext_lo, "wdir": wdir, "pre": pre}
+    return out
+
+
+def X_rolling_mean(x, L):
+    out = np.full(len(x), np.nan)
+    if len(x) >= L:
+        cs = np.cumsum(np.r_[0.0, x])
+        out[L - 1:] = (cs[L:] - cs[:-L]) / L
     return out
 
 
 def exit_due(ex, D, d, e, i):
     """手法A(向きd、約定足e)を、約定日iに決済するか(足i-1までの情報で)"""
     kind, v = ex
+    if kind == "最長":
+        return i >= e + v[1] or exit_due(v[0], D, d, e, i)
+    j = i - 1
+    if kind == "逆の合図":
+        return bool((d == 1 and D["sh"][j] and not D["lg"][j]) or (d == -1 and D["lg"][j] and not D["sh"][j]))
+    if kind in ("損益", "追いかけ"):
+        if j < e:
+            return False
+        a = D["atr"][e - 1]                                   # 合図の足のATR
+        if not a > 0:
+            return False
+        c = D["mc"][j]
+        if kind == "損益":
+            ks, kt = v
+            mv = d * (c - D["mid"][e])                        # 約定値からの動き(有利な向きが正)
+            return bool((ks and mv <= -ks * a) or (kt and mv >= kt * a))
+        best = D["mc"][e:j + 1].max() if d == 1 else D["mc"][e:j + 1].min()
+        return bool(d * (best - c) >= v * a)
+    if kind == "平均":
+        m = D["ma"][v][j]
+        return bool(m == m and ((d == 1 and D["mc"][j] < m) or (d == -1 and D["mc"][j] > m)))
+    if kind == "安値":
+        ref = D["lowp"][v][j] if d == 1 else D["highp"][v][j]
+        return bool(ref == ref and ((d == 1 and D["mc"][j] < ref) or (d == -1 and D["mc"][j] > ref)))
     nd = v if kind == "日数" else (v[1] if kind == "ブレイクか日数" else None)
     if nd is not None and i >= e + nd:
         return True
@@ -352,10 +416,19 @@ def cmd_random(a):
     ex_p, cf_p = pers
     rng = np.random.default_rng(0)
     sh_data = [{p: shuffled(data[p], rng) for p in pers} for _ in range(NRAND)]
+    exits = EXITS
+    if a.set == 2:
+        sc = []
+        for ex in EXITS2:
+            b = pick_L(data[ex_p], ex, cfg)
+            if b is not None:
+                sc.append((b[0], ex))
+        exits = [ex for _, ex in sorted(sc, key=lambda z: -z[0])[:NTOP]]
+        print(f"(追加の決済の候補のうち、探索の年率の上位{NTOP}つ)")
     print(f"\n【ランダムな日に入った場合との比較】{NRAND}回。年率(スワップあり、決済ごとに探索で選んだ倍率) 探索 | 確認")
     print("  実際 / ランダムの中央値(下から5%〜上から5%) / 偶然の確率(ランダムが実際以上だった割合)")
     t_s = time.time()
-    for ex in EXITS:
+    for ex in exits:
         b = pick_L(data[ex_p], ex, cfg)
         if b is None:
             print(f"  {label(ex)}: 倍率1でも清算割合の上限を超える")
@@ -383,10 +456,11 @@ def cmd_run(a):
         print("データが足りません")
         return 1
     ex_p, cf_p = pers
+    exits = EXITS2 if a.set == 2 else EXITS
     print("\n【決済ごと】倍率は、探索で最悪の清算割合が50%以下のうち複利が最も高いもの。スワップあり。探索 | 確認(同じ倍率)")
     best_all = []
     t_s = time.time()
-    for ex in EXITS:
+    for ex in exits:
         b = pick_L(data[ex_p], ex, cfg)
         if b is None:
             print(f"  {label(ex)}: 倍率1でも清算割合の上限を超える")
@@ -409,6 +483,21 @@ def cmd_run(a):
         print(f"  {ex_p}: {C.line(st0)}")
         print(f"  {cf_p}: {C.line(st1)}")
         print("  年ごと: " + "、".join(f"{y}年 {v * 100:+.1f}%" for y, v in sorted({**st0['years'], **st1['years']}.items()) if y < 2026))
+    if a.set == 2:
+        fam = {}
+        for z in best_all:
+            k = z[1][0] if z[1][0] != "最長" else "最長:" + z[1][1][0][0]
+            fam.setdefault(k, []).append(z)
+        print("\n【種類ごとの最も良い決済】(探索の年率で選び、確認は同じ倍率)")
+        for k, zs in fam.items():
+            cagr, ex, L, st0, st1 = max(zs, key=lambda z: z[0])
+            print(f"  {label(ex)} 倍率{L}: 年率{st0['cagr'] * 100:+.1f}% 最大下落{st0['maxdd'] * 100:.0f}% | "
+                  f"年率{st1['cagr'] * 100:+.1f}% 最大下落{st1['maxdd'] * 100:.0f}%")
+        top = sorted(best_all, key=lambda z: -z[0])[:10]
+        print("\n【探索の年率の上位10】")
+        for cagr, ex, L, st0, st1 in top:
+            print(f"  {label(ex)} 倍率{L}: 年率{st0['cagr'] * 100:+.1f}% | 年率{st1['cagr'] * 100:+.1f}%")
+        return 0
     print("\n【状況ごと】1回あたりの損益(コスト・スワップ込み、bps)の上位3つの決済。( )はt値と保有1日あたり")
     rows = {p: per_trade(data[p], cfg) for p in pers}
     r0 = rows[ex_p]
@@ -431,6 +520,7 @@ def main():
     for nm in ("run", "random"):
         r = sub.add_parser(nm)
         r.add_argument("--old", action="store_true")
+        r.add_argument("--set", type=int, default=1, choices=(1, 2), help="2: 追加の決済の候補(EXITS2)")
     a = p.parse_args()
     sys.exit({"run": cmd_run, "random": cmd_random}[a.cmd](a))
 
