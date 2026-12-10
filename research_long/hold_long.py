@@ -46,7 +46,7 @@ RESULT = os.path.join(HERE, "results", "hold_explore.csv")
 class Hold:
     """持ち続ける売買の計算。data は sim.Data。"""
 
-    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None, flip=None, boost=None):
+    def __init__(self, data, syms, lev, policy, start, end, elig, capital=CAPITAL, risk=None, flip=None, boost=None, short=None):
         self.d, self.syms, self.lev, self.policy = data, syms, lev, policy
         self.inst = {s: S.make_inst(s, "IDX") for s in syms}
         self.start, self.end, self.elig = start, end, elig
@@ -69,7 +69,10 @@ class Hold:
         self.cur = {s: float(lev) for s in syms}      # 今の倍率
         self.want = {s: float(lev) for s in syms}     # 前日の終値で決めた倍率
         self.n_boost = 0
-        if flip:
+        self.short = short       # short(銘柄, 日付, 市場) が返す売りの倍率(予兆で何も持たない間だけ売る。0なら売らない。hold_dip.py)
+        self.swant = {s: 0.0 for s in syms}
+        self.n_short = 0
+        if flip or short:
             assert all(self.inst[s].kind == "idx" for s in syms), "売りへの反転は指数CFDだけ"
 
     def fx(self, s, d, strict):
@@ -153,13 +156,19 @@ class Hold:
                     o = float(series[s].o[series[s].idx[d]])
                     prices[s] = o
                     pdt = series[s].prev_date(d)
-                    if self.off[s] and self.flip:
-                        if self.qty[s] >= 0:
+                    if self.off[s] and (self.flip or (self.short and (self.swant[s] or self.qty[s] < 0))):
+                        k = self.flip if self.flip else self.swant[s]
+                        if not k:
+                            self.rebalance(s, o, d, strict, prices, lev=0.0, reason="戻り売りの終わり")
+                        elif self.qty[s] >= 0:
                             if self.qty[s] > 0:
                                 self.n_off += 1
-                            self.rebalance(s, o, d, strict, prices, lev=-self.flip, reason="予兆で売りに反転")
+                            if not self.flip:
+                                self.n_short += 1
+                            self.rebalance(s, o, d, strict, prices, lev=-k,
+                                           reason="予兆で売りに反転" if self.flip else "戻り売り")
                         elif self.policy == "毎月" and pdt and pdt[:7] != d[:7]:
-                            self.rebalance(s, o, d, strict, prices, lev=-self.flip, reason="月初の調整(売り)")
+                            self.rebalance(s, o, d, strict, prices, lev=-k, reason="月初の調整(売り)")
                     elif self.off[s]:
                         if self.qty[s] > 0:
                             self.rebalance(s, o, d, strict, prices, lev=0.0, reason="予兆で決済")
@@ -201,6 +210,8 @@ class Hold:
                         self.off[s] = bool(self.risk(s, d, market))
                     if self.boost:
                         self.want[s] = float(self.lev + self.boost(s, d, market))
+                    if self.short:
+                        self.swant[s] = float(self.short(s, d, market))
             if self.violation:
                 break
             # 開始の判断: 全ての対象が、その日までの最新の日で売買の対象になった最初の日(終値の後)
@@ -255,7 +266,7 @@ class Hold:
         return {"年率%": 100 * cagr if not self.violation else float("nan"),
                 "違反": self.violation[0] if self.violation else "", "開始": self.started or "",
                 "最終資産": final, "最大下落%": 100 * mdd,
-                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"], "予兆で決済": self.n_off, "倍率を上げた": self.n_boost,
+                "スプレッド": self.costs["スプレッド"], "持ち越し": self.costs["持ち越し"], "予兆で決済": self.n_off, "倍率を上げた": self.n_boost, "戻り売り": self.n_short,
                 "買い": sum(1 for x in self.log if x["理由"] in ("開始", "再開"))}
 
 
