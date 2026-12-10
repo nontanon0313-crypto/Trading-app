@@ -5,6 +5,7 @@
   python dip.py run --tf h1 [--old]    # 1時間足: 2021〜2023年 / 2024〜2025年(--old は 2003〜2011年 / 2012〜2020年)
   python dip.py run --tf m5            # 5分足(1分足から作る): 2021〜2023年 / 2024〜2025年
   python dip.py addon [--old]          # 今の手法A・B(日足)に、押し目・戻りの間だけ量を上乗せする
+  python dip.py check --tf m5 --cfg 押し目買い,20,ATR2,更新 [--ncal 50]   # 1つの設定だけ補正の回数を増やして測り直す
 
 定義(ご確認いただいた内容。結果を見る前に固定):
   - 押し目の合図(終値で判定、次の足で約定): 直近250本の終値の高値を更新した後の最初の押し目だけ(1回の上昇につき1回)。
@@ -801,6 +802,57 @@ def cmd_addon(a):
     return 0
 
 
+def parse_cfg(t):
+    """ "押し目買い,20,ATR2,更新" → 設定"""
+    kind, L, dp, end = [x.strip() for x in t.split(",")]
+    assert kind in KINDS and int(L) in LS, t
+    dp = ("ATR", float(dp[3:])) if dp.startswith("ATR") else ("%", float(dp.rstrip("%")) / 100)
+    assert dp in DEPTHS, t
+    end = end if end == "更新" else int(end)
+    assert end in ENDS, t
+    return kind, int(L), dp, end
+
+
+def cmd_check(a):
+    """1つの設定だけを、補正の回数を増やして測り直す(組ごとの内訳も出す)"""
+    cf = parse_cfg(a.cfg)
+    tf = a.tf
+    con = sqlite3.connect(R.DB_PATH, timeout=300)
+    evh = np.unique(np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64) // 3600)
+    pers = periods(tf, a.old)
+    raw, summ, pnames = {}, {}, []
+    t_s = time.time()
+    label = {"d1": "FREDの日足", "h1": "1時間足", "m5": "5分足"}[tf]
+    print(f"{cfg_name(*cf)}({label}、補正{a.ncal}回)", flush=True)
+    for pn, (t0, t1) in pers:
+        tot, cnt, rnd = 0.0, 0, np.zeros((2, NREP))
+        for si, sym in enumerate(TR.SYMS):
+            got = load_fred(con, sym, t0, t1) if tf == "d1" else load_tf(con, sym, {"h1": 60, "m5": 5}[tf], t0, t1, evh)
+            if got is None:
+                continue
+            c, atr, D, start, _ = got
+            raw.setdefault(pn, {})[sym] = (c, atr, D, start)
+            a_, b_, r_ = one_config(c, atr, D, start, cf, np.random.default_rng(1000 * si + 17 * len(pn) + int(t0 // 86400)))
+            tot, cnt, rnd = tot + a_, cnt + b_, rnd + r_
+            rm = float(np.median(r_[0] / np.maximum(r_[1], 1))) if b_ else float("nan")
+            print(f"  {pn} {sym}: {b_}回 1回{(a_ / b_ if b_ else 0) * 1e4:+.2f}bps(ランダムの中央{rm * 1e4:+.2f})", flush=True)
+        if cnt:
+            pnames.append(pn)
+            rr = rnd[0] / np.maximum(rnd[1], 1)
+            summ[(cf, pn)] = {"p": float((rr >= tot / cnt - 1e-15).mean()), "n": cnt, "mean": tot / cnt * 1e4,
+                              "rmed": float(np.median(rr)) * 1e4}
+    if not pnames:
+        print("データが足りません")
+        return 1
+    cal = calibrated(raw, pnames, cf, summ, a.ncal)
+    print("\n(組: " + " / ".join(f"{pn} {','.join(sorted(raw[pn]))}" for pn in pnames) + f"、{time.time() - t_s:.0f}秒)")
+    for pn in pnames:
+        v = summ[(cf, pn)]
+        print(f"  {pn}: {v['n']}回 1回{v['mean']:+.2f}bps(ランダム{v['rmed']:+.2f}) 偶然の確率{v['p'] * 100:.1f}% "
+              f"補正した偶然の確率{cal[pn] * 100:.0f}%(並べ替えた値動き{a.ncal}回)")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -809,8 +861,13 @@ def main():
     r.add_argument("--old", action="store_true")
     r2 = sub.add_parser("addon")
     r2.add_argument("--old", action="store_true")
+    r3 = sub.add_parser("check")
+    r3.add_argument("--tf", choices=("d1", "h1", "m5"), required=True)
+    r3.add_argument("--cfg", required=True, help="例: 押し目買い,20,ATR2,更新")
+    r3.add_argument("--ncal", type=int, default=50)
+    r3.add_argument("--old", action="store_true")
     a = p.parse_args()
-    sys.exit({"run": cmd_run, "addon": cmd_addon}[a.cmd](a))
+    sys.exit({"run": cmd_run, "addon": cmd_addon, "check": cmd_check}[a.cmd](a))
 
 
 if __name__ == "__main__":
