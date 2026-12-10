@@ -6,7 +6,8 @@
   python trades.py run --base h1 --cost standard   # コストを東京サーバー・スタンダードプランにする(既定はNYサーバー・プロコース)
   python trades.py run --base h1 --sides    # シグナルを「両方・買い側のみ・売り側のみ」の3通りに分けて測る(下記)
   python trades.py run --base h1 --old      # 期間を 2003〜2011年(探索) / 2012〜2020年(確認) にする(1時間足が揃ってから)
-  python trades.py run --base h1 --sides --family チャートパターン   # チャートパターンだけ(→ trades_h1_sides_chart.csv.gz)
+  python trades.py run --base h1 --sides --family チャートパターン   # チャートパターンだけ(節目38.2%。→ trades_h1_sides_chart.csv.gz)
+  python trades.py run --base h1 --sides --family チャートパターン --fine   # 節目23.6%だけ(→ trades_h1_sides_chart_fine.csv.gz)
 
 対象: patterns.pyの全62パターン(決済はヒゲ・実体の2通り、向きは元の向き・逆向きの2通り)。銘柄は為替6銘柄(金・銀は除外)。
 期間: 探索(2021〜2023年)と確認(2024〜2025年)を別々に測る。2026年は使わない。
@@ -362,7 +363,7 @@ SIDES = ("両方", "買い側のみ", "売り側のみ")
 P_CHANCE = 0.0228          # t値2以上(片側)が偶然に出る割合の目安
 
 
-def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",), side_key=False, family=None):
+def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",), side_key=False, family=None, fine=None):
     rates, macro, ev = envd
     tfs = BASE_TFS[base]
     m = P.load_m1_active(con, sym, t0, t1) if base == "m1" else R.load_1m(con, sym, t0, t1, table="h1")
@@ -401,6 +402,8 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",
         info.append(f"{tf}分足{n}本 売買禁止の足: " + " ".join(f"{k}{v}" for k, v in tm["n_ban"].items()))
         for name, fam_, _, fn in P.SIGNALS:
             if family and fam_ != family:
+                continue
+            if fine is not None and name.endswith(P.FINE_TAG) != fine:
                 continue
             long0, short0 = fn(cx)
             for side in sides:
@@ -569,7 +572,7 @@ def cmd_run(a):
     OANDA.clear()
     OANDA.update(COSTS[a.cost])
     print(f"コスト: {a.cost} " + " / ".join(f"{s} {v}" for s, v in OANDA.items()), flush=True)
-    con = sqlite3.connect(R.DB_PATH)
+    con = sqlite3.connect(R.DB_PATH, timeout=300)   # 取得の処理が書き込み中なら最大5分待つ
     envd = load_env(con)
     agg, comp = Agg(), {}
     years = {name: (t1 - t0) / 86400 / 365.25 for name, (t0, t1) in PERIODS}
@@ -577,13 +580,14 @@ def cmd_run(a):
         for sym in SYMS:
             t_s = time.time()
             try:
-                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period, sides, a.sides, a.family)
+                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period, sides, a.sides, a.family,
+                                  (a.fine if a.family else None))
             except SystemExit as e:
                 print(f"  {period} {sym}: 飛ばしました({e})", flush=True)
                 continue
             print(f"  {period} {sym}: 完了 ({time.time() - t_s:.0f}秒) " + " / ".join(info), flush=True)
     os.makedirs(R.OUT_DIR, exist_ok=True)
-    stem = f"trades_{a.base}" + ("_sides" if a.sides else "") + ("_chart" if a.family == "チャートパターン" else "")
+    stem = f"trades_{a.base}" + ("_sides" if a.sides else "") + ("_chart" if a.family == "チャートパターン" else "") + ("_fine" if a.family and a.fine else "")
     path = os.path.join(R.OUT_DIR, stem + ("_old" if a.old else "") + ".csv.gz")
     write_csv(path, agg, comp, years, a.sides)
     if a.sides:
@@ -603,6 +607,7 @@ def main():
     r.add_argument("--sides", action="store_true")
     r.add_argument("--old", action="store_true")
     r.add_argument("--family", default=None, help="このグループのパターンだけを測る(例: チャートパターン。メモリと時間を減らすため)")
+    r.add_argument("--fine", action="store_true", help="--family と一緒に: 節目23.6%%のパターンだけを測る(付けなければ38.2%%だけ)")
     a = p.parse_args()
     sys.exit({"run": cmd_run}[a.cmd](a))
 

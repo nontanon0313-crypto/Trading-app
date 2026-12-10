@@ -10,6 +10,7 @@
   - 21種と、測っているパターン・シグナルの対応は IMG の表のとおり(天井型・下降型=売り側のみ、底型・上昇型=買い側のみ。
     レクタングルは上抜けの買い・下抜けの売りの両方)。売買は元の向き、売買禁止時の決済はA、高ボラ時間込み。
   - 一覧(CHART_PATTERNS.md)は代表の設定(近さ0.5・勢い3・直近50本)で、決済ヒゲ・実体の両方を並べる。
+    節目の戻りの割合38.2%と23.6%(patterns.FINE_TAG)を別々に並べる(ラウンドボトム/カップ・カップ&ハンドルは38.2%だけ)。
     全ての設定(近さ・勢い・直近の本数の全て)は CHART_PATTERNS_ALL.md。
   - 偶然の確率: 同じ回数のランダムな位置の売買(trades_random.py)の平均が、実際の平均以上だった割合。
     この表は候補を選ばずに全て並べるので、偶然だけでも各期間で設定の約5%は5%以下になる。
@@ -58,26 +59,35 @@ TFN = {60: "1時間足", 240: "4時間足", 1440: "日足"}
 STATE_KEYS = ("相場の状態", "相場の状態(上位足)")
 
 
-def variants(tmpl):
+ALL_NAMES = {nm for nm, _, _, _ in P.SIGNALS}
+TAGS = (("", "節目38.2%"), (P.FINE_TAG, "節目23.6%"))     # 節目の戻りの割合
+
+
+def variants(tmpl, tag=""):
     out = []
     for e in P.EPS:
         for k in (2, 3, 5):
             for n in (50, 100):
-                nm = tmpl.format(e=e, k=k, n=n)
-                if nm not in out:
+                nm = tmpl.format(e=e, k=k, n=n) + tag
+                if nm not in out and nm in ALL_NAMES:
                     out.append(nm)
     return out
 
 
-def rep_name(tmpl):
-    return tmpl.format(e=E, k=K, n=N)
+def rep_name(tmpl, tag=""):
+    return tmpl.format(e=E, k=K, n=N) + tag
 
 
 def load(old):
     sfx = "_old" if old else ""
     st, cats, states = {}, {}, {}
-    names = {nm for _, t, _ in IMG for nm in variants(t)}
-    with gzip.open(os.path.join(R.OUT_DIR, f"trades_h1_sides_chart{sfx}.csv.gz"), "rt", encoding="utf-8") as f:
+    names = {nm for _, t, _ in IMG for tag, _ in TAGS for nm in variants(t, tag)}
+    paths = [os.path.join(R.OUT_DIR, f"trades_h1_sides_chart{fs}{sfx}.csv.gz") for fs in ("", "_fine")]
+    for path in paths:
+      if not os.path.exists(path):
+        print(f"({path} がないため、その分は空欄になります)")
+        continue
+      with gzip.open(path, "rt", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if (r["パターン"] not in names or r["向き"] != "元の向き" or r["禁止時間の決済"] != "A"
                     or r["高ボラ時間"] != "高ボラ時間込み" or r["シグナル"] == "両方"):
@@ -90,8 +100,9 @@ def load(old):
             elif r["条件"] in STATE_KEYS:
                 states[key + (r["条件"], int(r["値"]))] = v
     rnd = {}
-    p = os.path.join(R.OUT_DIR, f"trades_random_chart{sfx}.csv")
-    if os.path.exists(p):
+    for fs in ("", "_fine"):
+      p = os.path.join(R.OUT_DIR, f"trades_random_chart{fs}{sfx}.csv")
+      if os.path.exists(p):
         with open(p, encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 rnd[(r["パターン"], int(r["時間足"]), r["決済"], r["シグナル"], r["期間"])] = (float(r["偶然の確率"]), float(r["ランダムの中央値"]))
@@ -122,35 +133,39 @@ def main():
          "偶然の確率 = 同じ回数のランダムな位置の売買(期間中の上昇・下落の流れを含む)の平均が、実際以上だった割合。"
          "候補を選ばずに全て並べているので、偶然だけでも約5%の行は5%以下になる。*は30回未満(回数不足、判断に使わない)。\n"]
     for title, tmpl, side in IMG:
-        nm = rep_name(tmpl)
-        L.append(f"## {title}\n`{nm}`・{side}\n")
-        L.append(head.rstrip("\n"))
-        for tf in TFS:
-            for exd in TR.EXITS:
-                c1 = cell(st.get((nm, tf, exd, side, "探索")), rnd.get((nm, tf, exd, side, "探索")))
-                c2 = cell(st.get((nm, tf, exd, side, "確認")), rnd.get((nm, tf, exd, side, "確認")))
-                L.append(f"| {TFN[tf]} | {exd} | {c1} | {c2} |")
-        # 7分類(両期間の合計、実体決済)
-        L.append("\n結果の7分類(実体決済、両期間の合計): " + " / ".join(
-            f"{TFN[tf]} " + ("、".join(f"{lab}{v * 100 / max(sum(tot), 1):.0f}%" for lab, v in zip(TR.CAT_LABELS, tot))
-                             if sum(tot := [x + y for x, y in zip(cats.get((nm, tf, "実体", side, "探索"), [0] * 7),
-                                                              cats.get((nm, tf, "実体", side, "確認"), [0] * 7))]) else "なし")
-            for tf in TFS))
-        # 相場の状態(実体決済)
-        for sk in STATE_KEYS:
-            L.append(f"\n{sk}(実体決済。件数 平均bps、{p1} → {p2}。*は30回未満)\n")
-            L.append("| 状態 | " + " | ".join(TFN[tf] for tf in TFS) + " |")
-            L.append("|---|" + "---|" * len(TFS))
-            for code in (1, 2, 3, 4, 5, 6, 0):
-                cells = []
-                for tf in TFS:
-                    vv = []
-                    for per in ("探索", "確認"):
-                        v = states.get((nm, tf, "実体", side, per, sk, code))
-                        vv.append(f"{v[0]}{'*' if v[0] < 30 else ''} {v[1]:+.1f}" if v else "0")
-                    cells.append(" → ".join(vv))
-                L.append(f"| {P.STATE_NAMES[code]} | " + " | ".join(cells) + " |")
-        L.append("")
+        L.append(f"## {title}\n")
+        for tag, tagname in TAGS:
+            nm = rep_name(tmpl, tag)
+            if nm not in ALL_NAMES:
+                continue
+            L.append(f"### {tagname}\n`{nm}`・{side}\n")
+            L.append(head.rstrip("\n"))
+            for tf in TFS:
+                for exd in TR.EXITS:
+                    c1 = cell(st.get((nm, tf, exd, side, "探索")), rnd.get((nm, tf, exd, side, "探索")))
+                    c2 = cell(st.get((nm, tf, exd, side, "確認")), rnd.get((nm, tf, exd, side, "確認")))
+                    L.append(f"| {TFN[tf]} | {exd} | {c1} | {c2} |")
+            # 7分類(両期間の合計、実体決済)
+            L.append("\n結果の7分類(実体決済、両期間の合計): " + " / ".join(
+                f"{TFN[tf]} " + ("、".join(f"{lab}{v * 100 / max(sum(tot), 1):.0f}%" for lab, v in zip(TR.CAT_LABELS, tot))
+                                 if sum(tot := [x + y for x, y in zip(cats.get((nm, tf, "実体", side, "探索"), [0] * 7),
+                                                                  cats.get((nm, tf, "実体", side, "確認"), [0] * 7))]) else "なし")
+                for tf in TFS))
+            # 相場の状態(実体決済)
+            for sk in STATE_KEYS:
+                L.append(f"\n{sk}(実体決済。件数 平均bps、{p1} → {p2}。*は30回未満)\n")
+                L.append("| 状態 | " + " | ".join(TFN[tf] for tf in TFS) + " |")
+                L.append("|---|" + "---|" * len(TFS))
+                for code in (1, 2, 3, 4, 5, 6, 0):
+                    cells = []
+                    for tf in TFS:
+                        vv = []
+                        for per in ("探索", "確認"):
+                            v = states.get((nm, tf, "実体", side, per, sk, code))
+                            vv.append(f"{v[0]}{'*' if v[0] < 30 else ''} {v[1]:+.1f}" if v else "0")
+                        cells.append(" → ".join(vv))
+                    L.append(f"| {P.STATE_NAMES[code]} | " + " | ".join(cells) + " |")
+            L.append("")
     with open(stem + ".md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     # 全ての設定
@@ -159,7 +174,7 @@ def main():
         A.append(f"## {title}({side})\n")
         A.append("| 設定 " + head.splitlines()[0])
         A.append("|---" + head.splitlines()[1])
-        for nm in variants(tmpl):
+        for nm in [x for tag, _ in TAGS for x in variants(tmpl, tag)]:
             for tf in TFS:
                 for exd in TR.EXITS:
                     v1, v2 = st.get((nm, tf, exd, side, "探索")), st.get((nm, tf, exd, side, "確認"))
@@ -174,7 +189,7 @@ def main():
     print(f"{stem}.md と {stem}_ALL.md を作りました")
     hits = []
     for title, tmpl, side in IMG:
-        for nm in variants(tmpl):
+        for nm in [x for tag, _ in TAGS for x in variants(tmpl, tag)]:
             for tf in TFS:
                 for exd in TR.EXITS:
                     v1, v2 = st.get((nm, tf, exd, side, "探索")), st.get((nm, tf, exd, side, "確認"))
@@ -182,7 +197,7 @@ def main():
                     if v1 and v2 and v1[0] >= 30 and v2[0] >= 30 and r1 and r2 and r1[0] <= 0.05 and r2[0] <= 0.05:
                         hits.append(f"  {title}: {nm} {TFN[tf]} 決済{exd} | {v1[0]}回 {v1[1]:+.1f}bps {r1[0] * 100:.0f}% | "
                                     f"{v2[0]}回 {v2[1]:+.1f}bps {r2[0] * 100:.0f}%")
-    tested = sum(1 for _, tmpl, side in IMG for nm in variants(tmpl) for tf in TFS for exd in TR.EXITS
+    tested = sum(1 for _, tmpl, side in IMG for tag, _ in TAGS for nm in variants(tmpl, tag) for tf in TFS for exd in TR.EXITS
                  if (st.get((nm, tf, exd, side, "探索")) or (0,))[0] >= 30 and (st.get((nm, tf, exd, side, "確認")) or (0,))[0] >= 30)
     print(f"両方の期間で30回以上の設定: {tested}通り。両方の期間で偶然の確率5%以下: {len(hits)}通り"
           f"(偶然の目安 約{tested * 0.05 * 0.05:.1f}通り。候補を選んでいないので、両方の期間の確率を掛けた目安)")

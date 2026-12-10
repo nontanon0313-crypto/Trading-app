@@ -814,6 +814,37 @@ def market_state(cx):
 STATE_NAMES = {0: "その他", 1: "急騰", 2: "急落", 3: "上昇からのレンジ", 4: "下降からのレンジ", 5: "上昇トレンド", 6: "下降トレンド"}
 
 
+# ---------- 節目の戻りの割合を23.6%にしたチャートパターン(2026年12月追加。結果を見る前に確認済み) ----------
+# 38.2%の節目では、フラッグの調整やヘッドアンドショルダーの肩のような細かい波が節目にならず、シグナルがほとんど出なかった。
+# 節目(cx.S と piv)だけを23.6%で決め直し、それ以外(ATR・決済のブレイク・相場の状態・パターンの数値)は変えない。
+# 節目を使わないパターン(ラウンドボトム/カップ、カップ&ハンドル)は、38.2%と同じ結果になるため加えない。
+FINE_RATIO = 0.236
+FINE_TAG = "[節目23.6%]"
+
+
+class _FineCtx:
+    """cx の節目(S)だけを23.6%で決め直したもの。それ以外は cx をそのまま使う"""
+
+    def __init__(self, cx):
+        self._cx = cx
+        if not hasattr(cx, "_S_fine"):
+            cx._S_fine = pivot_state(cx.h, cx.l, FINE_RATIO)
+        self.S = cx._S_fine
+
+    def __getattr__(self, k):
+        return getattr(self._cx, k)
+
+
+def _add_fine():
+    base = [(nm, g, t, fn) for nm, g, t, fn in SIGNALS
+            if g == "チャートパターン" and not nm.startswith(("ラウンドボトム/カップ", "カップ&ハンドル"))]
+    for nm, g, t, fn in base:
+        SIGNALS.append((nm + FINE_TAG, g, t + "(節目は戻り23.6%で決める)", lambda cx, fn=fn: fn(_FineCtx(cx))))
+
+
+_add_fine()
+
+
 def ew_events(cx, kind):
     S, c = cx.S, cx.c
     pk = S["pk"]

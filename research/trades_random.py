@@ -3,7 +3,7 @@
 
   python trades_random.py run            # 2021〜2023年(探索)・2024〜2025年(確認)
   python trades_random.py run --old      # 2003〜2011年・2012〜2020年(1時間足が揃ってから)
-  python trades_random.py chart [--old]  # チャートパターンの全ての設定(元の向き・売買禁止時の決済A・買い側のみ/売り側のみ・
+  python trades_random.py chart [--old] [--fine]  # チャートパターンの全ての設定(--fine は節目23.6%のパターン)(元の向き・売買禁止時の決済A・買い側のみ/売り側のみ・
                                          # 決済ヒゲ/実体・1時間足/4時間足/日足)を比べ、results/trades_random_chart[_old].csv に保存する
                                          # (chart_report.py が読む。候補を選ばないので、偶然の目安は各期間で設定の数×5%)
 
@@ -85,9 +85,9 @@ def nets(c, long, short, exd, var, inv, tf, cost_px):
     return dd * gross - cost
 
 
-def chart_cands():
+def chart_cands(fine=False):
     fam = {nm: g for nm, g, _, _ in P.SIGNALS}
-    return [(nm, tf, exd, "A", "元の向き", side) for nm in fam if fam[nm] == "チャートパターン"
+    return [(nm, tf, exd, "A", "元の向き", side) for nm in fam if fam[nm] == "チャートパターン" and nm.endswith(P.FINE_TAG) == fine
             for tf in TR.BASE_TFS["h1"] for exd in TR.EXITS for side in ("買い側のみ", "売り側のみ")]
 
 
@@ -96,18 +96,19 @@ def cmd_run(a, chart=False):
     if a.old:
         periods = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
         print("期間: 探索=2003〜2011年、確認=2012〜2020年")
-    ref = os.path.join(R.OUT_DIR, "trades_h1_sides" + ("_chart" if chart else "") + ".csv.gz")
+    fs = "_fine" if chart and a.fine else ""
+    ref = os.path.join(R.OUT_DIR, "trades_h1_sides" + ("_chart" if chart else "") + fs + ".csv.gz")
     if not os.path.exists(ref):
         print(f"{ref} がありません。先に python trades.py run --base h1 --sides"
-              + (" --family チャートパターン" if chart else "") + " を実行してください")
+              + (" --family チャートパターン" if chart else "") + (" --fine" if fs else "") + " を実行してください")
         return 1
-    cands = chart_cands() if chart else load_cands(ref)[0]
+    cands = chart_cands(a.fine) if chart else load_cands(ref)[0]
     chk_path = ref.replace(".csv.gz", "_old.csv.gz") if a.old else ref
     chk = load_cands(chk_path)[1] if os.path.exists(chk_path) else {}
     print(f"{'チャートパターンの設定' if chart else '候補(探索期間で30回以上・t値2以上)'}: {len(cands)}通り。ランダム{NREP}回", flush=True)
     TR.OANDA.clear()
     TR.OANDA.update(TR.COSTS["pro"])
-    con = sqlite3.connect(R.DB_PATH)
+    con = sqlite3.connect(R.DB_PATH, timeout=300)   # 取得の処理が書き込み中なら最大5分待つ
     ev = TR.load_env(con)[2]
     tfs = sorted({c[1] for c in cands})
     act = {(k, p): [0.0, 0] for k in cands for p, _ in periods}
@@ -178,7 +179,7 @@ def cmd_run(a, chart=False):
 
 
 def chart_save(a, cands, pn, act, rnd, chk):
-    path = os.path.join(R.OUT_DIR, "trades_random_chart" + ("_old" if a.old else "") + ".csv")
+    path = os.path.join(R.OUT_DIR, "trades_random_chart" + ("_fine" if a.fine else "") + ("_old" if a.old else "") + ".csv")
     mism, rows = 0, 0
     with open(path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
@@ -210,6 +211,7 @@ def main():
     for nm in ("run", "chart"):
         r = sub.add_parser(nm)
         r.add_argument("--old", action="store_true")
+        r.add_argument("--fine", action="store_true", help="chart と一緒に: 節目23.6%%のパターンだけ")
     a = p.parse_args()
     sys.exit(cmd_run(a, chart=(a.cmd == "chart")))
 
