@@ -3,6 +3,9 @@
 
   python trades_random.py run            # 2021〜2023年(探索)・2024〜2025年(確認)
   python trades_random.py run --old      # 2003〜2011年・2012〜2020年(1時間足が揃ってから)
+  python trades_random.py chart [--old]  # チャートパターンの全ての設定(元の向き・売買禁止時の決済A・買い側のみ/売り側のみ・
+                                         # 決済ヒゲ/実体・1時間足/4時間足/日足)を比べ、results/trades_random_chart[_old].csv に保存する
+                                         # (chart_report.py が読む。候補を選ばないので、偶然の目安は各期間で設定の数×5%)
 
 定義(結果を見る前に固定):
   - 候補: results/trades_h1_sides.csv.gz で、探索期間(2021〜2023年)に売買30回以上・t値2以上
@@ -82,19 +85,26 @@ def nets(c, long, short, exd, var, inv, tf, cost_px):
     return dd * gross - cost
 
 
-def cmd_run(a):
+def chart_cands():
+    fam = {nm: g for nm, g, _, _ in P.SIGNALS}
+    return [(nm, tf, exd, "A", "元の向き", side) for nm in fam if fam[nm] == "チャートパターン"
+            for tf in TR.BASE_TFS["h1"] for exd in TR.EXITS for side in ("買い側のみ", "売り側のみ")]
+
+
+def cmd_run(a, chart=False):
     periods = TR.PERIODS
     if a.old:
         periods = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
         print("期間: 探索=2003〜2011年、確認=2012〜2020年")
-    ref = os.path.join(R.OUT_DIR, "trades_h1_sides.csv.gz")
+    ref = os.path.join(R.OUT_DIR, "trades_h1_sides" + ("_chart" if chart else "") + ".csv.gz")
     if not os.path.exists(ref):
-        print(f"{ref} がありません。先に python trades.py run --base h1 --sides を実行してください")
+        print(f"{ref} がありません。先に python trades.py run --base h1 --sides"
+              + (" --family チャートパターン" if chart else "") + " を実行してください")
         return 1
-    cands, _ = load_cands(ref)
-    chk_path = os.path.join(R.OUT_DIR, "trades_h1_sides_old.csv.gz") if a.old else ref
+    cands = chart_cands() if chart else load_cands(ref)[0]
+    chk_path = ref.replace(".csv.gz", "_old.csv.gz") if a.old else ref
     chk = load_cands(chk_path)[1] if os.path.exists(chk_path) else {}
-    print(f"候補: {len(cands)}通り(探索期間で30回以上・t値2以上)。ランダム{NREP}回", flush=True)
+    print(f"{'チャートパターンの設定' if chart else '候補(探索期間で30回以上・t値2以上)'}: {len(cands)}通り。ランダム{NREP}回", flush=True)
     TR.OANDA.clear()
     TR.OANDA.update(TR.COSTS["pro"])
     con = sqlite3.connect(R.DB_PATH)
@@ -120,6 +130,8 @@ def cmd_run(a):
                 lg0, sh0 = sig_cache[(name, tf)]
                 lg = lg0 if side != "売り側のみ" else np.zeros_like(lg0)
                 sh = sh0 if side != "買い側のみ" else np.zeros_like(sh0)
+                if not (lg.any() or sh.any()):
+                    continue
                 inv = d == "逆向き"
                 v = nets(c, lg, sh, exd, var, inv, tf, cost_px)
                 act[(k, per)][0] += float(v.sum())
@@ -133,6 +145,8 @@ def cmd_run(a):
                     rnd[(k, per)][r, 1] += len(w)
             print(f"  {per} {sym}: 完了 ({time.time() - t_s:.0f}秒)", flush=True)
     pn = [p for p, _ in periods]
+    if chart:
+        return chart_save(a, cands, pn, act, rnd, chk)
     print(f"\n【ランダムとの比較】設定 | 各期間: 件数 実際の平均bps / ランダムの中央値(下から5%〜上から5%) / 偶然の確率")
     rows, mism = [], 0
     for k in cands:
@@ -163,13 +177,41 @@ def cmd_run(a):
     return 0
 
 
+def chart_save(a, cands, pn, act, rnd, chk):
+    path = os.path.join(R.OUT_DIR, "trades_random_chart" + ("_old" if a.old else "") + ".csv")
+    mism, rows = 0, 0
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["パターン", "時間足", "決済", "禁止時間の決済", "向き", "シグナル", "期間", "件数", "平均bps",
+                    "ランダムの中央値", "ランダムの下から5%", "ランダムの上から5%", "偶然の確率"])
+        for k in cands:
+            for p in pn:
+                s, n = act[(k, p)]
+                if n == 0:
+                    continue
+                m = s / n
+                rr = rnd[(k, p)]
+                rm = rr[:, 0][rr[:, 1] > 0] / rr[:, 1][rr[:, 1] > 0]
+                pv = float((rm >= m).mean()) if len(rm) else float("nan")
+                lo, md, hi = np.percentile(rm, [5, 50, 95]) if len(rm) else (np.nan,) * 3
+                ref_v = chk.get(k, {}).get(p)
+                if ref_v and (ref_v[0] != n or abs(ref_v[1] - m) > 0.002):
+                    mism += 1
+                w.writerow(list(map(str, k)) + [p, n, f"{m:.3f}", f"{md:.3f}", f"{lo:.3f}", f"{hi:.3f}", f"{pv:.4f}"])
+                rows += 1
+    print(f"{rows}行を {path} に保存しました")
+    print(f"確かめ: trades.py の集計と件数・平均が違った設定×期間 {mism}件" + ("" if chk else "(比べる集計がありません)"))
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run")
-    r.add_argument("--old", action="store_true")
+    for nm in ("run", "chart"):
+        r = sub.add_parser(nm)
+        r.add_argument("--old", action="store_true")
     a = p.parse_args()
-    sys.exit({"run": cmd_run}[a.cmd](a))
+    sys.exit(cmd_run(a, chart=(a.cmd == "chart")))
 
 
 if __name__ == "__main__":

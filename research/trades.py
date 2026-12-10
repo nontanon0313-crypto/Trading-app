@@ -6,6 +6,7 @@
   python trades.py run --base h1 --cost standard   # コストを東京サーバー・スタンダードプランにする(既定はNYサーバー・プロコース)
   python trades.py run --base h1 --sides    # シグナルを「両方・買い側のみ・売り側のみ」の3通りに分けて測る(下記)
   python trades.py run --base h1 --old      # 期間を 2003〜2011年(探索) / 2012〜2020年(確認) にする(1時間足が揃ってから)
+  python trades.py run --base h1 --sides --family チャートパターン   # チャートパターンだけ(→ trades_h1_sides_chart.csv.gz)
 
 対象: patterns.pyの全62パターン(決済はヒゲ・実体の2通り、向きは元の向き・逆向きの2通り)。銘柄は為替6銘柄(金・銀は除外)。
 期間: 探索(2021〜2023年)と確認(2024〜2025年)を別々に測る。2026年は使わない。
@@ -35,7 +36,10 @@
       経済指標(雇用統計・CPI・FOMCの発表前24時間以内=1、発表後24時間以内=2、それ以外=0) /
       VIX(前日までの値が20以上=+1、未満=-1) / 米実質金利(20営業日前より上昇=+1、低下=-1) /
       上位足ラインまでの距離(売買の向きにある上位足のライン(下記)までの距離÷直前の波形。0.5未満=0、0.5〜1=1、1〜2=2、2以上=3、ライン・波形なし=9) /
-      直前の波形の大きさ(直前の波形÷約定前の足のATR(14)。1未満=0、1〜2=1、2〜4=2、4以上=3、なし=9)
+      直前の波形の大きさ(直前の波形÷約定前の足のATR(14)。1未満=0、1〜2=1、2〜4=2、4以上=3、なし=9) /
+      相場の状態・相場の状態(上位足)(patterns.market_state。シグナルの足と、1つ上の時間足(1時間足→4時間足、4時間足→日足、
+      日足→週足。確定した足)で判定。1急騰 2急落 3上昇からのレンジ 4下降からのレンジ 5上昇トレンド 6下降トレンド 0その他。
+      売買の向きに揃えない)
   - 結果の7分類(決済したときの値動き=中値の変化で判定。上から順に当てはめる):
       上位足のライン: 約定した時点で確定している、上位足(5分足→1時間足、1時間足→4時間足、4時間足→日足、日足→週足)の
         直近3つの高値のうち約定価格より上で最も近いもの(レジスタンス)と、直近3つの安値のうち下で最も近いもの(サポート)。
@@ -358,7 +362,7 @@ SIDES = ("両方", "買い側のみ", "売り側のみ")
 P_CHANCE = 0.0228          # t値2以上(片側)が偶然に出る割合の目安
 
 
-def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",), side_key=False):
+def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",), side_key=False, family=None):
     rates, macro, ev = envd
     tfs = BASE_TFS[base]
     m = P.load_m1_active(con, sym, t0, t1) if base == "m1" else R.load_1m(con, sym, t0, t1, table="h1")
@@ -388,10 +392,16 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",
         up_line, dn_line = line_view(b, bars[LINE_TF[tf]], mid)
         wave, atr_prev = wave_view(cx)
         wave_bin = bin_code(wave / atr_prev, [1, 2, 4])
+        state = P.market_state(cx)
+        hs_tf = LINE_TF[tf]
+        state_h = env.map_to_lower(b["ts"], tf * 60, bars[hs_tf]["ts"], hs_tf * 60,
+                                   P.market_state(P.Ctx(bars[hs_tf], sym, hs_tf))).astype(np.int64)
         rmax = {"ヒゲ": (RangeMax(b["bh"]), RangeMax(-b["bl"])), "実体": (RangeMax(b["bc"]), RangeMax(-b["bc"]))}
         variants = ("A", "B", "C") if tf <= 60 else ("A", "B")
         info.append(f"{tf}分足{n}本 売買禁止の足: " + " ".join(f"{k}{v}" for k, v in tm["n_ban"].items()))
-        for name, _, _, fn in P.SIGNALS:
+        for name, fam_, _, fn in P.SIGNALS:
+            if family and fam_ != family:
+                continue
             long0, short0 = fn(cx)
             for side in sides:
                 long = long0 if side != "売り側のみ" else np.zeros_like(long0)
@@ -426,7 +436,8 @@ def run_symbol(con, sym, base, t0, t1, envd, agg, comp, period, sides=("両方",
                                       "同じ足のトレンド": dirs[tf][i] * dd, "上位足1のトレンド": htf[0][i] * dd,
                                       "上位足2のトレンド": htf[1][i] * dd, "経済指標": evs[i], "VIX": vix[i],
                                       "米実質金利": rr[i], "上位足ラインまでの距離": bin_code(dist, [0.5, 1, 2]),
-                                      "直前の波形の大きさ": wave_bin[e]}
+                                      "直前の波形の大きさ": wave_bin[e], "相場の状態": state[i],
+                                      "相場の状態(上位足)": state_h[i]}
                             groups = {k: np.asarray(v, dtype=np.int64) for k, v in groups.items()}
                             cfg = (base, name, tf, exd, var, "逆向き" if inv else "元の向き") + ((side,) if side_key else ())
                             hvm = tm["hv"][e]
@@ -566,13 +577,13 @@ def cmd_run(a):
         for sym in SYMS:
             t_s = time.time()
             try:
-                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period, sides, a.sides)
+                info = run_symbol(con, sym, a.base, t0, t1, envd, agg, comp, period, sides, a.sides, a.family)
             except SystemExit as e:
                 print(f"  {period} {sym}: 飛ばしました({e})", flush=True)
                 continue
             print(f"  {period} {sym}: 完了 ({time.time() - t_s:.0f}秒) " + " / ".join(info), flush=True)
     os.makedirs(R.OUT_DIR, exist_ok=True)
-    stem = f"trades_{a.base}" + ("_sides" if a.sides else "")
+    stem = f"trades_{a.base}" + ("_sides" if a.sides else "") + ("_chart" if a.family == "チャートパターン" else "")
     path = os.path.join(R.OUT_DIR, stem + ("_old" if a.old else "") + ".csv.gz")
     write_csv(path, agg, comp, years, a.sides)
     if a.sides:
@@ -591,6 +602,7 @@ def main():
     r.add_argument("--cost", default="pro", choices=sorted(COSTS))
     r.add_argument("--sides", action="store_true")
     r.add_argument("--old", action="store_true")
+    r.add_argument("--family", default=None, help="このグループのパターンだけを測る(例: チャートパターン。メモリと時間を減らすため)")
     a = p.parse_args()
     sys.exit({"run": cmd_run}[a.cmd](a))
 

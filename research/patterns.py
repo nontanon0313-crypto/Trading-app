@@ -579,19 +579,26 @@ def f_wedge(cx):
     return bl(falling) & cross_up(cx.c, up_line), bl(rising) & cross_dn(cx.c, lo_line)
 
 
+def flag_base(cx, k):
+    """フラッグ/ペナント(勢いk)の元のシグナル。1波 = 2つ前の節目→1つ前の節目(値幅がATR14×k以上)、調整 = 1つ前の節目→最新の節目
+    (戻りが1波の61.8%以内)。終値が1波の終点(1つ前の節目)を抜けたら、1波の向きに入る。
+    (2026年12月に訂正: 以前は「最新の節目=1波の終点」としていたが、終点が節目として確定するのは38.2%戻った後で、
+    その後に終点を抜けると調整側の節目が先に確定するため、シグナルがほぼ出なかった)"""
+    S, c, atr = cx.S, cx.c, cx.atr
+    p0, p1, p2 = piv(cx, 0)[0], piv(cx, 1)[0], piv(cx, 2)[0]
+    pk = S["pk"]
+    with np.errstate(invalid="ignore"):
+        A = np.abs(p1 - p2)
+        up_ok = (pk == -1) & (p1 > p2) & (A >= k * atr) & ((p1 - p0) <= 0.618 * A)
+        dn_ok = (pk == 1) & (p1 < p2) & (A >= k * atr) & ((p0 - p1) <= 0.618 * A)
+    return bl(up_ok) & cross_up(c, p1), bl(dn_ok) & cross_dn(c, p1)
+
+
 def add_flag():
     for k in (2, 3, 5):
-        def f(cx, k=k):
-            S, c, atr = cx.S, cx.c, cx.atr
-            p0, p1 = piv(cx, 0)[0], piv(cx, 1)[0]
-            A = np.abs(p0 - p1)
-            pk = S["pk"]
-            with np.errstate(invalid="ignore"):
-                up_ok = (pk == 1) & (A >= k * atr) & ((p0 - S["sm"]) <= 0.618 * A)
-                dn_ok = (pk == -1) & (A >= k * atr) & ((S["sx"] - p0) <= 0.618 * A)
-            return bl(up_ok) & cross_up(c, p0), bl(dn_ok) & cross_dn(c, p0)
         SIGNALS.append((f"フラッグ/ペナント(勢い{k})", "チャートパターン",
-                        f"直前の1波(確定した節目から節目)の値幅がATR14×{k}以上で、その後の調整が、1波の61.8%以内。終値が、1波の終点(確定した高値)を上抜けたら買い(安値を下抜けたら売り)", f))
+                        f"直前の1波(2つ前の節目→1つ前の節目)の値幅がATR14×{k}以上で、その後の調整(→最新の節目)が1波の61.8%以内。"
+                        "終値が1波の終点を上抜けたら買い(下降の1波なら、下抜けたら売り)", lambda cx, k=k: flag_base(cx, k)))
 
 
 add_flag()
@@ -632,6 +639,179 @@ def add_round():
 
 
 add_round()
+
+
+# ---------- 2026年12月に追加したチャートパターン(画像の21パターンに合わせる。定義は結果を見る前に確認済み) ----------
+def tri_flat_events(cx, eps, ascending):
+    """上昇トライアングル: 直前2つの高値の差がATR14×近さ以内(上辺が水平)で、2つの安値が切り上がり。上辺を終値が上抜けたら買い。
+    下降トライアングル: 直前2つの安値の差が近さ以内(下辺が水平)で、2つの高値が切り下がり。下辺を終値が割ったら売り。"""
+    S, c, atr = cx.S, cx.c, cx.atr
+    h0, h1, l0, l1 = S["hv"][:, 1], S["hv"][:, 2], S["lv"][:, 1], S["lv"][:, 2]
+    z = np.zeros(cx.n, bool)
+    with np.errstate(invalid="ignore"):
+        if ascending:
+            ok = (np.abs(h1 - h0) <= eps * atr) & (l1 > l0)
+            return bl(ok) & cross_up(c, np.maximum(h0, h1)), z
+        ok = (np.abs(l1 - l0) <= eps * atr) & (h1 < h0)
+        return z, bl(ok) & cross_dn(c, np.minimum(l0, l1))
+
+
+for _e in EPS:
+    SIGNALS.append((f"上昇トライアングル(近さ{_e})", "チャートパターン",
+                    f"直前に確定した2つの高値の差がATR14×{_e}以内(上辺が水平)で、2つの安値が切り上がっているとき、上辺を終値が上抜けたら買い",
+                    lambda cx, e=_e: tri_flat_events(cx, e, True)))
+    SIGNALS.append((f"下降トライアングル(近さ{_e})", "チャートパターン",
+                    f"直前に確定した2つの安値の差がATR14×{_e}以内(下辺が水平)で、2つの高値が切り下がっているとき、下辺を終値が割ったら売り",
+                    lambda cx, e=_e: tri_flat_events(cx, e, False)))
+
+
+def flag_shape_events(cx, k, eps, kind):
+    """フラッグ/ペナント(勢いk)のシグナルのうち、調整の形で分ける。調整 = 1波の終点(1つ前の節目)の次の足〜シグナルの前の足。
+    調整の中の節目は1つ(最新の節目)しかないため、調整の足の高値と安値にそれぞれ直線を当てはめ(最小二乗)、2本の線の開き方
+    (傾きの差×調整の本数)で分ける。平行(開き方の大きさがATR14×近さ以内)=フラッグ、
+    収束(上の線が下の線に近づき、その差が近さより大きい)=ペナント。調整が3本未満なら、どちらでもない。"""
+    h, l, atr = cx.h, cx.l, cx.atr
+    i1 = piv(cx, 1)[1]
+    lg0, sh0 = flag_base(cx, k)
+    lg, sh = np.zeros(cx.n, bool), np.zeros(cx.n, bool)
+    for out, src in ((lg, lg0), (sh, sh0)):
+        for i in np.flatnonzero(src):
+            a, b_ = int(i1[i]) + 1, i                   # 調整の足 a〜b_-1(1波の終点の次の足〜シグナルの前の足)
+            m = b_ - a
+            if m < 3:
+                continue
+            x = np.arange(m, dtype=float)
+            sh_ = np.polyfit(x, h[a:b_], 1)[0]
+            sl_ = np.polyfit(x, l[a:b_], 1)[0]
+            gap = (sh_ - sl_) * m                       # 正=開く、負=収束
+            if kind == "フラッグ" and abs(gap) <= eps * atr[i]:
+                out[i] = True
+            elif kind == "ペナント" and gap < -eps * atr[i]:
+                out[i] = True
+    return lg, sh
+
+
+for _k in (2, 3, 5):
+    for _e in EPS:
+        for _kind in ("フラッグ", "ペナント"):
+            SIGNALS.append((f"{_kind}(勢い{_k}・近さ{_e})", "チャートパターン",
+                            f"フラッグ/ペナント(勢い{_k})のシグナルのうち、調整の足の高値・安値に当てはめた2本の直線が、"
+                            + ("平行(開き方がATR14×%s以内)のもの" % _e if _kind == "フラッグ" else "収束(上の線が下の線に、ATR14×%sより多く近づく)もの" % _e)
+                            + "。上昇の1波の後は上抜けで買い、下降の1波の後は下抜けで売り",
+                            lambda cx, k=_k, e=_e, kind=_kind: flag_shape_events(cx, k, e, kind)))
+
+
+def rect_events(cx, eps, rising):
+    """上昇(下降)レクタングル: ボックス相場ブレイク(近さ)の条件に加え、ボックスに入る直前の1波(4つ前の節目→3つ前の節目)が
+    上昇(下降)。上限を上抜けたら買い、下限を割ったら売り。"""
+    lg, sh = box_events(cx, eps)
+    p3, p4 = piv(cx, 3)[0], piv(cx, 4)[0]
+    with np.errstate(invalid="ignore"):
+        ok = (p3 > p4) if rising else (p3 < p4)
+    return lg & bl(ok), sh & bl(ok)
+
+
+for _e in EPS:
+    for _r, _nm in ((True, "上昇レクタングル"), (False, "下降レクタングル")):
+        SIGNALS.append((f"{_nm}(近さ{_e})", "チャートパターン",
+                        f"ボックス相場ブレイク(近さ{_e})で、ボックスに入る直前の1波が{'上昇' if _r else '下降'}のもの。上限を上抜けたら買い、下限を割ったら売り",
+                        lambda cx, e=_e, r=_r: rect_events(cx, e, r)))
+
+
+def cup_handle_events(cx, N):
+    """カップ&ハンドル: ラウンドボトム/カップ(直近N本)のU字の窓が見つかった足で、まだ窓の高値(縁)を上抜けていないとき、
+    取っ手を待つ。その後、安値が「縁 - カップの深さ×50%」を割らないまま、終値が縁を上抜けたら買い(取っ手は1本以上)。
+    割ったら無効。新しいU字が見つかったら、そちらに置き換える。売りのシグナルはない。"""
+    n, c, h, l = cx.n, cx.c, cx.h, cx.l
+    longs, shorts = np.zeros(n, bool), np.zeros(n, bool)
+    if n <= N + 5:
+        return longs, shorts
+    x = np.linspace(0, 1, N)
+    X = np.vstack([x * x, x, np.ones(N)]).T
+    inv = np.linalg.inv(X.T @ X)
+    cc = c - c[0]
+    bvec = np.vstack([np.correlate(cc, X[:, k], "valid") for k in range(3)]).T
+    coef = bvec @ inv.T
+    s1 = np.convolve(cc, np.ones(N), "valid")
+    s2 = np.convolve(cc * cc, np.ones(N), "valid")
+    ss_res = s2 - (bvec * coef).sum(axis=1)
+    ss_tot = s2 - s1 * s1 / N
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r2 = 1 - ss_res / ss_tot
+        vx = -coef[:, 1] / (2 * coef[:, 0])
+    u = (coef[:, 0] > 0) & (r2 >= 0.8) & (vx >= 0.25) & (vx <= 0.75)
+    rim_hi = np.lib.stride_tricks.sliding_window_view(h, N).max(axis=1)
+    bot = np.lib.stride_tricks.sliding_window_view(l, N).min(axis=1)
+    cup = None                                       # (縁, 取っ手の下限, 見つかった足)
+    for i in range(N, n):
+        j = i - N                                    # 窓j(足 j〜i-1)を足iの判定に使う
+        if cup is not None:
+            rim, floor_, t0 = cup
+            if l[i] < floor_:
+                cup = None
+            elif c[i] > rim:
+                if i > t0:
+                    longs[i] = True
+                cup = None
+        if u[j] and c[i] <= rim_hi[j]:
+            cup = (rim_hi[j], rim_hi[j] - 0.5 * (rim_hi[j] - bot[j]), i)
+    return longs, shorts
+
+
+for _N in (50, 100):
+    SIGNALS.append((f"カップ&ハンドル(直近{_N}本)", "チャートパターン",
+                    f"ラウンドボトム/カップ(直近{_N}本)のU字が見つかった後、安値がカップの深さの50%より下がらない取っ手(1本以上)を経て、"
+                    "終値が縁(窓の高値)を上抜けたら買い",
+                    lambda cx, N=_N: cup_handle_events(cx, N)))
+
+
+def spike_events(cx):
+    """スパイクトップ: 直前の1波(1つ前の節目の安値→最新の節目の高値)が、ATR14×3以上の値幅を5本以内で上がり、
+    その後、同じ本数以内に終値が起点(1つ前の節目の安値)を割ったら売り。スパイクボトムはその逆で、起点を上抜けたら買い。"""
+    S, c, atr = cx.S, cx.c, cx.atr
+    p0, i0 = piv(cx, 0)
+    p1, i1 = piv(cx, 1)
+    pk = S["pk"]
+    span = (i0 - i1).astype(float)
+    since = cx.i - i0
+    with np.errstate(invalid="ignore"):
+        base = (i1 >= 0) & (np.abs(p0 - p1) >= 3 * atr) & (span <= 5) & (span >= 1) & (since <= span)
+        top = base & (pk == 1)
+        bot = base & (pk == -1)
+    return bl(bot) & cross_up(c, p1), bl(top) & cross_dn(c, p1)
+
+
+SIGNALS.append(("スパイクトップ/ボトム", "チャートパターン",
+                "直前の1波がATR14×3以上の値幅を5本以内で動き、その後、同じ本数以内に終値が起点を割ったら売り(スパイクトップ)、"
+                "上抜けたら買い(スパイクボトム)", spike_events))
+
+
+def market_state(cx):
+    """相場の状態(足iの確定時点で分かる情報。上から順に当てはめる):
+    1 急騰: 直近5本で終値がATR14×3以上上昇 / 2 急落: 同じく下落 /
+    3 上昇からのレンジ: 直前2つの高値の差と2つの安値の差がともにATR14×1以内で、その前の1波が上昇 / 4 下降からのレンジ: 同じく下降 /
+    5 上昇トレンド: 直前2つの高値と2つの安値がともに切り上がり / 6 下降トレンド: ともに切り下がり / 0 その他"""
+    S, c, atr, n = cx.S, cx.c, cx.atr, cx.n
+    st = np.zeros(n, dtype=np.int64)
+    ch = np.full(n, np.nan)
+    ch[5:] = c[5:] - c[:-5]
+    p = [piv(cx, k)[0] for k in range(5)]
+    pk = S["pk"]
+    with np.errstate(invalid="ignore"):
+        hi_a = np.where(pk == 1, p[0], p[1])
+        hi_b = np.where(pk == 1, p[2], p[3])
+        lo_a = np.where(pk == -1, p[0], p[1])
+        lo_b = np.where(pk == -1, p[2], p[3])
+        rng = (np.abs(hi_a - hi_b) <= atr) & (np.abs(lo_a - lo_b) <= atr)
+        h0, h1, l0, l1 = S["hv"][:, 1], S["hv"][:, 2], S["lv"][:, 1], S["lv"][:, 2]
+        conds = [(ch >= 3 * atr, 1), (ch <= -3 * atr, 2), (rng & (p[3] > p[4]), 3), (rng & (p[3] < p[4]), 4),
+                 ((h1 > h0) & (l1 > l0), 5), ((h1 < h0) & (l1 < l0), 6)]
+    for m, code in reversed(conds):
+        st[bl(m)] = code
+    return st
+
+
+STATE_NAMES = {0: "その他", 1: "急騰", 2: "急落", 3: "上昇からのレンジ", 4: "下降からのレンジ", 5: "上昇トレンド", 6: "下降トレンド"}
 
 
 def ew_events(cx, kind):
