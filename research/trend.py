@@ -1,345 +1,257 @@
 #!/usr/bin/env python3
-"""トレンドを組み込んだ売買の検証。1時間足のデータ(fetch_hourly.py)を使う。
+"""移動平均線から離れ始めたら、その向きにしばらく伸び続けるか(2026-12-11に定義を確認)。
 
-  python trend.py explore                       # 探索期間(2021〜2023年)で、トレンドあり・なし、元の向き・逆向きを全て比較
-  python trend.py detail --tf 60 --htf 1440 --defn 維持1 [--mode base|trend|base-inv|trend-inv]
-                                                # 1つの組み合わせの、年・月・日の収益
+  python trend.py run [--old]      # 日足・4時間足・1時間足・15分足・5分足
 
 定義:
-  - トレンド = より大きな時間足の、現在の1波の向き。波は、現在のレッグの値幅に対して38.2%を超えて逆行したら確定する
-    (これまでと同じ定義)。上昇の波なら上昇トレンド、下降の波なら下降トレンド。その足が確定した時点の向きだけを使う。
-  - トレンドは、大きな時間足から、買いか売りかの向きを決めるためだけに使う。エントリーも決済も、小さな時間足だけで決める。
-  - トレンドあり: 小さな時間足のブレイクを、大きな時間足のトレンドの向きにだけエントリーする(上昇なら買いのみ、下降なら売りのみ)。
-    決済は、小さな時間足の逆ブレイクだけ。逆ブレイクは、決済であり、損切りでもある(同じ理由)。
-    決済と同じ足で、トレンドの向きと合うエントリーの条件が成立していれば、そのまま入る(ドテン)。
-  - トレンドなし(base): 常にドテン(これまでの売買)。
-  - 逆向き(-inv): 上の売買の、売買の向きだけを反転する(買いなら売り、売りなら買い)。エントリーと決済のタイミングは同じ。
-    コスト(スプレッド)は反転しても、なくならない。元の売買が、コストより大きく負けていれば、反転で勝てる。
-  - 約定は、条件が成立した足の次の足の始値(買いはask、売りはbid)。
-  - 収益: 銘柄ごとに、売買の損益を足ごとに分けて(エントリーのスプレッド・決済のスプレッドを含む)、日・月・年で複利にする。
-    8銘柄に資金を等しく配分し、毎日配分を戻す。レバレッジなし。
+  - 合図: 終値が移動平均線(L本の終値の平均、L = 25 / 75 / 200)から ATR(14本)の k 倍以上離れた最初の足(k = 0.5 / 1 / 2)。
+    上に離れたら上向き、下に離れたら下向き。上向きの合図は、終値が平均線以下(同じか下)になった後の最初の1回だけ
+    (一度出たら、終値が平均線以下に戻るまで次は出さない)。下向きは逆(平均線以上に戻るまで)。
+  - 入り: 合図の次の足の始値(中値)。売買禁止(trades.py と同じ)の足は、禁止でない最初の足まで待つ(決済も同じ)。
+  - 終わり: 10 / 50 / 200本後、または「平均線に戻るまで」(上向きは終値が平均線以下、下向きは以上になった足の次の足)。
+    データの最後まで戻らなければ最後の足で決済(続いた本数は「最後まで」として数える)。
+  - 損益: 向き×(決済の値÷入りの値−1)。スプレッドを引く前と、OANDAのスプレッドを1回分引いた後。スワップは含めない。
+  - 比べる相手: 足の順番だけを並べ替えた価格(1本ごとの、前の終値からの終値・高値・安値の変化率を組のまま並べ替える。
+    値動きの大きさ・足の形・ATR・期間全体の動きは同じで、続く性質がない価格)で、同じ合図・同じ測り方を20回行う。
+    6組をまとめた値について「偶然の確率」=(並べ替えた価格で実際以上になった回数+1)÷21 とする
+    (低いほど、実際の価格のほうが伸びる・長く続く。最も低い値は約5%。続く性質がなければ、各値が同じくらいの割合で出る)。
+  - 測るもの: 回数、1回の損益(引く前・後)、平均線に戻るまでの本数の平均、200本以上続いた割合。
+  - 時間足: 日足・4時間足・1時間足は1時間足から、15分足・5分足は1分足から作る(日足は9時に約定)。
+    期間: 2021〜2023年(探索)・2024〜2025年(確認)(--old: 2003〜2011年・2012〜2020年。1時間足からの3つだけ)。
+    合図は期間の中の足だけ。決済は期間の終わりまで。
+出力: 画面への要約と results/trend[_old].csv。
 """
 import argparse
 import csv
-import datetime as dt
-import math
 import os
 import sqlite3
 import sys
+import time
 
 import numpy as np
 
-import breakout as B
-import env
+import dip as X
+import patterns as P
 import research as R
+import trades as TR
 
-SMALL_TFS = (60, 240, 1440)
-PAIRS = ((60, 240), (60, 1440), (240, 1440))   # (小さな時間足, 大きな時間足)
-
-
-def zigzag_dir(h, l, ratio=B.RATIO):
-    """各足の確定時点での、現在の波(レッグ)の向き。+1=上昇、-1=下降、0=最初の節目が確定するまでは不明。"""
-    n = len(h)
-    dirs = np.zeros(n, dtype=np.int8)
-    if n == 0:
-        return dirs
-    d = 1
-    start = l[0]
-    ext = h[0]
-    seen = False
-    for i in range(1, n):
-        if d == 1:
-            if h[i] > ext:
-                ext = h[i]
-            if l[i] <= ext - ratio * (ext - start):
-                d, start, ext, seen = -1, ext, l[i], True
-        else:
-            if l[i] < ext:
-                ext = l[i]
-            if h[i] >= ext + ratio * (start - ext):
-                d, start, ext, seen = 1, ext, h[i], True
-        dirs[i] = d if seen else 0
-    return dirs
+LS = (25, 75, 200)
+KS = (0.5, 1.0, 2.0)
+NS = (10, 50, 200)
+NNULL = 20
+LONG = 200
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+TFS = ((1440, "日足"), (240, "4時間足"), (60, "1時間足"), (15, "15分足"), (5, "5分足"))
 
 
-def simulate_trend(up, dn, htf, n):
-    """トレンドありの売買。戻り値: [(方向, エントリー足, 決済足)](決済済みのみ)。
-    足iの終値で条件を判定し、次の足(i+1)の始値で約定する。決済は、小さな時間足の逆ブレイクだけ。"""
-    trades = []
-    pos = 0
-    entry = -1
-    for i in range(n - 1):
-        e = i + 1
-        u, d_ = bool(up[i]), bool(dn[i])
-        if u and d_:
-            u = d_ = False            # 上下が同じ足で成立した足は、順序が判断できないため無視
-        trend = int(htf[i])
-        if pos == 1 and d_:
-            trades.append((1, entry, e))
-            pos = 0
-        elif pos == -1 and u:
-            trades.append((-1, entry, e))
-            pos = 0
-        if pos == 0:
-            if u and trend == 1:
-                pos, entry = 1, e
-            elif d_ and trend == -1:
-                pos, entry = -1, e
-    return trades
+def signals(c, ma, atr, d, k):
+    """合図の足(昇順)。d=1 上向き、-1 下向き"""
+    n = len(c)
+    with np.errstate(invalid="ignore"):
+        dev = (c - ma) / atr
+        reset = ~(c > ma) if d == 1 else ~(c < ma)               # 平均線の反対側(同じを含む)。平均がない足も含む
+        hit = (dev >= k) if d == 1 else (dev <= -k)
+    B = np.flatnonzero(reset)
+    if len(B) == 0:
+        return np.zeros(0, dtype=np.int64)
+    H = np.flatnonzero(hit & ~reset)
+    if len(H) == 0:
+        return np.zeros(0, dtype=np.int64)
+    # 反対側にいた足 b の後の最初の合図 s が、次に反対側に戻る足より前なら有効
+    s = H[np.minimum(np.searchsorted(H, B, side="right"), len(H) - 1)]
+    ok = (s > B) & (np.searchsorted(H, B, side="right") < len(H))
+    nb = np.r_[B[1:], n]
+    ok &= s < nb
+    return np.unique(s[ok])
 
 
-def bar_log_returns(trades, bars):
-    """売買の損益を、足ごとの対数収益に分ける。足ごとの合計が、その売買の損益(exp(合計)-1)と一致する。
-    売買の価値は、エントリー時の資金を1として、買いは「現在値/エントリー価格」、売りは「1+(エントリー価格-現在値)/エントリー価格」。
-    足の途中の評価は、終値(買いはbid、売りはask)、決済の足は、決済の始値で評価する。"""
-    n = len(bars["ts"])
-    lr = np.zeros(n)
-    ao, bo, ac, bc = bars["ao"], bars["bo"], bars["ac"], bars["bc"]
-    for d, e, x in trades:
-        v = np.empty(x - e + 1)
-        if d == 1:
-            v[:-1] = bc[e:x] / ao[e]
-            v[-1] = bo[x] / ao[e]
-        else:
-            v[:-1] = 2.0 - ac[e:x] / bo[e]
-            v[-1] = 2.0 - ao[x] / bo[e]
-        lr[e:x + 1] += np.diff(np.log(v), prepend=0.0)
-    return lr
+def signals_slow(c, ma, atr, d, k):
+    out, armed = [], False
+    for i in range(len(c)):
+        if not ((c[i] > ma[i]) if d == 1 else (c[i] < ma[i])):
+            armed = True
+            continue
+        dv = (c[i] - ma[i]) / atr[i]
+        if armed and ((dv >= k) if d == 1 else (dv <= -k)):
+            out.append(i)
+            armed = False
+    return np.array(out, dtype=np.int64)
 
 
-def daily_from_bars(lr, ts, d0, nd):
-    """足ごとの対数収益を、UTCの日ごとに合計して、長さndの配列にする(d0=最初の日の通し番号)。"""
-    out = np.zeros(nd)
-    idx = (ts // 86400 - d0).astype(np.int64)
-    ok = (idx >= 0) & (idx < nd)
-    np.add.at(out, idx[ok], lr[ok])
+def measure(c, h, lo, D, start):
+    """設定ごとの合計: {(L, k, 終わり): [回数, 引く前の合計, スプレッドの合計, 本数の合計, 200本以上の回数]}"""
+    n = len(c)
+    atr = P.atr_sma(h, lo, c)
+    mid, nx = D["mid"], D["nxt_in"]
+    out = {}
+    for L in LS:
+        ma = X.rolling_mean(c, L)
+        for d in (1, -1):
+            with np.errstate(invalid="ignore"):
+                back = np.flatnonzero(~(c > ma) if d == 1 else ~(c < ma))
+            for k in KS:
+                sig = signals(c, ma, atr, d, k)
+                sig = sig[sig >= start]
+                e = nx[np.minimum(sig + 1, n)]
+                e = e[e < n]
+                if len(e) == 0:
+                    for end in NS + ("戻るまで",):
+                        out.setdefault((L, k, end), np.zeros(5))
+                    continue
+                cost = D["cost"] / mid[e]
+                for end in NS + ("戻るまで",):
+                    if end == "戻るまで":
+                        j = back[np.minimum(np.searchsorted(back, e), len(back) - 1)] if len(back) else np.full(len(e), n)
+                        j = np.where((len(back) > 0) & (np.searchsorted(back, e) < len(back)), j, n)
+                        x0 = j + 1
+                    else:
+                        x0 = e + end
+                    x = np.minimum(nx[np.minimum(x0, n)], n - 1)
+                    g = d * (mid[x] / mid[e] - 1)
+                    bars = (np.minimum(x0, n) - e) if end == "戻るまで" else (x - e)
+                    v = out.setdefault((L, k, end), np.zeros(5))
+                    v += [len(e), g.sum(), cost.sum(), bars.sum(), (bars >= LONG).sum()]
     return out
 
 
-def signflip_h1(m, seed=2):
-    """比較用: 各1時間足の上下の向きだけをランダムにする(足の大きさの並びは同じ)。スプレッドは、元の足と同じ幅を足す。"""
-    bo, bh, bl, bc = m["bo"], m["bh"], m["bl"], m["bc"]
-    rc, rh, rl = np.log(bc / bo), np.log(bh / bo), np.log(bl / bo)
-    flip = np.random.default_rng(seed).random(len(bo)) < 0.5
-    rc2 = np.where(flip, -rc, rc)
-    rh2 = np.where(flip, -rl, rh)
-    rl2 = np.where(flip, -rh, rl)
-    close = bc[0] * np.exp(np.cumsum(rc2))
-    opn = np.r_[bc[0], close[:-1]]
-    out = {"ts": m["ts"], "bo": opn, "bc": close, "bh": opn * np.exp(rh2), "bl": opn * np.exp(rl2)}
-    for k in ("o", "h", "l", "c"):
-        out["a" + k] = out["b" + k] + (m["a" + k] - m["b" + k])
-    return out
+def tf_data(src, tf, h1bars, evh, start_t0, sym):
+    """1つの時間足の材料: (終値, 高値, 安値, 約定の材料, 期間の最初の足)。中値"""
+    b = R.resample(src, tf)
+    if len(b["t0"]) < 300:
+        return None
+    c = (b["bc"] + b["ac"]) / 2
+    h, lo = (b["bh"] + b["ah"]) / 2, (b["bl"] + b["al"]) / 2
+    tm = TR.exec_view(b, tf, {tf: b, 60: h1bars}, evh)
+    nxt = X.ban_next(tm["ban"])
+    D = {"mid": tm["mid"], "nxt_in": nxt, "nxt_out": nxt, "cost": TR.OANDA[sym]}
+    return c, h, lo, D, int(np.searchsorted(b["t0"], start_t0))
 
 
-def load_symbol(con, sym, t0, t1, null=False, seed=2):
-    m = R.load_1m(con, sym, t0, t1, table="h1")
-    if null:
-        m = signflip_h1(m, seed)
-    bars = {tf: R.resample(m, tf) for tf in SMALL_TFS}
-    dirs = {}
-    for tf in (240, 1440):
-        b = bars[tf]
-        dirs[tf] = (zigzag_dir(b["bh"], b["bl"]), b)
-    return bars, dirs
+def null_bars(c, h, lo, D, rng):
+    """足の順番だけを並べ替えた価格。1本ごとの (前の終値からの終値・高値・安値の変化率) を組のまま並べ替えるので、
+    値動きの大きさ・足の形・ATRの作り方・期間全体の動きは同じで、続く性質だけがない"""
+    lc = np.log(c)
+    rc, rh, rl = np.diff(lc), np.log(h[1:]) - lc[:-1], np.log(lo[1:]) - lc[:-1]
+    idx = rng.permutation(len(rc))
+    cs = np.exp(lc[0] + np.r_[0.0, np.cumsum(rc[idx])])
+    hs = np.r_[h[0], np.exp(np.log(cs[:-1]) + rh[idx])]
+    ls = np.r_[lo[0], np.exp(np.log(cs[:-1]) + rl[idx])]
+    return cs, hs, ls, dict(D, mid=np.r_[cs[0], cs[:-1]])      # 次の足の始値 = この足の終値とみなす
 
 
-def configs():
-    """(モード, 小さな時間足, 大きな時間足, 抜けの定義)の一覧。モードは、base / trend と、それぞれの逆向き(-inv)"""
-    defs = ["ヒゲ", "実体"] + [f"維持{k}" for k in range(1, B.HOLD_MAX + 1)]
-    out = []
-    for inv in (False, True):
-        for tf in SMALL_TFS:
-            for d in defs:
-                out.append(("base-inv" if inv else "base", tf, 0, d))
-        for tf, htf in PAIRS:
-            for d in defs:
-                out.append(("trend-inv" if inv else "trend", tf, htf, d))
-    return out
-
-
-def run_symbol(bars, dirs, cfg, d0, nd):
-    mode, tf, htf, name = cfg
-    inv = mode.endswith("-inv")
-    mode = mode.replace("-inv", "")
-    b = bars[tf]
-    n = len(b["ts"])
-    hp, lp = B.zigzag_levels(b["bh"], b["bl"])
-    up, dn = B.break_variants(b["bh"], b["bl"], b["bc"], hp, lp)[name]
-    if mode == "base":
-        trades, _ = B.simulate(up, dn, n)
-    else:
-        hd, hb = dirs[htf]
-        d_small = env.map_to_lower(b["ts"], tf * 60, hb["ts"], htf * 60, hd)
-        trades = simulate_trend(up, dn, d_small, n)
-    if not trades:
-        return np.zeros(nd), np.zeros((0, 3))
-    if inv:
-        trades = [(-d, e, x) for d, e, x in trades]
-    lr = bar_log_returns(trades, b)
-    d, net, gross, cost, *_ = B.trade_results(trades, b)
-    return daily_from_bars(lr, b["ts"], d0, nd), np.column_stack([net, gross, cost])
-
-
-def portfolio_stats(daily_by_symbol, d0):
-    """銘柄ごとの日次の対数収益から、等配分(毎日配分を戻す)のポートフォリオの、日・月・年の複利収益を求める。"""
-    simple = np.expm1(np.vstack(daily_by_symbol))
-    port = simple.mean(axis=0)
-    nd = len(port)
-    days = [dt.date(1970, 1, 1) + dt.timedelta(days=int(d0 + i)) for i in range(nd)]
-    equity = np.cumprod(1 + port)
-    peak = np.maximum.accumulate(equity)
-    maxdd = float((equity / peak - 1).min())
-    months, years = {}, {}
-    for r, d in zip(port, days):
-        months[(d.year, d.month)] = months.get((d.year, d.month), 1.0) * (1 + r)
-        years[d.year] = years.get(d.year, 1.0) * (1 + r)
-    m_ret = np.array([v - 1 for v in months.values()])
-    active = port[port != 0]
-    t = float(port.mean() / (port.std(ddof=1) / math.sqrt(nd))) if port.std() > 0 else 0.0
-    return {
-        "port": port, "days": days, "months": {k: v - 1 for k, v in months.items()},
-        "years": {k: v - 1 for k, v in years.items()}, "maxdd": maxdd, "t": t, "p": R.norm_p_one_sided(t),
-        "day_mean": float(port.mean()), "day_pos": float((active > 0).mean()) if len(active) else 0.0,
-        "day_worst": float(port.min()), "month_mean": float(m_ret.mean()), "month_median": float(np.median(m_ret)),
-        "month_pos": float((m_ret > 0).mean()), "month_worst": float(m_ret.min()), "total": float(equity[-1] - 1),
-    }
-
-
-def evaluate(con, t0, t1, syms, only=None, null=False):
-    d0 = t0 // 86400
-    nd = (t1 - t0) // 86400
-    data = {}
-    for sym in syms:
+def load_all(con, t0, t1, evh, tfs):
+    """{(時間足, 組): (終値, ATR, 約定の材料, 期間の最初の足)}"""
+    out = {}
+    for sym in TR.SYMS:
         try:
-            data[sym] = load_symbol(con, sym, t0, t1, null=null, seed=2 + len(data))
-        except SystemExit:
+            h = R.load_1m(con, sym, t0 - 400 * 86400, t1, table="h1")
+        except SystemExit as e:
+            print(f"  {sym}: 1時間足を飛ばしました({e})", flush=True)
             continue
-    out = []
-    for cfg in configs():
-        if only is not None and cfg not in only:
-            continue
-        daily, nets = [], []
-        for sym, (bars, dirs) in data.items():
-            dly, net = run_symbol(bars, dirs, cfg, d0, nd)
-            daily.append(dly)
-            nets.append(net)
-        st = portfolio_stats(daily, d0)
-        allt = np.vstack([x for x in nets if len(x)]) if any(len(x) for x in nets) else np.zeros((0, 3))
-        st.update({"cfg": cfg, "n_trades": int(len(allt)), "n_syms": len(data),
-                   "trade_mean": float(allt[:, 0].mean()) if len(allt) else 0.0,
-                   "gross_mean": float(allt[:, 1].mean()) if len(allt) else 0.0,
-                   "cost_mean": float(allt[:, 2].mean()) if len(allt) else 0.0})
-        out.append(st)
+        h1b = R.resample(h, 60)
+        for tf, _ in TFS[:3]:
+            if tf in tfs:
+                got = tf_data(h, tf, h1b, evh, t0, sym)
+                if got:
+                    out[(tf, sym)] = got
+        del h
+        if any(tf in tfs for tf, _ in TFS[3:]):
+            try:
+                m = P.load_m1_active(con, sym, t0 - 7 * 86400, t1)
+            except (SystemExit, sqlite3.OperationalError) as e:
+                print(f"  {sym}: 1分足を飛ばしました({e})", flush=True)
+                continue
+            for tf, _ in TFS[3:]:
+                if tf in tfs:
+                    got = tf_data(m, tf, h1b, evh, t0, sym)
+                    if got:
+                        out[(tf, sym)] = got
+            del m
     return out
 
 
-def cfg_label(cfg):
-    mode, tf, htf, name = cfg
-    inv = "・逆向き" if mode.endswith("-inv") else ""
-    return (f"{tf}分足・{name}・トレンドなし{inv}" if mode.startswith("base") else f"{tf}分足・{name}・{htf}分足のトレンド{inv}")
-
-
-def pct(x):
-    return f"{x * 100:+.1f}%"
-
-
-def mean(xs):
-    xs = list(xs)
-    return float(np.mean(xs)) if xs else 0.0
-
-
-def cmd_explore(a):
-    con = sqlite3.connect(R.DB_PATH)
-    syms = [r[0] for r in con.execute("SELECT DISTINCT symbol FROM h1 ORDER BY symbol")]
-    if not syms:
-        raise SystemExit("1時間足のデータがありません")
-    t0, t1 = R.EXPLORE
-    res = evaluate(con, t0, t1, syms)
-    nul = {r["cfg"]: r for r in evaluate(con, t0, t1, syms, null=True)}
-    flags = R.bh_flags([{"p": r["p"]} for r in res])
-    for r, f in zip(res, flags):
-        r["bh_pass"] = int(f)
-    byc = {r["cfg"]: r for r in res}
-    res.sort(key=lambda r: -r["t"])
-    os.makedirs(R.OUT_DIR, exist_ok=True)
-    path = os.path.join(R.OUT_DIR, "trend_explore.csv")
+def cmd_run(a):
+    con = sqlite3.connect(R.DB_PATH, timeout=300)
+    evh = np.unique(np.array([r[0] for r in con.execute("SELECT ts FROM events")], dtype=np.int64) // 3600)
+    if a.old:
+        pers = (("探索", (R.epoch(2003, 1, 1), R.epoch(2012, 1, 1))), ("確認", (R.epoch(2012, 1, 1), R.epoch(2021, 1, 1))))
+        tfs = (1440, 240, 60)
+    else:
+        pers = (("探索", R.EXPLORE), ("確認", R.CONFIRM))
+        tfs = tuple(tf for tf, _ in TFS)
+    t_s = time.time()
+    rows = []
+    print("単位: 損益は1回あたりのbps(レバレッジなし)。( )は並べ替えた価格20回の平均、偶然 = 並べ替えた価格で実際以上になった割合")
+    for pn, (t0, t1) in pers:
+        print(f"\n■ {pn}", flush=True)
+        data = load_all(con, t0, t1, evh, tfs)
+        for tf, nm in TFS:
+            if tf not in tfs:
+                continue
+            syms = [s for s in TR.SYMS if (tf, s) in data]
+            if not syms:
+                continue
+            act, nul = {}, [{} for _ in range(NNULL)]
+            for si, s in enumerate(syms):
+                c, h, lo, D, start = data[(tf, s)]
+                for key, v in measure(c, h, lo, D, start).items():
+                    act[key] = act.get(key, 0) + v
+                rng = np.random.default_rng(7919 * si + tf)
+                for r in range(NNULL):
+                    cs, hs, ls, Ds = null_bars(c, h, lo, D, rng)
+                    for key, v in measure(cs, hs, ls, Ds, start).items():
+                        nul[r][key] = nul[r].get(key, 0) + v
+            print(f"  {nm}({', '.join(syms)}、{time.time() - t_s:.0f}秒)", flush=True)
+            for L in LS:
+                for k in KS:
+                    parts = []
+                    for end in NS + ("戻るまで",):
+                        v = act[(L, k, end)]
+                        if v[0] == 0:
+                            continue
+                        g = v[1] / v[0] * 1e4
+                        net = (v[1] - v[2]) / v[0] * 1e4
+                        ng = np.array([z[(L, k, end)][1] / max(z[(L, k, end)][0], 1) * 1e4 for z in nul])
+                        p = float(((ng >= g).sum() + 1) / (NNULL + 1))
+                        row = [pn, nm, L, k, end, int(v[0]), f"{g:.2f}", f"{net:.2f}", f"{ng.mean():.2f}", f"{p:.2f}"]
+                        if end == "戻るまで":
+                            mb = v[3] / v[0]
+                            nb = np.array([z[(L, k, end)][3] / max(z[(L, k, end)][0], 1) for z in nul])
+                            lg = v[4] / v[0]
+                            nl = np.array([z[(L, k, end)][4] / max(z[(L, k, end)][0], 1) for z in nul])
+                            row += [f"{mb:.1f}", f"{nb.mean():.1f}", f"{((nb >= mb).sum() + 1) / (NNULL + 1):.2f}",
+                                    f"{lg:.4f}", f"{nl.mean():.4f}", f"{((nl >= lg).sum() + 1) / (NNULL + 1):.2f}"]
+                            parts.append(f"戻るまで {g:+.1f}({ng.mean():+.1f})偶然{p * 100:.0f}% "
+                                         f"平均{mb:.0f}本({nb.mean():.0f})偶然{((nb >= mb).sum() + 1) / (NNULL + 1) * 100:.0f}% "
+                                         f"200本以上{lg * 100:.1f}%({nl.mean() * 100:.1f}%)偶然{((nl >= lg).sum() + 1) / (NNULL + 1) * 100:.0f}%")
+                        else:
+                            row += [""] * 6
+                            parts.append(f"{end}本 {g:+.1f}({ng.mean():+.1f})偶然{p * 100:.0f}%")
+                        rows.append(row)
+                    n0 = int(act[(L, k, NS[0])][0])
+                    print(f"    平均{L}本・ATR{k:g}倍 {n0}回: " + " / ".join(parts), flush=True)
+                    nets = [(act[(L, k, e)][1] - act[(L, k, e)][2]) / max(act[(L, k, e)][0], 1) * 1e4 for e in NS + ("戻るまで",)]
+                    print(f"      スプレッドを引いた後: " + " / ".join(f"{e if e == '戻るまで' else str(e) + '本'} {v:+.1f}"
+                                                         for e, v in zip(NS + ("戻るまで",), nets)), flush=True)
+        del data
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, f"trend{'_old' if a.old else ''}.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["mode", "tf", "htf", "def", "n_trades", "trade_mean_bps", "gross_bps", "cost_bps", "total", "years",
-                    "month_mean", "month_pos", "month_worst", "day_mean", "day_pos", "day_worst", "maxdd", "t", "p", "bh_pass"])
-        for r in res:
-            m, tf, htf, nm = r["cfg"]
-            w.writerow([m, tf, htf, nm, r["n_trades"], round(r["trade_mean"], 2), round(r["gross_mean"], 2),
-                        round(r["cost_mean"], 2), round(r["total"], 4),
-                        " ".join(f"{y}:{v:+.3f}" for y, v in sorted(r["years"].items())), round(r["month_mean"], 5),
-                        round(r["month_pos"], 3), round(r["month_worst"], 4), round(r["day_mean"], 6),
-                        round(r["day_pos"], 3), round(r["day_worst"], 4), round(r["maxdd"], 4), round(r["t"], 3),
-                        round(r["p"], 5), r["bh_pass"]])
-    passed = [r for r in res if r["bh_pass"] and r["total"] > 0]
-    print(f"{len(syms)}銘柄に等配分(毎日配分を戻す・レバレッジなし)/ {len(res)}通り(トレンドあり・なし、それぞれ元の向きと逆向き) / "
-          f"多重検定補正後も、収益がプラスと言えるもの: {len(passed)}")
-    print("\n組み合わせ | 売買 | 1回の平均(bps) | 年ごとの複利収益 | 月: 平均 プラス月 最悪 | 日: 平均 プラス日 最悪 | 最大下落 | t値")
-    for r in res[:15]:
-        ys = " ".join(f"{y}年{pct(v)}" for y, v in sorted(r["years"].items()))
-        print(f"{cfg_label(r['cfg'])} | {r['n_trades']} | {r['trade_mean']:+.1f} | {ys} | {pct(r['month_mean'])} {r['month_pos'] * 100:.0f}% {pct(r['month_worst'])} | "
-              f"{pct(r['day_mean'])} {r['day_pos'] * 100:.0f}% {pct(r['day_worst'])} | {pct(r['maxdd'])} | {r['t']:.2f}")
-    # 1) トレンドを組み込んだ効果(トレンドなしとの差)。比較用=各足の向きをランダムにしたデータ
-    print("\n【トレンドを組み込んだ効果】トレンドなしとの、期間全体の複利収益の差。比較用=各足の向きをランダムにしたデータ")
-    print("向き | 売買 | トレンド | 実データ: 差の平均 高かったもの | 比較用: 差の平均 高かったもの | 実データの差−比較用の差")
-    for suffix, label in (("", "元の向き"), ("-inv", "逆向き")):
-        for tf, htf in PAIRS:
-            rd, nd_ = [], []
-            for c, r in byc.items():
-                if c[0] == "trend" + suffix and c[1] == tf and c[2] == htf:
-                    bc = ("base" + suffix, tf, 0, c[3])
-                    rd.append(r["total"] - byc[bc]["total"])
-                    nd_.append(nul[c]["total"] - nul[bc]["total"])
-            print(f"{label} | {tf}分足 | {htf}分足 | {pct(mean(rd))} {sum(1 for x in rd if x > 0)}/{len(rd)} | "
-                  f"{pct(mean(nd_))} {sum(1 for x in nd_ if x > 0)}/{len(nd_)} | {pct(mean(rd) - mean(nd_))}")
-    # 2) 逆向きの効果: 売買の向きだけを反転する。スプレッドは反転しても、なくならない。
-    print("\n【逆向きの効果】売買の向きだけを反転した場合。1回の損益は、コストを引いた後のbps(各組み合わせの平均)")
-    print("売買の種類 | 中値の1回の平均 | コスト | 元の向き: 1回の損益 期間全体の収益 | 逆向き: 1回の損益 期間全体の収益 プラスの組み合わせ | 比較用の逆向き: 期間全体の収益")
-    for kind in ("base", "trend"):
-        orig = [r for c, r in byc.items() if c[0] == kind]
-        inv = [byc[(kind + "-inv",) + r["cfg"][1:]] for r in orig]
-        ninv = [nul[(kind + "-inv",) + r["cfg"][1:]] for r in orig]
-        print(f"{'トレンドなし' if kind == 'base' else 'トレンドあり'} | {mean(r['gross_mean'] for r in orig):+.1f} | {mean(r['cost_mean'] for r in orig):.1f} | "
-              f"{mean(r['trade_mean'] for r in orig):+.1f} {pct(mean(r['total'] for r in orig))} | "
-              f"{mean(r['trade_mean'] for r in inv):+.1f} {pct(mean(r['total'] for r in inv))} {sum(1 for r in inv if r['total'] > 0)}/{len(inv)} | "
-              f"{pct(mean(r['total'] for r in ninv))}")
-    print(f"\n(全組み合わせは {path} に保存しました)")
-    return 0
-
-
-def cmd_detail(a):
-    con = sqlite3.connect(R.DB_PATH)
-    syms = [r[0] for r in con.execute("SELECT DISTINCT symbol FROM h1 ORDER BY symbol")]
-    cfg = (a.mode, a.tf, 0 if a.mode.startswith("base") else a.htf, a.defn)
-    t0, t1 = R.EXPLORE
-    r = evaluate(con, t0, t1, syms, only={cfg})[0]
-    print(f"{cfg_label(cfg)} / {r['n_syms']}銘柄に等配分 / 期間全体の複利収益 {pct(r['total'])} / 最大下落 {pct(r['maxdd'])}")
-    print("年: " + " ".join(f"{y}年 {pct(v)}" for y, v in sorted(r["years"].items())))
-    print("\n月ごとの複利収益(行=年、列=月)")
-    print("年 | " + " | ".join(f"{m}月" for m in range(1, 13)))
-    for y in sorted({k[0] for k in r["months"]}):
-        print(f"{y} | " + " | ".join(pct(r["months"][(y, m)]) if (y, m) in r["months"] else "-" for m in range(1, 13)))
-    print(f"\n月: 平均 {pct(r['month_mean'])} / 中央値 {pct(r['month_median'])} / プラスの月 {r['month_pos'] * 100:.0f}% / 最悪 {pct(r['month_worst'])}")
-    print(f"日: 平均 {pct(r['day_mean'])} / プラスの日(動いた日のうち) {r['day_pos'] * 100:.0f}% / 最悪 {pct(r['day_worst'])}")
+        w.writerow(["期間", "時間足", "平均の本数", "ATR倍", "終わり", "回数", "引く前bps", "引いた後bps", "並べ替えの引く前bps",
+                    "偶然の確率", "戻るまでの本数", "並べ替えの本数", "本数の偶然の確率", "200本以上の割合", "並べ替えの割合", "割合の偶然の確率"])
+        w.writerows(rows)
+    print(f"\n(結果は {path}、{time.time() - t_s:.0f}秒)")
     return 0
 
 
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("explore")
-    d = sub.add_parser("detail")
-    d.add_argument("--tf", type=int, required=True)
-    d.add_argument("--htf", type=int, default=0)
-    d.add_argument("--defn", required=True)
-    d.add_argument("--mode", default="trend", choices=["trend", "base", "trend-inv", "base-inv"])
+    r = sub.add_parser("run")
+    r.add_argument("--old", action="store_true")
     a = p.parse_args()
-    sys.exit({"explore": cmd_explore, "detail": cmd_detail}[a.cmd](a))
+    sys.exit(cmd_run(a))
 
 
 if __name__ == "__main__":
