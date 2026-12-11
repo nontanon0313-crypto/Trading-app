@@ -6,9 +6,10 @@
   python morning.py loop       # 毎朝(日本時間9時10分〜)判断して送り続ける(nohup で裏で動かす)
 
 決まり(daily_pf.py・ボットと同じ):
-  - 日足は Dukascopy の1分足(直近120日)を1時間足にまとめてから作る(ニューヨーク市場の終了で区切る。検証と同じく1時間足から)。
-    データはDBには保存しない(2026年のデータを検証に混ぜないため)。同じ日を何度も取らないよう、
-    終わった日の1時間足を data/morning_cache_h に保存する(130日より古い分は消す)。初回は取得に時間がかかる。
+  - 日足は Dukascopy の直近120日の1時間足から作る(ニューヨーク市場の終了で区切る。検証と同じく1時間足から)。
+    終わった月は月の1時間足のファイル(1か月で2回の取得)、今月は日ごとの1分足を1時間足にまとめる。
+    データはDBには保存しない(2026年のデータを検証に混ぜないため)。同じものを何度も取らないよう、
+    data/morning_cache_h に保存する(日ごとの分は130日より古いものを消す)。
     最後に確定した日足の終わりまでのデータが揃っていないか、1組でも価格を取れなければ、15分ごとに取り直す(11時まで)。
   - 手法A: 最後に確定した日足が包み足で、その向きがスワップの向き(前月の3か月金利、高い通貨を買う向き)と同じなら
     「今日入る」。決済は strategies.json の daily.A(保有日数・決済の種類)に従う。ルール通りに入っていた場合の保有の状態
@@ -29,6 +30,7 @@ import numpy as np
 
 import daily_pf as DP
 import fetch_dukascopy as FD
+import fetch_hourly as FH
 import notify as NT
 import patterns as P
 import research as R
@@ -83,12 +85,40 @@ def day_rows(sym, day, today):
     return rows
 
 
+def month_rows(sym, y, mth):
+    """終わった月の1時間足(Dukascopyの月のファイル。1か月で買値・売値の2回)。保存した分があれば使う。
+    まだ公開されていなければ None(その月は日ごとの1分足で取る)"""
+    path = os.path.join(CACHE, f"{sym}_{y}-{mth:02d}.json")
+    if os.path.exists(path):
+        return [tuple(r) for r in json.load(open(path, encoding="utf-8"))]
+    time.sleep(0.5)
+    rows = FH.fetch_month(sym, y, mth)
+    if not rows:
+        return None
+    os.makedirs(CACHE, exist_ok=True)
+    json.dump(rows, open(path, "w", encoding="utf-8"))
+    return rows
+
+
 def minute_bars(con, sym, now):
-    """直近の1時間足(1分足から、取引のない足を除いて作る)。{ts, bo..ac}"""
+    """直近の1時間足(取引のない足を除く)。{ts, bo..ac}。終わった月は月のファイル、今月(と、まだ月のファイルがない月)は
+    日ごとの1分足を1時間足にまとめたもの(fetch_hourly.py check で、両者が一致することを確かめている)"""
     div = float(con.execute("SELECT v FROM meta WHERE k=?", (f"divisor_{sym}",)).fetchone()[0])
     today = dt.datetime.fromtimestamp(now, dt.timezone.utc).date()
+    start = today - dt.timedelta(days=DAYS_BACK)
+    t_start = FD.day_epoch(start)
     rows = []
-    for k in range(DAYS_BACK, -1, -1):
+    y, mth = start.year, start.month
+    done_until = start                                     # この日より前は月のファイルで取れた
+    while (y, mth) < (today.year, today.month):
+        mr = month_rows(sym, y, mth)
+        nxt = dt.date(y + (mth == 12), mth % 12 + 1, 1)
+        if mr is None:
+            break
+        rows += [tuple(r[:9]) for r in mr if r[0] >= t_start]
+        done_until = nxt
+        y, mth = nxt.year, nxt.month
+    for k in range((today - done_until).days, -1, -1):
         day = today - dt.timedelta(days=k)
         base = FD.day_epoch(day)
         for r in day_rows(sym, day, today):
