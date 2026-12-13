@@ -1,0 +1,2174 @@
+未取得 1283か月(同時3本)
+  成功 USDJPY 2003-03 (1/1283, 32秒)
+  成功 USDJPY 2003-04 (2/1283, 95秒)
+  成功 USDJPY 2003-05 (3/1283, 140秒)
+  成功 USDJPY 2003-07 (4/1283, 140秒)
+  失敗 USDJPY 2003-02 (5/1283, 163秒): ndles_hour_1.bi5: <urlopen error _ssl.c:1015: The handshake operation timed out>
+  成功 USDJPY 2003-12 (6/1283, 229秒)
+  成功 USDJPY 2004-07 (7/1283, 229秒)
+  失敗 USDJPY 2004-08 (8/1283, 248秒): afeed/USDJPY/2004/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2004-09 (9/1283, 275秒)
+  成功 USDJPY 2004-10 (10/1283, 297秒)
+  成功 USDJPY 2004-12 (11/1283, 299秒)
+  成功 USDJPY 2004-11 (12/1283, 327秒)
+  成功 USDJPY 2005-03 (13/1283, 382秒)
+  成功 USDJPY 2005-04 (14/1283, 423秒)
+  成功 USDJPY 2005-06 (15/1283, 462秒)
+  成功 USDJPY 2005-05 (16/1283, 517秒)
+  失敗 USDJPY 2005-01 (17/1283, 522秒): py.com/datafeed/USDJPY/2005/00/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2005-07 (18/1283, 611秒)
+  成功 USDJPY 2005-08 (19/1283, 634秒)
+  成功 USDJPY 2005-09 (20/1283, 649秒)
+  成功 USDJPY 2005-11 (21/1283, 666秒)
+  失敗 USDJPY 2005-10 (22/1283, 689秒): afeed/USDJPY/2005/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2005-12 (23/1283, 707秒): afeed/USDJPY/2005/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2006-01 (24/1283, 733秒): afeed/USDJPY/2006/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2006-04 (25/1283, 751秒)
+  成功 USDJPY 2006-05 (26/1283, 755秒)
+  成功 USDJPY 2006-02 (27/1283, 760秒)
+  成功 USDJPY 2006-06 (28/1283, 762秒)
+  成功 USDJPY 2006-07 (29/1283, 772秒)
+  失敗 USDJPY 2006-03 (30/1283, 779秒): afeed/USDJPY/2006/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2006-08 (31/1283, 786秒)
+  成功 USDJPY 2006-10 (32/1283, 922秒)
+  失敗 USDJPY 2006-09 (33/1283, 948秒): py.com/datafeed/USDJPY/2006/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2006-12 (34/1283, 1043秒)
+  失敗 USDJPY 2006-11 (35/1283, 1052秒): /10/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2007-01 (36/1283, 1080秒)
+  成功 USDJPY 2007-03 (37/1283, 1091秒)
+  成功 USDJPY 2007-02 (38/1283, 1093秒)
+  成功 USDJPY 2007-06 (39/1283, 1124秒)
+  成功 USDJPY 2007-04 (40/1283, 1138秒)
+  成功 USDJPY 2007-07 (41/1283, 1144秒)
+  成功 USDJPY 2007-05 (42/1283, 1147秒)
+  成功 USDJPY 2007-08 (43/1283, 1150秒)
+  成功 USDJPY 2007-09 (44/1283, 1151秒)
+  成功 USDJPY 2007-10 (45/1283, 1153秒)
+  成功 USDJPY 2007-11 (46/1283, 1156秒)
+  成功 USDJPY 2007-12 (47/1283, 1157秒)
+  成功 USDJPY 2008-01 (48/1283, 1158秒)
+  成功 USDJPY 2008-02 (49/1283, 1159秒)
+  成功 USDJPY 2008-03 (50/1283, 1160秒)
+  成功 USDJPY 2008-04 (51/1283, 1160秒)
+  成功 USDJPY 2008-05 (52/1283, 1161秒)
+  成功 USDJPY 2008-06 (53/1283, 1162秒)
+  成功 USDJPY 2008-07 (54/1283, 1162秒)
+  成功 USDJPY 2008-08 (55/1283, 1163秒)
+  成功 USDJPY 2008-09 (56/1283, 1165秒)
+  成功 USDJPY 2008-10 (57/1283, 1165秒)
+  成功 USDJPY 2008-11 (58/1283, 1165秒)
+  成功 USDJPY 2008-12 (59/1283, 1166秒)
+  成功 USDJPY 2009-01 (60/1283, 1167秒)
+  成功 USDJPY 2009-02 (61/1283, 1167秒)
+  失敗 USDJPY 2009-04 (62/1283, 1257秒): afeed/USDJPY/2009/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2009-03 (63/1283, 1257秒): afeed/USDJPY/2009/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2009-05 (64/1283, 1257秒): afeed/USDJPY/2009/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2009-08 (65/1283, 1284秒)
+  成功 USDJPY 2009-07 (66/1283, 1317秒)
+  失敗 USDJPY 2009-06 (67/1283, 1381秒): py.com/datafeed/USDJPY/2009/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2009-10 (68/1283, 1462秒): py.com/datafeed/USDJPY/2009/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2009-09 (69/1283, 1478秒)
+  成功 USDJPY 2009-12 (70/1283, 1494秒)
+  成功 USDJPY 2009-11 (71/1283, 1500秒)
+  成功 USDJPY 2010-01 (72/1283, 1589秒)
+  失敗 USDJPY 2010-02 (73/1283, 1620秒): afeed/USDJPY/2010/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2010-04 (74/1283, 1626秒)
+  失敗 USDJPY 2010-03 (75/1283, 1641秒): afeed/USDJPY/2010/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2010-06 (76/1283, 1690秒): afeed/USDJPY/2010/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2010-05 (77/1283, 1690秒): afeed/USDJPY/2010/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2010-07 (78/1283, 1742秒)
+  成功 USDJPY 2010-09 (79/1283, 1834秒)
+  成功 USDJPY 2010-08 (80/1283, 1861秒)
+  失敗 USDJPY 2010-10 (81/1283, 1878秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2010-12 (82/1283, 1888秒)
+  成功 USDJPY 2011-01 (83/1283, 1895秒)
+  成功 USDJPY 2011-02 (84/1283, 1914秒)
+  成功 USDJPY 2010-11 (85/1283, 1921秒)
+  成功 USDJPY 2011-03 (86/1283, 1926秒)
+  成功 USDJPY 2011-04 (87/1283, 1940秒)
+  成功 USDJPY 2011-05 (88/1283, 1951秒)
+  成功 USDJPY 2011-06 (89/1283, 1969秒)
+  成功 USDJPY 2011-07 (90/1283, 1978秒)
+  成功 USDJPY 2011-08 (91/1283, 1987秒)
+  成功 USDJPY 2011-09 (92/1283, 2011秒)
+  成功 USDJPY 2011-10 (93/1283, 2016秒)
+  成功 USDJPY 2011-11 (94/1283, 2025秒)
+  成功 USDJPY 2011-12 (95/1283, 2039秒)
+  成功 USDJPY 2012-01 (96/1283, 2047秒)
+  成功 USDJPY 2012-04 (97/1283, 2108秒)
+  失敗 USDJPY 2012-02 (98/1283, 2132秒): afeed/USDJPY/2012/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2012-03 (99/1283, 2164秒)
+  失敗 USDJPY 2012-05 (100/1283, 2173秒): afeed/USDJPY/2012/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2012-06 (101/1283, 2195秒)
+  成功 USDJPY 2012-09 (102/1283, 2197秒)
+  成功 USDJPY 2012-10 (103/1283, 2199秒)
+  成功 USDJPY 2012-11 (104/1283, 2201秒)
+  成功 USDJPY 2012-12 (105/1283, 2203秒)
+  成功 USDJPY 2013-01 (106/1283, 2204秒)
+  成功 USDJPY 2013-02 (107/1283, 2207秒)
+  成功 USDJPY 2012-07 (108/1283, 2209秒)
+  成功 USDJPY 2013-03 (109/1283, 2211秒)
+  成功 USDJPY 2012-08 (110/1283, 2215秒)
+  成功 USDJPY 2013-04 (111/1283, 2217秒)
+  成功 USDJPY 2013-05 (112/1283, 2223秒)
+  成功 USDJPY 2013-06 (113/1283, 2233秒)
+  成功 USDJPY 2013-07 (114/1283, 2241秒)
+  成功 USDJPY 2013-08 (115/1283, 2266秒)
+  失敗 USDJPY 2013-10 (116/1283, 2371秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2013-11 (117/1283, 2384秒): py.com/datafeed/USDJPY/2013/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2013-09 (118/1283, 2434秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2014-02 (119/1283, 2540秒)
+  失敗 USDJPY 2013-12 (120/1283, 2556秒): py.com/datafeed/USDJPY/2013/11/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2014-03 (121/1283, 2570秒)
+  成功 USDJPY 2014-04 (122/1283, 2585秒)
+  失敗 USDJPY 2014-06 (123/1283, 2645秒): afeed/USDJPY/2014/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2014-05 (124/1283, 2645秒): afeed/USDJPY/2014/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2014-01 (125/1283, 2664秒): afeed/USDJPY/2014/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2014-08 (126/1283, 2715秒): afeed/USDJPY/2014/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2014-07 (127/1283, 2718秒): afeed/USDJPY/2014/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2014-11 (128/1283, 2765秒)
+  失敗 USDJPY 2014-09 (129/1283, 2772秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2014-10 (130/1283, 2818秒)
+  成功 USDJPY 2015-01 (131/1283, 2829秒)
+  成功 USDJPY 2014-12 (132/1283, 2853秒)
+  成功 USDJPY 2015-03 (133/1283, 2870秒)
+  成功 USDJPY 2015-04 (134/1283, 2878秒)
+  成功 USDJPY 2015-05 (135/1283, 2890秒)
+  成功 USDJPY 2015-06 (136/1283, 2908秒)
+  成功 USDJPY 2015-07 (137/1283, 2925秒)
+  成功 USDJPY 2015-08 (138/1283, 2934秒)
+  失敗 USDJPY 2015-02 (139/1283, 2934秒): afeed/USDJPY/2015/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2015-09 (140/1283, 2961秒)
+  成功 USDJPY 2015-10 (141/1283, 2973秒)
+  成功 USDJPY 2015-11 (142/1283, 2978秒)
+  成功 USDJPY 2015-12 (143/1283, 3004秒)
+  成功 USDJPY 2016-02 (144/1283, 3015秒)
+  成功 USDJPY 2016-01 (145/1283, 3033秒)
+  成功 USDJPY 2016-03 (146/1283, 3066秒)
+  成功 USDJPY 2016-04 (147/1283, 3092秒)
+  成功 USDJPY 2016-05 (148/1283, 3101秒)
+  失敗 USDJPY 2016-06 (149/1283, 3164秒): com/datafeed/USDJPY/2016/05/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 USDJPY 2016-07 (150/1283, 3176秒): afeed/USDJPY/2016/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2016-08 (151/1283, 3198秒): afeed/USDJPY/2016/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2016-10 (152/1283, 3220秒)
+  失敗 USDJPY 2016-09 (153/1283, 3230秒): afeed/USDJPY/2016/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2017-01 (154/1283, 3297秒)
+  成功 USDJPY 2016-11 (155/1283, 3306秒)
+  成功 USDJPY 2017-03 (156/1283, 3366秒)
+  成功 USDJPY 2017-04 (157/1283, 3401秒)
+  失敗 USDJPY 2016-12 (158/1283, 3432秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2017-02 (159/1283, 3455秒)
+  成功 USDJPY 2017-06 (160/1283, 3515秒)
+  失敗 USDJPY 2017-05 (161/1283, 3564秒): afeed/USDJPY/2017/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2017-07 (162/1283, 3569秒)
+  失敗 USDJPY 2017-08 (163/1283, 3594秒): afeed/USDJPY/2017/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-09 (164/1283, 3626秒): afeed/USDJPY/2017/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-11 (165/1283, 3647秒): afeed/USDJPY/2017/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-10 (166/1283, 3665秒): afeed/USDJPY/2017/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2017-12 (167/1283, 3685秒)
+  失敗 USDJPY 2018-01 (168/1283, 3770秒): py.com/datafeed/USDJPY/2018/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2018-03 (169/1283, 3790秒)
+  成功 USDJPY 2018-02 (170/1283, 3825秒)
+  成功 USDJPY 2018-05 (171/1283, 3883秒)
+  成功 USDJPY 2018-04 (172/1283, 3948秒)
+  失敗 USDJPY 2018-06 (173/1283, 3968秒): /05/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2018-07 (174/1283, 3980秒)
+  成功 USDJPY 2018-09 (175/1283, 4014秒)
+  成功 USDJPY 2018-08 (176/1283, 4016秒)
+  成功 USDJPY 2018-10 (177/1283, 4022秒)
+  成功 USDJPY 2018-11 (178/1283, 4037秒)
+  失敗 USDJPY 2018-12 (179/1283, 4102秒): afeed/USDJPY/2018/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2019-01 (180/1283, 4103秒): afeed/USDJPY/2019/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2019-02 (181/1283, 4104秒): afeed/USDJPY/2019/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2019-03 (182/1283, 4169秒): afeed/USDJPY/2019/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2019-05 (183/1283, 4172秒)
+  成功 USDJPY 2019-04 (184/1283, 4256秒)
+  成功 USDJPY 2019-06 (185/1283, 4283秒)
+  成功 USDJPY 2019-07 (186/1283, 4316秒)
+  成功 USDJPY 2019-09 (187/1283, 4347秒)
+  成功 USDJPY 2019-08 (188/1283, 4368秒)
+  成功 USDJPY 2019-11 (189/1283, 4386秒)
+  成功 USDJPY 2019-12 (190/1283, 4394秒)
+  失敗 USDJPY 2019-10 (191/1283, 4415秒): afeed/USDJPY/2019/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2020-01 (192/1283, 4416秒)
+  成功 USDJPY 2020-02 (193/1283, 4425秒)
+  成功 USDJPY 2020-03 (194/1283, 4444秒)
+  成功 USDJPY 2020-06 (195/1283, 4475秒)
+  成功 USDJPY 2020-05 (196/1283, 4504秒)
+  失敗 USDJPY 2020-04 (197/1283, 4530秒): afeed/USDJPY/2020/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2020-07 (198/1283, 4599秒): com/datafeed/USDJPY/2020/06/ASK_candles_hour_1.bi5: The read operation timed out
+  成功 USDJPY 2020-10 (199/1283, 4627秒)
+  失敗 USDJPY 2020-08 (200/1283, 4631秒): afeed/USDJPY/2020/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2020-09 (201/1283, 4631秒): afeed/USDJPY/2020/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2020-11 (202/1283, 4654秒)
+  成功 USDJPY 2020-12 (203/1283, 4668秒)
+  成功 EURJPY 2003-01 (204/1283, 4669秒)
+  成功 EURJPY 2003-03 (205/1283, 4727秒)
+  成功 EURJPY 2003-04 (206/1283, 4770秒)
+  成功 EURJPY 2003-02 (207/1283, 4815秒)
+  成功 EURJPY 2003-06 (208/1283, 4827秒)
+  成功 EURJPY 2003-05 (209/1283, 4870秒)
+  成功 EURJPY 2003-07 (210/1283, 4898秒)
+  成功 EURJPY 2003-08 (211/1283, 4942秒)
+  成功 EURJPY 2003-10 (212/1283, 4979秒)
+  成功 EURJPY 2003-11 (213/1283, 4987秒)
+  失敗 EURJPY 2003-09 (214/1283, 5064秒): afeed/EURJPY/2003/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2003-12 (215/1283, 5081秒): afeed/EURJPY/2003/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2004-01 (216/1283, 5085秒): afeed/EURJPY/2004/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2004-03 (217/1283, 5152秒): afeed/EURJPY/2004/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2004-05 (218/1283, 5188秒)
+  成功 EURJPY 2004-06 (219/1283, 5221秒)
+  成功 EURJPY 2004-04 (220/1283, 5279秒)
+  成功 EURJPY 2004-02 (221/1283, 5286秒)
+  成功 EURJPY 2004-09 (222/1283, 5366秒)
+  成功 EURJPY 2004-07 (223/1283, 5369秒)
+  成功 EURJPY 2004-08 (224/1283, 5377秒)
+  成功 EURJPY 2004-10 (225/1283, 5392秒)
+  成功 EURJPY 2004-12 (226/1283, 5409秒)
+  成功 EURJPY 2004-11 (227/1283, 5410秒)
+  成功 EURJPY 2005-01 (228/1283, 5434秒)
+  成功 EURJPY 2005-03 (229/1283, 5449秒)
+  成功 EURJPY 2005-02 (230/1283, 5451秒)
+  失敗 EURJPY 2005-04 (231/1283, 5515秒): afeed/EURJPY/2005/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-05 (232/1283, 5565秒): afeed/EURJPY/2005/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-06 (233/1283, 5565秒): afeed/EURJPY/2005/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2005-07 (234/1283, 5591秒)
+  成功 EURJPY 2005-09 (235/1283, 5595秒)
+  成功 EURJPY 2005-08 (236/1283, 5595秒)
+  成功 EURJPY 2005-10 (237/1283, 5595秒)
+  成功 EURJPY 2005-11 (238/1283, 5602秒)
+  成功 EURJPY 2005-12 (239/1283, 5603秒)
+  成功 EURJPY 2006-01 (240/1283, 5604秒)
+  成功 EURJPY 2006-03 (241/1283, 5630秒)
+  成功 EURJPY 2006-04 (242/1283, 5630秒)
+  成功 EURJPY 2006-02 (243/1283, 5634秒)
+  成功 EURJPY 2006-07 (244/1283, 5664秒)
+  成功 EURJPY 2006-05 (245/1283, 5673秒)
+  成功 EURJPY 2006-09 (246/1283, 5764秒)
+  成功 EURJPY 2006-08 (247/1283, 5766秒)
+  失敗 EURJPY 2006-06 (248/1283, 5801秒): py.com/datafeed/EURJPY/2006/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2006-10 (249/1283, 5883秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURJPY 2006-11 (250/1283, 5924秒)
+  成功 EURJPY 2006-12 (251/1283, 5925秒)
+  成功 EURJPY 2007-01 (252/1283, 5939秒)
+  失敗 EURJPY 2007-02 (253/1283, 6017秒): afeed/EURJPY/2007/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2007-03 (254/1283, 6036秒): afeed/EURJPY/2007/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2007-04 (255/1283, 6050秒): afeed/EURJPY/2007/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2007-05 (256/1283, 6097秒): afeed/EURJPY/2007/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2007-07 (257/1283, 6125秒)
+  成功 EURJPY 2007-08 (258/1283, 6177秒)
+  成功 EURJPY 2007-06 (259/1283, 6184秒)
+  成功 EURJPY 2007-11 (260/1283, 6270秒)
+  失敗 EURJPY 2007-09 (261/1283, 6297秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURJPY 2007-10 (262/1283, 6320秒)
+  成功 EURJPY 2008-01 (263/1283, 6327秒)
+  成功 EURJPY 2007-12 (264/1283, 6357秒)
+  成功 EURJPY 2008-02 (265/1283, 6371秒)
+  成功 EURJPY 2008-03 (266/1283, 6378秒)
+  成功 EURJPY 2008-04 (267/1283, 6378秒)
+  成功 EURJPY 2008-05 (268/1283, 6398秒)
+  失敗 EURJPY 2008-06 (269/1283, 6464秒): afeed/EURJPY/2008/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2008-07 (270/1283, 6464秒): afeed/EURJPY/2008/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2008-08 (271/1283, 6486秒): afeed/EURJPY/2008/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2008-10 (272/1283, 6517秒): afeed/EURJPY/2008/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2008-09 (273/1283, 6517秒): afeed/EURJPY/2008/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2008-11 (274/1283, 6540秒): afeed/EURJPY/2008/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2009-01 (275/1283, 6578秒): afeed/EURJPY/2009/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2009-02 (276/1283, 6604秒)
+  成功 EURJPY 2008-12 (277/1283, 6606秒)
+  成功 EURJPY 2009-03 (278/1283, 6622秒)
+  成功 EURJPY 2009-04 (279/1283, 6704秒)
+  成功 EURJPY 2009-07 (280/1283, 6739秒)
+  成功 EURJPY 2009-05 (281/1283, 6758秒)
+  成功 EURJPY 2009-06 (282/1283, 6804秒)
+  成功 EURJPY 2009-09 (283/1283, 6894秒)
+  成功 EURJPY 2009-08 (284/1283, 6928秒)
+  失敗 EURJPY 2009-10 (285/1283, 6945秒): afeed/EURJPY/2009/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2009-11 (286/1283, 6946秒)
+  失敗 EURJPY 2009-12 (287/1283, 6992秒): afeed/EURJPY/2009/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2010-02 (288/1283, 7043秒): afeed/EURJPY/2010/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2010-01 (289/1283, 7043秒): afeed/EURJPY/2010/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2010-03 (290/1283, 7045秒): afeed/EURJPY/2010/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2010-04 (291/1283, 7048秒)
+  成功 EURJPY 2010-05 (292/1283, 7049秒)
+  成功 EURJPY 2010-06 (293/1283, 7051秒)
+  成功 EURJPY 2010-07 (294/1283, 7063秒)
+  成功 EURJPY 2010-08 (295/1283, 7070秒)
+  成功 EURJPY 2010-09 (296/1283, 7071秒)
+  成功 EURJPY 2010-11 (297/1283, 7097秒)
+  失敗 EURJPY 2010-10 (298/1283, 7259秒): py.com/datafeed/EURJPY/2010/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2010-12 (299/1283, 7300秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2011-01 (300/1283, 7303秒): py.com/datafeed/EURJPY/2011/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2011-04 (301/1283, 7374秒)
+  失敗 EURJPY 2011-02 (302/1283, 7382秒): py.com/datafeed/EURJPY/2011/01/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2011-03 (303/1283, 7417秒): afeed/EURJPY/2011/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2011-05 (304/1283, 7452秒): afeed/EURJPY/2011/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2011-06 (305/1283, 7460秒): afeed/EURJPY/2011/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2011-07 (306/1283, 7488秒)
+  成功 EURJPY 2011-09 (307/1283, 7493秒)
+  失敗 EURJPY 2011-08 (308/1283, 7521秒): afeed/EURJPY/2011/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2011-12 (309/1283, 7557秒)
+  失敗 EURJPY 2011-11 (310/1283, 7563秒): afeed/EURJPY/2011/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2012-02 (311/1283, 7603秒)
+  成功 EURJPY 2012-01 (312/1283, 7613秒)
+  失敗 EURJPY 2011-10 (313/1283, 7638秒): py.com/datafeed/EURJPY/2011/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2012-04 (314/1283, 7697秒)
+  成功 EURJPY 2012-05 (315/1283, 7744秒)
+  成功 EURJPY 2012-03 (316/1283, 7765秒)
+  成功 EURJPY 2012-07 (317/1283, 7848秒)
+  失敗 EURJPY 2012-06 (318/1283, 7862秒): py.com/datafeed/EURJPY/2012/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2012-08 (319/1283, 7936秒): afeed/EURJPY/2012/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-09 (320/1283, 7937秒): afeed/EURJPY/2012/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-10 (321/1283, 7967秒): afeed/EURJPY/2012/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-11 (322/1283, 7993秒): afeed/EURJPY/2012/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2013-01 (323/1283, 8012秒)
+  成功 EURJPY 2012-12 (324/1283, 8111秒)
+  成功 EURJPY 2013-04 (325/1283, 8224秒)
+  成功 EURJPY 2013-02 (326/1283, 8234秒)
+  成功 EURJPY 2013-06 (327/1283, 8256秒)
+  成功 EURJPY 2013-05 (328/1283, 8260秒)
+  失敗 EURJPY 2013-03 (329/1283, 8274秒): py.com/datafeed/EURJPY/2013/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2013-08 (330/1283, 8294秒)
+  成功 EURJPY 2013-09 (331/1283, 8312秒)
+  成功 EURJPY 2013-11 (332/1283, 8357秒)
+  失敗 EURJPY 2013-07 (333/1283, 8397秒): afeed/EURJPY/2013/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-12 (334/1283, 8436秒): afeed/EURJPY/2013/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-10 (335/1283, 8467秒): afeed/EURJPY/2013/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2014-01 (336/1283, 8500秒)
+  失敗 EURJPY 2014-03 (337/1283, 8543秒): afeed/EURJPY/2014/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2014-02 (338/1283, 8584秒)
+  成功 EURJPY 2014-05 (339/1283, 8605秒)
+  失敗 EURJPY 2014-04 (340/1283, 8686秒): py.com/datafeed/EURJPY/2014/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2014-07 (341/1283, 8789秒): py.com/datafeed/EURJPY/2014/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2014-08 (342/1283, 8822秒)
+  失敗 EURJPY 2014-06 (343/1283, 8855秒): afeed/EURJPY/2014/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-09 (344/1283, 8862秒): afeed/EURJPY/2014/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-11 (345/1283, 8930秒): afeed/EURJPY/2014/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-10 (346/1283, 8967秒): com/datafeed/EURJPY/2014/09/ASK_candles_hour_1.bi5: The read operation timed out
+  成功 EURJPY 2015-01 (347/1283, 8997秒)
+  失敗 EURJPY 2014-12 (348/1283, 9013秒): afeed/EURJPY/2014/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2015-04 (349/1283, 9056秒)
+  成功 EURJPY 2015-02 (350/1283, 9136秒)
+  成功 EURJPY 2015-03 (351/1283, 9141秒)
+  失敗 EURJPY 2015-05 (352/1283, 9224秒): py.com/datafeed/EURJPY/2015/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2015-08 (353/1283, 9249秒)
+  成功 EURJPY 2015-09 (354/1283, 9273秒)
+  成功 EURJPY 2015-06 (355/1283, 9274秒)
+  成功 EURJPY 2015-07 (356/1283, 9281秒)
+  成功 EURJPY 2015-10 (357/1283, 9293秒)
+  成功 EURJPY 2015-11 (358/1283, 9303秒)
+  失敗 EURJPY 2015-12 (359/1283, 9348秒): afeed/EURJPY/2015/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2016-02 (360/1283, 9351秒)
+  失敗 EURJPY 2016-01 (361/1283, 9374秒): afeed/EURJPY/2016/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2016-05 (362/1283, 9415秒)
+  失敗 EURJPY 2016-03 (363/1283, 9421秒): afeed/EURJPY/2016/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2016-04 (364/1283, 9435秒): afeed/EURJPY/2016/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2016-06 (365/1283, 9473秒)
+  成功 EURJPY 2016-09 (366/1283, 9506秒)
+  成功 EURJPY 2016-08 (367/1283, 9526秒)
+  成功 EURJPY 2016-07 (368/1283, 9543秒)
+  成功 EURJPY 2016-11 (369/1283, 9563秒)
+  失敗 EURJPY 2016-12 (370/1283, 9671秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2016-10 (371/1283, 9678秒): py.com/datafeed/EURJPY/2016/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2017-01 (372/1283, 9728秒): py.com/datafeed/EURJPY/2017/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2017-03 (373/1283, 9743秒)
+  失敗 EURJPY 2017-02 (374/1283, 9795秒): afeed/EURJPY/2017/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-04 (375/1283, 9824秒)
+  失敗 EURJPY 2017-05 (376/1283, 9855秒): afeed/EURJPY/2017/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-07 (377/1283, 9876秒)
+  失敗 EURJPY 2017-06 (378/1283, 9947秒): afeed/EURJPY/2017/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-08 (379/1283, 9947秒): afeed/EURJPY/2017/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-09 (380/1283, 9947秒): afeed/EURJPY/2017/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-11 (381/1283, 9984秒)
+  成功 EURJPY 2017-12 (382/1283, 9985秒)
+  成功 EURJPY 2017-10 (383/1283, 9986秒)
+  成功 EURJPY 2018-02 (384/1283, 10054秒)
+  成功 EURJPY 2018-01 (385/1283, 10110秒)
+  失敗 EURJPY 2018-03 (386/1283, 10172秒): py.com/datafeed/EURJPY/2018/02/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2018-05 (387/1283, 10203秒)
+  失敗 EURJPY 2018-04 (388/1283, 10208秒): /03/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURJPY 2018-08 (389/1283, 10247秒)
+  成功 EURJPY 2018-07 (390/1283, 10269秒)
+  成功 EURJPY 2018-09 (391/1283, 10305秒)
+  成功 EURJPY 2018-10 (392/1283, 10321秒)
+  成功 EURJPY 2018-11 (393/1283, 10322秒)
+  成功 EURJPY 2018-06 (394/1283, 10323秒)
+  成功 EURJPY 2018-12 (395/1283, 10328秒)
+  成功 EURJPY 2019-01 (396/1283, 10329秒)
+  成功 EURJPY 2019-02 (397/1283, 10330秒)
+  成功 EURJPY 2019-03 (398/1283, 10335秒)
+  成功 EURJPY 2019-04 (399/1283, 10355秒)
+  成功 EURJPY 2019-05 (400/1283, 10358秒)
+  失敗 EURJPY 2019-06 (401/1283, 10416秒): afeed/EURJPY/2019/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2019-07 (402/1283, 10416秒): afeed/EURJPY/2019/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2019-08 (403/1283, 10442秒): afeed/EURJPY/2019/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2019-10 (404/1283, 10479秒)
+  失敗 EURJPY 2019-09 (405/1283, 10537秒): py.com/datafeed/EURJPY/2019/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2019-11 (406/1283, 10550秒)
+  成功 EURJPY 2019-12 (407/1283, 10591秒)
+  成功 EURJPY 2020-02 (408/1283, 10637秒)
+  成功 EURJPY 2020-03 (409/1283, 10669秒)
+  成功 EURJPY 2020-04 (410/1283, 10674秒)
+  成功 EURJPY 2020-01 (411/1283, 10682秒)
+  成功 EURJPY 2020-07 (412/1283, 10738秒)
+  成功 EURJPY 2020-05 (413/1283, 10750秒)
+  成功 EURJPY 2020-06 (414/1283, 10764秒)
+  成功 EURJPY 2020-09 (415/1283, 10790秒)
+  失敗 EURJPY 2020-10 (416/1283, 10820秒): afeed/EURJPY/2020/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2020-08 (417/1283, 10845秒): afeed/EURJPY/2020/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2020-11 (418/1283, 10865秒): afeed/EURJPY/2020/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2003-02 (419/1283, 10889秒)
+  成功 GBPJPY 2003-03 (420/1283, 10891秒)
+  成功 GBPJPY 2003-04 (421/1283, 10893秒)
+  成功 GBPJPY 2003-05 (422/1283, 10895秒)
+  成功 GBPJPY 2003-06 (423/1283, 10897秒)
+  成功 GBPJPY 2003-07 (424/1283, 10899秒)
+  成功 EURJPY 2020-12 (425/1283, 10902秒)
+  成功 GBPJPY 2003-08 (426/1283, 10902秒)
+  成功 GBPJPY 2003-10 (427/1283, 10905秒)
+  成功 GBPJPY 2003-09 (428/1283, 10906秒)
+  成功 GBPJPY 2003-11 (429/1283, 10914秒)
+  成功 GBPJPY 2003-12 (430/1283, 10918秒)
+  失敗 GBPJPY 2003-01 (431/1283, 10930秒): afeed/GBPJPY/2003/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2004-01 (432/1283, 10942秒)
+  成功 GBPJPY 2004-02 (433/1283, 10946秒)
+  成功 GBPJPY 2004-04 (434/1283, 11003秒)
+  成功 GBPJPY 2004-03 (435/1283, 11028秒)
+  成功 GBPJPY 2004-05 (436/1283, 11072秒)
+  失敗 GBPJPY 2004-06 (437/1283, 11111秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2004-07 (438/1283, 11213秒): py.com/datafeed/GBPJPY/2004/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2004-09 (439/1283, 11230秒)
+  失敗 GBPJPY 2004-08 (440/1283, 11239秒): py.com/datafeed/GBPJPY/2004/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2004-10 (441/1283, 11275秒): afeed/GBPJPY/2004/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2004-11 (442/1283, 11281秒)
+  成功 GBPJPY 2004-12 (443/1283, 11300秒)
+  成功 GBPJPY 2005-01 (444/1283, 11347秒)
+  失敗 GBPJPY 2005-02 (445/1283, 11350秒): afeed/GBPJPY/2005/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2005-03 (446/1283, 11373秒): afeed/GBPJPY/2005/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2005-06 (447/1283, 11381秒)
+  成功 GBPJPY 2005-07 (448/1283, 11383秒)
+  成功 GBPJPY 2005-08 (449/1283, 11385秒)
+  成功 GBPJPY 2005-04 (450/1283, 11388秒)
+  成功 GBPJPY 2005-05 (451/1283, 11389秒)
+  成功 GBPJPY 2005-09 (452/1283, 11390秒)
+  成功 GBPJPY 2005-10 (453/1283, 11393秒)
+  成功 GBPJPY 2005-11 (454/1283, 11396秒)
+  成功 GBPJPY 2005-12 (455/1283, 11397秒)
+  成功 GBPJPY 2006-01 (456/1283, 11409秒)
+  成功 GBPJPY 2006-02 (457/1283, 11428秒)
+  成功 GBPJPY 2006-05 (458/1283, 11515秒)
+  成功 GBPJPY 2006-06 (459/1283, 11561秒)
+  失敗 GBPJPY 2006-03 (460/1283, 11563秒): /02/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2006-04 (461/1283, 11572秒)
+  成功 GBPJPY 2006-07 (462/1283, 11587秒)
+  成功 GBPJPY 2006-08 (463/1283, 11588秒)
+  成功 GBPJPY 2006-09 (464/1283, 11607秒)
+  成功 GBPJPY 2006-10 (465/1283, 11619秒)
+  成功 GBPJPY 2006-11 (466/1283, 11619秒)
+  成功 GBPJPY 2006-12 (467/1283, 11629秒)
+  成功 GBPJPY 2007-02 (468/1283, 11645秒)
+  成功 GBPJPY 2007-01 (469/1283, 11657秒)
+  成功 GBPJPY 2007-03 (470/1283, 11712秒)
+  成功 GBPJPY 2007-04 (471/1283, 11731秒)
+  失敗 GBPJPY 2007-05 (472/1283, 11794秒): afeed/GBPJPY/2007/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2007-07 (473/1283, 11816秒)
+  失敗 GBPJPY 2007-06 (474/1283, 11822秒): afeed/GBPJPY/2007/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2007-09 (475/1283, 11879秒): afeed/GBPJPY/2007/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2007-08 (476/1283, 11879秒): afeed/GBPJPY/2007/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2007-10 (477/1283, 11886秒)
+  成功 GBPJPY 2008-01 (478/1283, 11917秒)
+  成功 GBPJPY 2007-12 (479/1283, 11918秒)
+  成功 GBPJPY 2007-11 (480/1283, 12004秒)
+  成功 GBPJPY 2008-04 (481/1283, 12019秒)
+  成功 GBPJPY 2008-05 (482/1283, 12034秒)
+  成功 GBPJPY 2008-03 (483/1283, 12051秒)
+  成功 GBPJPY 2008-02 (484/1283, 12052秒)
+  成功 GBPJPY 2008-06 (485/1283, 12058秒)
+  成功 GBPJPY 2008-07 (486/1283, 12128秒)
+  成功 GBPJPY 2008-09 (487/1283, 12143秒)
+  成功 GBPJPY 2008-10 (488/1283, 12186秒)
+  失敗 GBPJPY 2008-08 (489/1283, 12215秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2008-12 (490/1283, 12248秒): afeed/GBPJPY/2008/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2008-11 (491/1283, 12248秒): afeed/GBPJPY/2008/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2009-01 (492/1283, 12271秒)
+  失敗 GBPJPY 2009-03 (493/1283, 12330秒): afeed/GBPJPY/2009/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2009-04 (494/1283, 12330秒): afeed/GBPJPY/2009/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2009-02 (495/1283, 12357秒): afeed/GBPJPY/2009/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2009-05 (496/1283, 12427秒)
+  失敗 GBPJPY 2009-07 (497/1283, 12466秒): py.com/datafeed/GBPJPY/2009/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2009-09 (498/1283, 12502秒)
+  成功 GBPJPY 2009-10 (499/1283, 12518秒)
+  失敗 GBPJPY 2009-06 (500/1283, 12535秒): py.com/datafeed/GBPJPY/2009/05/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2009-08 (501/1283, 12542秒)
+  成功 GBPJPY 2009-11 (502/1283, 12548秒)
+  成功 GBPJPY 2009-12 (503/1283, 12563秒)
+  成功 GBPJPY 2010-01 (504/1283, 12568秒)
+  成功 GBPJPY 2010-02 (505/1283, 12581秒)
+  成功 GBPJPY 2010-03 (506/1283, 12588秒)
+  成功 GBPJPY 2010-04 (507/1283, 12603秒)
+  成功 GBPJPY 2010-06 (508/1283, 12606秒)
+  成功 GBPJPY 2010-05 (509/1283, 12612秒)
+  成功 GBPJPY 2010-09 (510/1283, 12642秒)
+  成功 GBPJPY 2010-07 (511/1283, 12678秒)
+  失敗 GBPJPY 2010-08 (512/1283, 12698秒): afeed/GBPJPY/2010/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2010-11 (513/1283, 12719秒)
+  失敗 GBPJPY 2010-10 (514/1283, 12755秒): afeed/GBPJPY/2010/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2010-12 (515/1283, 12757秒): afeed/GBPJPY/2010/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2011-01 (516/1283, 12802秒): afeed/GBPJPY/2011/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2011-02 (517/1283, 12819秒)
+  成功 GBPJPY 2011-05 (518/1283, 12821秒)
+  成功 GBPJPY 2011-06 (519/1283, 12823秒)
+  成功 GBPJPY 2011-07 (520/1283, 12825秒)
+  失敗 GBPJPY 2011-03 (521/1283, 12827秒): afeed/GBPJPY/2011/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2011-08 (522/1283, 12828秒)
+  成功 GBPJPY 2011-09 (523/1283, 12832秒)
+  成功 GBPJPY 2011-10 (524/1283, 12834秒)
+  成功 GBPJPY 2011-04 (525/1283, 12836秒)
+  成功 GBPJPY 2011-11 (526/1283, 12844秒)
+  成功 GBPJPY 2011-12 (527/1283, 12851秒)
+  成功 GBPJPY 2012-01 (528/1283, 12858秒)
+  成功 GBPJPY 2012-03 (529/1283, 12904秒)
+  成功 GBPJPY 2012-02 (530/1283, 12928秒)
+  成功 GBPJPY 2012-04 (531/1283, 12978秒)
+  成功 GBPJPY 2012-06 (532/1283, 13011秒)
+  成功 GBPJPY 2012-08 (533/1283, 13033秒)
+  成功 GBPJPY 2012-07 (534/1283, 13038秒)
+  成功 GBPJPY 2012-09 (535/1283, 13064秒)
+  成功 GBPJPY 2012-10 (536/1283, 13069秒)
+  失敗 GBPJPY 2012-05 (537/1283, 13097秒): afeed/GBPJPY/2012/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2013-01 (538/1283, 13134秒)
+  失敗 GBPJPY 2012-11 (539/1283, 13215秒): afeed/GBPJPY/2012/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2013-02 (540/1283, 13224秒)
+  失敗 GBPJPY 2012-12 (541/1283, 13231秒): afeed/GBPJPY/2012/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2013-03 (542/1283, 13292秒): afeed/GBPJPY/2013/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2013-04 (543/1283, 13314秒): afeed/GBPJPY/2013/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2013-05 (544/1283, 13314秒): afeed/GBPJPY/2013/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2013-06 (545/1283, 13314秒)
+  成功 GBPJPY 2013-08 (546/1283, 13318秒)
+  成功 GBPJPY 2013-07 (547/1283, 13318秒)
+  成功 GBPJPY 2013-09 (548/1283, 13319秒)
+  成功 GBPJPY 2013-12 (549/1283, 13329秒)
+  成功 GBPJPY 2013-11 (550/1283, 13329秒)
+  成功 GBPJPY 2013-10 (551/1283, 13331秒)
+  成功 GBPJPY 2014-03 (552/1283, 13358秒)
+  成功 GBPJPY 2014-01 (553/1283, 13359秒)
+  成功 GBPJPY 2014-02 (554/1283, 13362秒)
+  成功 GBPJPY 2014-04 (555/1283, 13391秒)
+  成功 GBPJPY 2014-06 (556/1283, 13478秒)
+  成功 GBPJPY 2014-07 (557/1283, 13490秒)
+  成功 GBPJPY 2014-05 (558/1283, 13504秒)
+  成功 GBPJPY 2014-08 (559/1283, 13571秒)
+  成功 GBPJPY 2014-10 (560/1283, 13593秒)
+  失敗 GBPJPY 2014-09 (561/1283, 13668秒): afeed/GBPJPY/2014/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2014-12 (562/1283, 13695秒)
+  成功 GBPJPY 2014-11 (563/1283, 13754秒)
+  失敗 GBPJPY 2015-01 (564/1283, 13755秒): afeed/GBPJPY/2015/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2015-02 (565/1283, 13785秒): afeed/GBPJPY/2015/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2015-04 (566/1283, 13807秒): afeed/GBPJPY/2015/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2015-06 (567/1283, 13842秒)
+  失敗 GBPJPY 2015-03 (568/1283, 13844秒): afeed/GBPJPY/2015/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2015-08 (569/1283, 13929秒)
+  成功 GBPJPY 2015-05 (570/1283, 13959秒)
+  失敗 GBPJPY 2015-07 (571/1283, 13971秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2015-09 (572/1283, 14092秒)
+  成功 GBPJPY 2015-10 (573/1283, 14109秒)
+  失敗 GBPJPY 2015-11 (574/1283, 14136秒): /10/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2015-12 (575/1283, 14149秒)
+  成功 GBPJPY 2016-02 (576/1283, 14165秒)
+  成功 GBPJPY 2016-01 (577/1283, 14228秒)
+  失敗 GBPJPY 2016-04 (578/1283, 14236秒): afeed/GBPJPY/2016/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-03 (579/1283, 14237秒): afeed/GBPJPY/2016/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-06 (580/1283, 14293秒): afeed/GBPJPY/2016/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-05 (581/1283, 14331秒): afeed/GBPJPY/2016/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-07 (582/1283, 14344秒): afeed/GBPJPY/2016/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-08 (583/1283, 14378秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2016-09 (584/1283, 14380秒)
+  成功 GBPJPY 2016-11 (585/1283, 14465秒)
+  失敗 GBPJPY 2016-10 (586/1283, 14496秒): /09/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2016-12 (587/1283, 14525秒): py.com/datafeed/GBPJPY/2016/11/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2017-02 (588/1283, 14534秒)
+  成功 GBPJPY 2017-03 (589/1283, 14569秒)
+  失敗 GBPJPY 2017-01 (590/1283, 14609秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2017-04 (591/1283, 14614秒)
+  失敗 GBPJPY 2017-07 (592/1283, 14688秒): afeed/GBPJPY/2017/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2017-06 (593/1283, 14689秒): afeed/GBPJPY/2017/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2017-05 (594/1283, 14719秒): afeed/GBPJPY/2017/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2017-09 (595/1283, 14761秒)
+  失敗 GBPJPY 2017-10 (596/1283, 14772秒): afeed/GBPJPY/2017/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2017-08 (597/1283, 14783秒): afeed/GBPJPY/2017/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2018-01 (598/1283, 14872秒)
+  失敗 GBPJPY 2017-11 (599/1283, 14935秒): py.com/datafeed/GBPJPY/2017/10/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2017-12 (600/1283, 14973秒): py.com/datafeed/GBPJPY/2017/11/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2018-03 (601/1283, 14980秒)
+  成功 GBPJPY 2018-02 (602/1283, 15002秒)
+  成功 GBPJPY 2018-04 (603/1283, 15045秒)
+  成功 GBPJPY 2018-06 (604/1283, 15070秒)
+  成功 GBPJPY 2018-05 (605/1283, 15102秒)
+  成功 GBPJPY 2018-07 (606/1283, 15115秒)
+  失敗 GBPJPY 2018-08 (607/1283, 15148秒): afeed/GBPJPY/2018/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-10 (608/1283, 15204秒): afeed/GBPJPY/2018/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-09 (609/1283, 15204秒): afeed/GBPJPY/2018/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-11 (610/1283, 15236秒): afeed/GBPJPY/2018/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2019-02 (611/1283, 15299秒): afeed/GBPJPY/2019/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-12 (612/1283, 15309秒): afeed/GBPJPY/2018/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2019-03 (613/1283, 15370秒)
+  成功 GBPJPY 2019-01 (614/1283, 15371秒)
+  成功 GBPJPY 2019-04 (615/1283, 15376秒)
+  成功 GBPJPY 2019-05 (616/1283, 15392秒)
+  成功 GBPJPY 2019-06 (617/1283, 15394秒)
+  成功 GBPJPY 2019-07 (618/1283, 15401秒)
+  成功 GBPJPY 2019-08 (619/1283, 15414秒)
+  成功 GBPJPY 2019-10 (620/1283, 15427秒)
+  成功 GBPJPY 2019-09 (621/1283, 15430秒)
+  成功 GBPJPY 2019-12 (622/1283, 15457秒)
+  成功 GBPJPY 2020-01 (623/1283, 15468秒)
+  失敗 GBPJPY 2019-11 (624/1283, 15512秒): afeed/GBPJPY/2019/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2020-02 (625/1283, 15516秒)
+  成功 GBPJPY 2020-04 (626/1283, 15548秒)
+  失敗 GBPJPY 2020-03 (627/1283, 15566秒): afeed/GBPJPY/2020/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2020-05 (628/1283, 15585秒)
+  失敗 GBPJPY 2020-06 (629/1283, 15655秒): afeed/GBPJPY/2020/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-08 (630/1283, 15655秒): afeed/GBPJPY/2020/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-07 (631/1283, 15675秒): afeed/GBPJPY/2020/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-09 (632/1283, 15715秒): afeed/GBPJPY/2020/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2020-11 (633/1283, 15724秒)
+  成功 GBPJPY 2020-12 (634/1283, 15753秒)
+  失敗 GBPJPY 2020-10 (635/1283, 15753秒): com/datafeed/GBPJPY/2020/09/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 AUDJPY 2003-03 (636/1283, 15923秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2003-02 (637/1283, 15958秒): py.com/datafeed/AUDJPY/2003/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2003-04 (638/1283, 15961秒)
+  成功 AUDJPY 2003-01 (639/1283, 15978秒)
+  失敗 AUDJPY 2003-05 (640/1283, 16094秒): afeed/AUDJPY/2003/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2003-07 (641/1283, 16095秒): afeed/AUDJPY/2003/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2003-06 (642/1283, 16095秒)
+  失敗 AUDJPY 2003-10 (643/1283, 16163秒): afeed/AUDJPY/2003/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2003-08 (644/1283, 16193秒): afeed/AUDJPY/2003/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2003-09 (645/1283, 16199秒): afeed/AUDJPY/2003/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2003-11 (646/1283, 16208秒)
+  成功 AUDJPY 2003-12 (647/1283, 16228秒)
+  失敗 AUDJPY 2004-01 (648/1283, 16255秒): afeed/AUDJPY/2004/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-02 (649/1283, 16277秒): afeed/AUDJPY/2004/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2004-03 (650/1283, 16292秒)
+  失敗 AUDJPY 2004-05 (651/1283, 16429秒): py.com/datafeed/AUDJPY/2004/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2004-04 (652/1283, 16440秒): py.com/datafeed/AUDJPY/2004/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2004-06 (653/1283, 16441秒)
+  失敗 AUDJPY 2004-08 (654/1283, 16581秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2004-09 (655/1283, 16592秒): afeed/AUDJPY/2004/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-07 (656/1283, 16614秒): py.com/datafeed/AUDJPY/2004/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2004-10 (657/1283, 16641秒)
+  失敗 AUDJPY 2004-11 (658/1283, 16687秒): afeed/AUDJPY/2004/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2005-02 (659/1283, 16693秒)
+  成功 AUDJPY 2005-03 (660/1283, 16706秒)
+  失敗 AUDJPY 2004-12 (661/1283, 16715秒): afeed/AUDJPY/2004/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2005-04 (662/1283, 16743秒)
+  失敗 AUDJPY 2005-01 (663/1283, 16798秒): py.com/datafeed/AUDJPY/2005/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2005-06 (664/1283, 16852秒)
+  成功 AUDJPY 2005-07 (665/1283, 16855秒)
+  失敗 AUDJPY 2005-05 (666/1283, 16889秒): py.com/datafeed/AUDJPY/2005/04/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2005-09 (667/1283, 16892秒)
+  成功 AUDJPY 2005-08 (668/1283, 16931秒)
+  成功 AUDJPY 2005-10 (669/1283, 16933秒)
+  成功 AUDJPY 2005-11 (670/1283, 16936秒)
+  成功 AUDJPY 2006-02 (671/1283, 16968秒)
+  成功 AUDJPY 2005-12 (672/1283, 16973秒)
+  成功 AUDJPY 2006-01 (673/1283, 16983秒)
+  成功 AUDJPY 2006-03 (674/1283, 17015秒)
+  成功 AUDJPY 2006-05 (675/1283, 17036秒)
+  成功 AUDJPY 2006-06 (676/1283, 17072秒)
+  失敗 AUDJPY 2006-04 (677/1283, 17081秒): afeed/AUDJPY/2006/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2006-07 (678/1283, 17102秒): afeed/AUDJPY/2006/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2006-09 (679/1283, 17153秒): afeed/AUDJPY/2006/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2006-10 (680/1283, 17176秒): afeed/AUDJPY/2006/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2006-08 (681/1283, 17176秒): afeed/AUDJPY/2006/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2006-11 (682/1283, 17211秒)
+  成功 AUDJPY 2006-12 (683/1283, 17211秒)
+  成功 AUDJPY 2007-02 (684/1283, 17268秒)
+  失敗 AUDJPY 2007-01 (685/1283, 17285秒): py.com/datafeed/AUDJPY/2007/00/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2007-03 (686/1283, 17345秒)
+  成功 AUDJPY 2007-04 (687/1283, 17345秒)
+  成功 AUDJPY 2007-05 (688/1283, 17351秒)
+  成功 AUDJPY 2007-06 (689/1283, 17358秒)
+  成功 AUDJPY 2007-07 (690/1283, 17359秒)
+  成功 AUDJPY 2007-08 (691/1283, 17366秒)
+  成功 AUDJPY 2007-09 (692/1283, 17380秒)
+  成功 AUDJPY 2007-10 (693/1283, 17381秒)
+  成功 AUDJPY 2007-11 (694/1283, 17391秒)
+  成功 AUDJPY 2007-12 (695/1283, 17399秒)
+  成功 AUDJPY 2008-01 (696/1283, 17402秒)
+  成功 AUDJPY 2008-02 (697/1283, 17419秒)
+  成功 AUDJPY 2008-03 (698/1283, 17428秒)
+  成功 AUDJPY 2008-04 (699/1283, 17434秒)
+  成功 AUDJPY 2008-05 (700/1283, 17449秒)
+  成功 AUDJPY 2008-07 (701/1283, 17471秒)
+  成功 AUDJPY 2008-08 (702/1283, 17496秒)
+  成功 AUDJPY 2008-09 (703/1283, 17517秒)
+  失敗 AUDJPY 2008-06 (704/1283, 17545秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2008-10 (705/1283, 17580秒): afeed/AUDJPY/2008/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2008-12 (706/1283, 17595秒)
+  成功 AUDJPY 2008-11 (707/1283, 17611秒)
+  成功 AUDJPY 2009-01 (708/1283, 17636秒)
+  失敗 AUDJPY 2009-02 (709/1283, 17683秒): afeed/AUDJPY/2009/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2009-03 (710/1283, 17683秒): afeed/AUDJPY/2009/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2009-04 (711/1283, 17695秒)
+  成功 AUDJPY 2009-05 (712/1283, 17841秒)
+  失敗 AUDJPY 2009-07 (713/1283, 17877秒): py.com/datafeed/AUDJPY/2009/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2009-06 (714/1283, 17882秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2009-09 (715/1283, 17905秒)
+  成功 AUDJPY 2009-10 (716/1283, 17911秒)
+  成功 AUDJPY 2009-11 (717/1283, 17937秒)
+  成功 AUDJPY 2009-12 (718/1283, 17957秒)
+  失敗 AUDJPY 2009-08 (719/1283, 17957秒): afeed/AUDJPY/2009/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2010-01 (720/1283, 17987秒)
+  成功 AUDJPY 2010-04 (721/1283, 18027秒)
+  成功 AUDJPY 2010-03 (722/1283, 18104秒)
+  失敗 AUDJPY 2010-02 (723/1283, 18110秒): afeed/AUDJPY/2010/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2010-05 (724/1283, 18110秒): afeed/AUDJPY/2010/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2010-07 (725/1283, 18177秒)
+  成功 AUDJPY 2010-09 (726/1283, 18228秒)
+  成功 AUDJPY 2010-08 (727/1283, 18245秒)
+  成功 AUDJPY 2010-11 (728/1283, 18279秒)
+  成功 AUDJPY 2010-10 (729/1283, 18301秒)
+  成功 AUDJPY 2010-12 (730/1283, 18301秒)
+  失敗 AUDJPY 2010-06 (731/1283, 18323秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2011-02 (732/1283, 18325秒)
+  成功 AUDJPY 2011-01 (733/1283, 18325秒)
+  成功 AUDJPY 2011-03 (734/1283, 18351秒)
+  成功 AUDJPY 2011-05 (735/1283, 18352秒)
+  成功 AUDJPY 2011-04 (736/1283, 18355秒)
+  成功 AUDJPY 2011-08 (737/1283, 18390秒)
+  成功 AUDJPY 2011-06 (738/1283, 18397秒)
+  成功 AUDJPY 2011-09 (739/1283, 18420秒)
+  成功 AUDJPY 2011-07 (740/1283, 18426秒)
+  成功 AUDJPY 2011-10 (741/1283, 18455秒)
+  失敗 AUDJPY 2011-12 (742/1283, 18489秒): afeed/AUDJPY/2011/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2011-11 (743/1283, 18507秒)
+  成功 AUDJPY 2012-01 (744/1283, 18521秒)
+  失敗 AUDJPY 2012-02 (745/1283, 18562秒): afeed/AUDJPY/2012/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2012-03 (746/1283, 18567秒): afeed/AUDJPY/2012/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2012-04 (747/1283, 18611秒): afeed/AUDJPY/2012/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2012-06 (748/1283, 18615秒)
+  成功 AUDJPY 2012-05 (749/1283, 18629秒)
+  失敗 AUDJPY 2012-08 (750/1283, 18705秒): afeed/AUDJPY/2012/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2012-07 (751/1283, 18733秒)
+  成功 AUDJPY 2012-09 (752/1283, 18768秒)
+  成功 AUDJPY 2012-12 (753/1283, 18845秒)
+  成功 AUDJPY 2012-11 (754/1283, 18858秒)
+  成功 AUDJPY 2012-10 (755/1283, 18885秒)
+  成功 AUDJPY 2013-02 (756/1283, 18891秒)
+  成功 AUDJPY 2013-01 (757/1283, 18915秒)
+  成功 AUDJPY 2013-05 (758/1283, 18955秒)
+  成功 AUDJPY 2013-04 (759/1283, 18999秒)
+  失敗 AUDJPY 2013-03 (760/1283, 19032秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2013-06 (761/1283, 19085秒): afeed/AUDJPY/2013/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2013-08 (762/1283, 19085秒): afeed/AUDJPY/2013/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2013-07 (763/1283, 19086秒): afeed/AUDJPY/2013/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2013-09 (764/1283, 19149秒)
+  失敗 AUDJPY 2013-11 (765/1283, 19157秒): afeed/AUDJPY/2013/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2013-10 (766/1283, 19159秒): afeed/AUDJPY/2013/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2013-12 (767/1283, 19211秒)
+  成功 AUDJPY 2014-02 (768/1283, 19228秒)
+  成功 AUDJPY 2014-01 (769/1283, 19264秒)
+  成功 AUDJPY 2014-03 (770/1283, 19350秒)
+  成功 AUDJPY 2014-05 (771/1283, 19361秒)
+  失敗 AUDJPY 2014-04 (772/1283, 19378秒): py.com/datafeed/AUDJPY/2014/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2014-06 (773/1283, 19459秒)
+  成功 AUDJPY 2014-07 (774/1283, 19508秒)
+  成功 AUDJPY 2014-08 (775/1283, 19514秒)
+  失敗 AUDJPY 2014-09 (776/1283, 19551秒): afeed/AUDJPY/2014/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2014-10 (777/1283, 19573秒): afeed/AUDJPY/2014/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2014-11 (778/1283, 19574秒): afeed/AUDJPY/2014/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2015-01 (779/1283, 19644秒): afeed/AUDJPY/2015/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2014-12 (780/1283, 19648秒)
+  失敗 AUDJPY 2015-02 (781/1283, 19673秒): afeed/AUDJPY/2015/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2015-04 (782/1283, 19713秒)
+  成功 AUDJPY 2015-05 (783/1283, 19753秒)
+  失敗 AUDJPY 2015-03 (784/1283, 19760秒): py.com/datafeed/AUDJPY/2015/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2015-06 (785/1283, 19771秒)
+  失敗 AUDJPY 2015-07 (786/1283, 19895秒): py.com/datafeed/AUDJPY/2015/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2015-08 (787/1283, 19910秒): py.com/datafeed/AUDJPY/2015/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2015-09 (788/1283, 19926秒): py.com/datafeed/AUDJPY/2015/08/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2015-10 (789/1283, 20023秒): afeed/AUDJPY/2015/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2015-12 (790/1283, 20035秒)
+  成功 AUDJPY 2015-11 (791/1283, 20044秒)
+  成功 AUDJPY 2016-01 (792/1283, 20072秒)
+  失敗 AUDJPY 2016-02 (793/1283, 20096秒): afeed/AUDJPY/2016/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-03 (794/1283, 20132秒): afeed/AUDJPY/2016/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-04 (795/1283, 20157秒): afeed/AUDJPY/2016/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2016-05 (796/1283, 20158秒)
+  成功 AUDJPY 2016-06 (797/1283, 20196秒)
+  成功 AUDJPY 2016-07 (798/1283, 20204秒)
+  成功 AUDJPY 2016-08 (799/1283, 20233秒)
+  失敗 AUDJPY 2016-09 (800/1283, 20350秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2016-10 (801/1283, 20362秒): py.com/datafeed/AUDJPY/2016/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2016-12 (802/1283, 20382秒)
+  成功 AUDJPY 2017-02 (803/1283, 20415秒)
+  成功 AUDJPY 2016-11 (804/1283, 20450秒)
+  失敗 AUDJPY 2017-01 (805/1283, 20468秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2017-04 (806/1283, 20530秒): afeed/AUDJPY/2017/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-05 (807/1283, 20546秒): afeed/AUDJPY/2017/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-03 (808/1283, 20546秒): afeed/AUDJPY/2017/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-06 (809/1283, 20609秒): afeed/AUDJPY/2017/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-07 (810/1283, 20620秒): afeed/AUDJPY/2017/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-08 (811/1283, 20626秒): afeed/AUDJPY/2017/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2017-10 (812/1283, 20674秒)
+  成功 AUDJPY 2017-11 (813/1283, 20717秒)
+  失敗 AUDJPY 2017-09 (814/1283, 20859秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2017-12 (815/1283, 20881秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2018-01 (816/1283, 20901秒)
+  成功 AUDJPY 2018-03 (817/1283, 20917秒)
+  成功 AUDJPY 2018-02 (818/1283, 20991秒)
+  成功 AUDJPY 2018-05 (819/1283, 21007秒)
+  失敗 AUDJPY 2018-04 (820/1283, 21017秒): afeed/AUDJPY/2018/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2018-06 (821/1283, 21051秒)
+  失敗 AUDJPY 2018-08 (822/1283, 21070秒): afeed/AUDJPY/2018/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2018-09 (823/1283, 21090秒)
+  失敗 AUDJPY 2018-07 (824/1283, 21092秒): afeed/AUDJPY/2018/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2018-11 (825/1283, 21164秒): afeed/AUDJPY/2018/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2018-12 (826/1283, 21164秒): afeed/AUDJPY/2018/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2018-10 (827/1283, 21182秒)
+  成功 AUDJPY 2019-02 (828/1283, 21282秒)
+  失敗 AUDJPY 2019-01 (829/1283, 21304秒): /00/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2019-04 (830/1283, 21318秒)
+  成功 AUDJPY 2019-03 (831/1283, 21379秒)
+  成功 AUDJPY 2019-05 (832/1283, 21441秒)
+  成功 AUDJPY 2019-07 (833/1283, 21478秒)
+  失敗 AUDJPY 2019-06 (834/1283, 21482秒): py.com/datafeed/AUDJPY/2019/05/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2019-09 (835/1283, 21531秒): afeed/AUDJPY/2019/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2019-10 (836/1283, 21563秒): afeed/AUDJPY/2019/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2019-08 (837/1283, 21575秒): com/datafeed/AUDJPY/2019/07/ASK_candles_hour_1.bi5: The read operation timed out
+  成功 AUDJPY 2020-01 (838/1283, 21619秒)
+  成功 AUDJPY 2020-02 (839/1283, 21624秒)
+  失敗 AUDJPY 2019-11 (840/1283, 21638秒): afeed/AUDJPY/2019/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2019-12 (841/1283, 21638秒): afeed/AUDJPY/2019/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2020-03 (842/1283, 21642秒)
+  成功 AUDJPY 2020-04 (843/1283, 21685秒)
+  成功 AUDJPY 2020-05 (844/1283, 21732秒)
+  成功 AUDJPY 2020-06 (845/1283, 21738秒)
+  失敗 AUDJPY 2020-07 (846/1283, 21809秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2020-08 (847/1283, 21821秒)
+  成功 AUDJPY 2020-10 (848/1283, 21837秒)
+  成功 AUDJPY 2020-11 (849/1283, 21856秒)
+  成功 AUDJPY 2020-09 (850/1283, 21860秒)
+  成功 AUDJPY 2020-12 (851/1283, 21878秒)
+  成功 EURUSD 2003-02 (852/1283, 21897秒)
+  成功 EURUSD 2003-03 (853/1283, 21950秒)
+  成功 EURUSD 2003-01 (854/1283, 21971秒)
+  成功 EURUSD 2003-04 (855/1283, 21992秒)
+  成功 EURUSD 2003-05 (856/1283, 22003秒)
+  成功 EURUSD 2003-06 (857/1283, 22004秒)
+  成功 EURUSD 2003-07 (858/1283, 22040秒)
+  失敗 EURUSD 2003-09 (859/1283, 22099秒): afeed/EURUSD/2003/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2003-08 (860/1283, 22123秒): afeed/EURUSD/2003/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2003-10 (861/1283, 22149秒): afeed/EURUSD/2003/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2003-12 (862/1283, 22207秒)
+  失敗 EURUSD 2004-01 (863/1283, 22287秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2004-02 (864/1283, 22301秒)
+  成功 EURUSD 2003-11 (865/1283, 22304秒)
+  成功 EURUSD 2004-05 (866/1283, 22347秒)
+  成功 EURUSD 2004-03 (867/1283, 22378秒)
+  失敗 EURUSD 2004-04 (868/1283, 22427秒): /03/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2004-06 (869/1283, 22482秒)
+  成功 EURUSD 2004-07 (870/1283, 22496秒)
+  成功 EURUSD 2004-09 (871/1283, 22529秒)
+  失敗 EURUSD 2004-08 (872/1283, 22537秒): afeed/EURUSD/2004/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-10 (873/1283, 22607秒): afeed/EURUSD/2004/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2004-12 (874/1283, 22611秒)
+  成功 EURUSD 2005-02 (875/1283, 22662秒)
+  失敗 EURUSD 2004-11 (876/1283, 22671秒): com/datafeed/EURUSD/2004/10/BID_candles_hour_1.bi5: The read operation timed out
+  成功 EURUSD 2005-01 (877/1283, 22707秒)
+  失敗 EURUSD 2005-03 (878/1283, 22815秒): /02/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2005-05 (879/1283, 22850秒)
+  失敗 EURUSD 2005-04 (880/1283, 22872秒): py.com/datafeed/EURUSD/2005/03/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2005-06 (881/1283, 22872秒)
+  成功 EURUSD 2005-09 (882/1283, 22966秒)
+  失敗 EURUSD 2005-07 (883/1283, 22971秒): afeed/EURUSD/2005/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2005-08 (884/1283, 23049秒): afeed/EURUSD/2005/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2005-11 (885/1283, 23069秒): afeed/EURUSD/2005/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2005-10 (886/1283, 23072秒): afeed/EURUSD/2005/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2006-01 (887/1283, 23138秒): afeed/EURUSD/2006/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2005-12 (888/1283, 23150秒)
+  失敗 EURUSD 2006-02 (889/1283, 23220秒): /01/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2006-03 (890/1283, 23283秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2006-04 (891/1283, 23308秒): py.com/datafeed/EURUSD/2006/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2006-05 (892/1283, 23315秒)
+  成功 EURUSD 2006-06 (893/1283, 23331秒)
+  成功 EURUSD 2006-08 (894/1283, 23357秒)
+  成功 EURUSD 2006-09 (895/1283, 23374秒)
+  成功 EURUSD 2006-07 (896/1283, 23383秒)
+  成功 EURUSD 2006-10 (897/1283, 23470秒)
+  失敗 EURUSD 2006-12 (898/1283, 23493秒): afeed/EURUSD/2006/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2006-11 (899/1283, 23496秒): afeed/EURUSD/2006/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2007-03 (900/1283, 23606秒)
+  失敗 EURUSD 2007-01 (901/1283, 23611秒): com/datafeed/EURUSD/2007/00/ASK_candles_hour_1.bi5: The read operation timed out
+  失敗 EURUSD 2007-02 (902/1283, 23611秒): afeed/EURUSD/2007/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2007-05 (903/1283, 23715秒)
+  成功 EURUSD 2007-07 (904/1283, 23746秒)
+  成功 EURUSD 2007-06 (905/1283, 23751秒)
+  成功 EURUSD 2007-04 (906/1283, 23752秒)
+  成功 EURUSD 2007-09 (907/1283, 23789秒)
+  成功 EURUSD 2007-11 (908/1283, 23876秒)
+  失敗 EURUSD 2007-08 (909/1283, 23887秒): afeed/EURUSD/2007/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2007-10 (910/1283, 23907秒): afeed/EURUSD/2007/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2007-12 (911/1283, 23936秒): afeed/EURUSD/2007/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-01 (912/1283, 23940秒): afeed/EURUSD/2008/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-02 (913/1283, 23969秒): afeed/EURUSD/2008/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-03 (914/1283, 23999秒): afeed/EURUSD/2008/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-05 (915/1283, 24022秒): afeed/EURUSD/2008/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-04 (916/1283, 24038秒): afeed/EURUSD/2008/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-07 (917/1283, 24084秒): afeed/EURUSD/2008/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-06 (918/1283, 24108秒): afeed/EURUSD/2008/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-08 (919/1283, 24124秒): afeed/EURUSD/2008/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2008-09 (920/1283, 24159秒)
+  成功 EURUSD 2008-11 (921/1283, 24205秒)
+  成功 EURUSD 2009-01 (922/1283, 24250秒)
+  成功 EURUSD 2008-10 (923/1283, 24260秒)
+  成功 EURUSD 2008-12 (924/1283, 24265秒)
+  成功 EURUSD 2009-02 (925/1283, 24273秒)
+  成功 EURUSD 2009-04 (926/1283, 24402秒)
+  失敗 EURUSD 2009-03 (927/1283, 24410秒): /02/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2009-05 (928/1283, 24418秒)
+  成功 EURUSD 2009-06 (929/1283, 24429秒)
+  成功 EURUSD 2009-08 (930/1283, 24437秒)
+  成功 EURUSD 2009-07 (931/1283, 24444秒)
+  成功 EURUSD 2009-09 (932/1283, 24446秒)
+  失敗 EURUSD 2009-12 (933/1283, 24511秒): afeed/EURUSD/2009/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2009-11 (934/1283, 24513秒): afeed/EURUSD/2009/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2009-10 (935/1283, 24513秒): afeed/EURUSD/2009/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2010-01 (936/1283, 24545秒)
+  成功 EURUSD 2010-02 (937/1283, 24549秒)
+  成功 EURUSD 2010-04 (938/1283, 24553秒)
+  成功 EURUSD 2010-05 (939/1283, 24567秒)
+  成功 EURUSD 2010-06 (940/1283, 24593秒)
+  失敗 EURUSD 2010-03 (941/1283, 24616秒): com/datafeed/EURUSD/2010/02/BID_candles_hour_1.bi5: The read operation timed out
+  成功 EURUSD 2010-09 (942/1283, 24653秒)
+  失敗 EURUSD 2010-07 (943/1283, 24687秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2010-08 (944/1283, 24740秒)
+  成功 EURUSD 2010-10 (945/1283, 24764秒)
+  成功 EURUSD 2010-11 (946/1283, 24788秒)
+  成功 EURUSD 2011-02 (947/1283, 24818秒)
+  成功 EURUSD 2011-01 (948/1283, 24857秒)
+  成功 EURUSD 2010-12 (949/1283, 24867秒)
+  成功 EURUSD 2011-03 (950/1283, 24925秒)
+  失敗 EURUSD 2011-04 (951/1283, 24935秒): afeed/EURUSD/2011/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2011-05 (952/1283, 24967秒): afeed/EURUSD/2011/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2011-07 (953/1283, 24988秒): afeed/EURUSD/2011/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2011-06 (954/1283, 25018秒)
+  失敗 EURUSD 2011-08 (955/1283, 25022秒): afeed/EURUSD/2011/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2011-09 (956/1283, 25059秒): afeed/EURUSD/2011/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2011-10 (957/1283, 25112秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2011-11 (958/1283, 25120秒)
+  成功 EURUSD 2011-12 (959/1283, 25178秒)
+  成功 EURUSD 2012-03 (960/1283, 25224秒)
+  失敗 EURUSD 2012-02 (961/1283, 25283秒): /01/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2012-01 (962/1283, 25387秒): /00/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2012-04 (963/1283, 25425秒): afeed/EURUSD/2012/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-05 (964/1283, 25441秒): afeed/EURUSD/2012/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-06 (965/1283, 25442秒): afeed/EURUSD/2012/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-09 (966/1283, 25502秒): afeed/EURUSD/2012/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2012-07 (967/1283, 25510秒)
+  失敗 EURUSD 2012-08 (968/1283, 25539秒): afeed/EURUSD/2012/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2012-10 (969/1283, 25566秒)
+  成功 EURUSD 2012-11 (970/1283, 25586秒)
+  成功 EURUSD 2012-12 (971/1283, 25601秒)
+  成功 EURUSD 2013-03 (972/1283, 25726秒)
+  成功 EURUSD 2013-01 (973/1283, 25747秒)
+  成功 EURUSD 2013-02 (974/1283, 25771秒)
+  成功 EURUSD 2013-05 (975/1283, 25790秒)
+  成功 EURUSD 2013-07 (976/1283, 25853秒)
+  失敗 EURUSD 2013-04 (977/1283, 25867秒): afeed/EURUSD/2013/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2013-08 (978/1283, 25916秒): afeed/EURUSD/2013/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2013-06 (979/1283, 25918秒): afeed/EURUSD/2013/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2013-09 (980/1283, 25920秒): afeed/EURUSD/2013/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2013-12 (981/1283, 26002秒): afeed/EURUSD/2013/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2013-10 (982/1283, 26003秒)
+  成功 EURUSD 2013-11 (983/1283, 26058秒)
+  成功 EURUSD 2014-02 (984/1283, 26095秒)
+  成功 EURUSD 2014-01 (985/1283, 26151秒)
+  成功 EURUSD 2014-03 (986/1283, 26164秒)
+  成功 EURUSD 2014-06 (987/1283, 26220秒)
+  成功 EURUSD 2014-05 (988/1283, 26222秒)
+  失敗 EURUSD 2014-04 (989/1283, 26263秒): py.com/datafeed/EURUSD/2014/03/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2014-08 (990/1283, 26334秒)
+  成功 EURUSD 2014-09 (991/1283, 26372秒)
+  成功 EURUSD 2014-07 (992/1283, 26384秒)
+  成功 EURUSD 2014-10 (993/1283, 26387秒)
+  失敗 EURUSD 2014-11 (994/1283, 26433秒): afeed/EURUSD/2014/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2014-12 (995/1283, 26465秒): afeed/EURUSD/2014/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2015-01 (996/1283, 26481秒)
+  失敗 EURUSD 2015-02 (997/1283, 26519秒): afeed/EURUSD/2015/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2015-03 (998/1283, 26545秒)
+  成功 EURUSD 2015-05 (999/1283, 26621秒)
+  失敗 EURUSD 2015-04 (1000/1283, 26637秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2015-06 (1001/1283, 26740秒): py.com/datafeed/EURUSD/2015/05/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2015-07 (1002/1283, 26788秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2015-08 (1003/1283, 26814秒)
+  成功 EURUSD 2015-09 (1004/1283, 26821秒)
+  成功 EURUSD 2015-10 (1005/1283, 26834秒)
+  成功 EURUSD 2015-12 (1006/1283, 26855秒)
+  成功 EURUSD 2016-01 (1007/1283, 26904秒)
+  失敗 EURUSD 2015-11 (1008/1283, 26904秒): afeed/EURUSD/2015/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2016-04 (1009/1283, 26963秒): afeed/EURUSD/2016/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2016-03 (1010/1283, 27000秒): afeed/EURUSD/2016/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2016-02 (1011/1283, 27000秒): afeed/EURUSD/2016/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2016-05 (1012/1283, 27044秒)
+  成功 EURUSD 2016-06 (1013/1283, 27139秒)
+  成功 EURUSD 2016-07 (1014/1283, 27146秒)
+  成功 EURUSD 2016-09 (1015/1283, 27174秒)
+  成功 EURUSD 2016-10 (1016/1283, 27186秒)
+  成功 EURUSD 2016-08 (1017/1283, 27201秒)
+  成功 EURUSD 2017-01 (1018/1283, 27244秒)
+  成功 EURUSD 2016-12 (1019/1283, 27247秒)
+  成功 EURUSD 2016-11 (1020/1283, 27248秒)
+  成功 EURUSD 2017-02 (1021/1283, 27280秒)
+  成功 EURUSD 2017-04 (1022/1283, 27307秒)
+  成功 EURUSD 2017-03 (1023/1283, 27307秒)
+  成功 EURUSD 2017-05 (1024/1283, 27325秒)
+  成功 EURUSD 2017-06 (1025/1283, 27343秒)
+  成功 EURUSD 2017-07 (1026/1283, 27345秒)
+  失敗 EURUSD 2017-08 (1027/1283, 27408秒): afeed/EURUSD/2017/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2017-10 (1028/1283, 27408秒): afeed/EURUSD/2017/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2017-09 (1029/1283, 27408秒): afeed/EURUSD/2017/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2018-01 (1030/1283, 27465秒)
+  成功 EURUSD 2018-02 (1031/1283, 27482秒)
+  成功 EURUSD 2017-12 (1032/1283, 27489秒)
+  成功 EURUSD 2017-11 (1033/1283, 27492秒)
+  成功 EURUSD 2018-04 (1034/1283, 27566秒)
+  成功 EURUSD 2018-03 (1035/1283, 27621秒)
+  失敗 EURUSD 2018-05 (1036/1283, 27670秒): /04/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2018-07 (1037/1283, 27727秒)
+  失敗 EURUSD 2018-06 (1038/1283, 27730秒): py.com/datafeed/EURUSD/2018/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2018-09 (1039/1283, 27755秒)
+  成功 EURUSD 2018-10 (1040/1283, 27766秒)
+  失敗 EURUSD 2018-08 (1041/1283, 27775秒): afeed/EURUSD/2018/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2018-11 (1042/1283, 27786秒)
+  成功 EURUSD 2018-12 (1043/1283, 27849秒)
+  失敗 EURUSD 2019-02 (1044/1283, 27853秒): afeed/EURUSD/2019/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2019-01 (1045/1283, 27864秒)
+  成功 EURUSD 2019-05 (1046/1283, 27914秒)
+  成功 EURUSD 2019-03 (1047/1283, 27914秒)
+  成功 EURUSD 2019-04 (1048/1283, 27941秒)
+  成功 EURUSD 2019-07 (1049/1283, 27974秒)
+  成功 EURUSD 2019-06 (1050/1283, 27996秒)
+  失敗 EURUSD 2019-10 (1051/1283, 28120秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2019-11 (1052/1283, 28148秒)
+  成功 EURUSD 2019-09 (1053/1283, 28149秒)
+  失敗 EURUSD 2019-08 (1054/1283, 28170秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2020-01 (1055/1283, 28191秒)
+  成功 EURUSD 2020-02 (1056/1283, 28229秒)
+  成功 EURUSD 2020-03 (1057/1283, 28244秒)
+  成功 EURUSD 2019-12 (1058/1283, 28291秒)
+  成功 EURUSD 2020-04 (1059/1283, 28320秒)
+  成功 EURUSD 2020-06 (1060/1283, 28330秒)
+  失敗 EURUSD 2020-05 (1061/1283, 28341秒): afeed/EURUSD/2020/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-07 (1062/1283, 28405秒): afeed/EURUSD/2020/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-09 (1063/1283, 28409秒): afeed/EURUSD/2020/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-08 (1064/1283, 28450秒): afeed/EURUSD/2020/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-11 (1065/1283, 28472秒): afeed/EURUSD/2020/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-10 (1066/1283, 28483秒): afeed/EURUSD/2020/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2003-01 (1067/1283, 28635秒)
+  成功 GBPUSD 2003-03 (1068/1283, 28684秒)
+  失敗 GBPUSD 2003-02 (1069/1283, 28777秒): py.com/datafeed/GBPUSD/2003/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2020-12 (1070/1283, 28783秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2003-04 (1071/1283, 28783秒)
+  成功 GBPUSD 2003-05 (1072/1283, 28824秒)
+  失敗 GBPUSD 2003-07 (1073/1283, 28839秒): afeed/GBPUSD/2003/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-06 (1074/1283, 28853秒): afeed/GBPUSD/2003/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-08 (1075/1283, 28883秒): afeed/GBPUSD/2003/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-09 (1076/1283, 28909秒): afeed/GBPUSD/2003/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-10 (1077/1283, 28932秒): afeed/GBPUSD/2003/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2004-01 (1078/1283, 28933秒)
+  成功 GBPUSD 2004-02 (1079/1283, 28935秒)
+  成功 GBPUSD 2004-03 (1080/1283, 28937秒)
+  成功 GBPUSD 2004-04 (1081/1283, 28939秒)
+  成功 GBPUSD 2004-05 (1082/1283, 28940秒)
+  成功 GBPUSD 2004-06 (1083/1283, 28942秒)
+  成功 GBPUSD 2004-07 (1084/1283, 28945秒)
+  成功 GBPUSD 2003-12 (1085/1283, 28949秒)
+  成功 GBPUSD 2004-08 (1086/1283, 28952秒)
+  失敗 GBPUSD 2003-11 (1087/1283, 28952秒): afeed/GBPUSD/2003/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2004-09 (1088/1283, 28974秒)
+  成功 GBPUSD 2004-11 (1089/1283, 28986秒)
+  成功 GBPUSD 2004-12 (1090/1283, 29064秒)
+  失敗 GBPUSD 2004-10 (1091/1283, 29104秒): /09/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2005-03 (1092/1283, 29227秒): afeed/GBPUSD/2005/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2005-01 (1093/1283, 29238秒)
+  成功 GBPUSD 2005-02 (1094/1283, 29242秒)
+  成功 GBPUSD 2005-04 (1095/1283, 29263秒)
+  成功 GBPUSD 2005-06 (1096/1283, 29271秒)
+  成功 GBPUSD 2005-05 (1097/1283, 29296秒)
+  成功 GBPUSD 2005-08 (1098/1283, 29304秒)
+  失敗 GBPUSD 2005-07 (1099/1283, 29338秒): afeed/GBPUSD/2005/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2005-09 (1100/1283, 29377秒): afeed/GBPUSD/2005/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2005-10 (1101/1283, 29411秒): afeed/GBPUSD/2005/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2005-11 (1102/1283, 29475秒): afeed/GBPUSD/2005/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2005-12 (1103/1283, 29492秒)
+  失敗 GBPUSD 2006-01 (1104/1283, 29499秒): afeed/GBPUSD/2006/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2006-03 (1105/1283, 29628秒): py.com/datafeed/GBPUSD/2006/02/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2006-02 (1106/1283, 29644秒): py.com/datafeed/GBPUSD/2006/01/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2006-04 (1107/1283, 29766秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2006-06 (1108/1283, 29792秒)
+  失敗 GBPUSD 2006-05 (1109/1283, 29797秒): py.com/datafeed/GBPUSD/2006/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2006-08 (1110/1283, 29861秒): afeed/GBPUSD/2006/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2006-09 (1111/1283, 29877秒): afeed/GBPUSD/2006/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2006-07 (1112/1283, 29888秒): afeed/GBPUSD/2006/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2006-10 (1113/1283, 29914秒): afeed/GBPUSD/2006/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2006-11 (1114/1283, 29932秒)
+  成功 GBPUSD 2007-02 (1115/1283, 29935秒)
+  成功 GBPUSD 2007-03 (1116/1283, 29940秒)
+  成功 GBPUSD 2007-04 (1117/1283, 29949秒)
+  成功 GBPUSD 2007-01 (1118/1283, 29971秒)
+  失敗 GBPUSD 2006-12 (1119/1283, 29977秒): afeed/GBPUSD/2006/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2007-05 (1120/1283, 29977秒)
+  失敗 GBPUSD 2007-06 (1121/1283, 30096秒): /05/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2007-09 (1122/1283, 30187秒)
+  失敗 GBPUSD 2007-08 (1123/1283, 30226秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2007-07 (1124/1283, 30235秒): py.com/datafeed/GBPUSD/2007/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2007-11 (1125/1283, 30276秒)
+  成功 GBPUSD 2007-12 (1126/1283, 30277秒)
+  失敗 GBPUSD 2007-10 (1127/1283, 30314秒): afeed/GBPUSD/2007/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2008-02 (1128/1283, 30360秒): afeed/GBPUSD/2008/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2008-01 (1129/1283, 30390秒): afeed/GBPUSD/2008/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2008-05 (1130/1283, 30447秒)
+  失敗 GBPUSD 2008-03 (1131/1283, 30449秒): afeed/GBPUSD/2008/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2008-04 (1132/1283, 30478秒): afeed/GBPUSD/2008/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2008-07 (1133/1283, 30557秒): py.com/datafeed/GBPUSD/2008/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2008-06 (1134/1283, 30596秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2008-09 (1135/1283, 30626秒)
+  失敗 GBPUSD 2008-08 (1136/1283, 30655秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2008-12 (1137/1283, 30739秒)
+  失敗 GBPUSD 2008-11 (1138/1283, 30767秒): /10/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2008-10 (1139/1283, 30772秒)
+  失敗 GBPUSD 2009-01 (1140/1283, 30837秒): afeed/GBPUSD/2009/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2009-03 (1141/1283, 30863秒): afeed/GBPUSD/2009/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2009-02 (1142/1283, 30881秒): afeed/GBPUSD/2009/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2009-04 (1143/1283, 30901秒)
+  成功 GBPUSD 2009-05 (1144/1283, 30941秒)
+  失敗 GBPUSD 2009-06 (1145/1283, 30964秒): afeed/GBPUSD/2009/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2009-07 (1146/1283, 30966秒): afeed/GBPUSD/2009/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2009-08 (1147/1283, 31025秒): afeed/GBPUSD/2009/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2009-09 (1148/1283, 31098秒)
+  成功 GBPUSD 2009-10 (1149/1283, 31152秒)
+  成功 GBPUSD 2009-11 (1150/1283, 31237秒)
+  成功 GBPUSD 2010-01 (1151/1283, 31245秒)
+  成功 GBPUSD 2010-03 (1152/1283, 31278秒)
+  成功 GBPUSD 2009-12 (1153/1283, 31297秒)
+  成功 GBPUSD 2010-04 (1154/1283, 31306秒)
+  失敗 GBPUSD 2010-02 (1155/1283, 31382秒): afeed/GBPUSD/2010/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2010-05 (1156/1283, 31382秒): afeed/GBPUSD/2010/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2010-06 (1157/1283, 31436秒): afeed/GBPUSD/2010/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2010-08 (1158/1283, 31449秒): afeed/GBPUSD/2010/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2010-07 (1159/1283, 31452秒): afeed/GBPUSD/2010/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2010-10 (1160/1283, 31486秒)
+  失敗 GBPUSD 2010-09 (1161/1283, 31634秒): py.com/datafeed/GBPUSD/2010/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2010-12 (1162/1283, 31637秒)
+  失敗 GBPUSD 2010-11 (1163/1283, 31640秒): py.com/datafeed/GBPUSD/2010/10/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2011-03 (1164/1283, 31679秒)
+  成功 GBPUSD 2011-01 (1165/1283, 31689秒)
+  成功 GBPUSD 2011-02 (1166/1283, 31690秒)
+  成功 GBPUSD 2011-04 (1167/1283, 31713秒)
+  成功 GBPUSD 2011-05 (1168/1283, 31718秒)
+  成功 GBPUSD 2011-06 (1169/1283, 31727秒)
+  成功 GBPUSD 2011-07 (1170/1283, 31749秒)
+  成功 GBPUSD 2011-08 (1171/1283, 31789秒)
+  失敗 GBPUSD 2011-09 (1172/1283, 31794秒): afeed/GBPUSD/2011/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2011-10 (1173/1283, 31843秒)
+  失敗 GBPUSD 2011-11 (1174/1283, 31893秒): com/datafeed/GBPUSD/2011/10/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 GBPUSD 2011-12 (1175/1283, 31921秒): afeed/GBPUSD/2011/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2012-01 (1176/1283, 31941秒): afeed/GBPUSD/2012/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2012-02 (1177/1283, 31963秒): afeed/GBPUSD/2012/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2012-04 (1178/1283, 31991秒)
+  成功 GBPUSD 2012-06 (1179/1283, 32045秒)
+  失敗 GBPUSD 2012-03 (1180/1283, 32088秒): /02/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2012-05 (1181/1283, 32090秒): /04/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2012-07 (1182/1283, 32139秒)
+  成功 GBPUSD 2012-10 (1183/1283, 32211秒)
+  失敗 GBPUSD 2012-08 (1184/1283, 32250秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2012-09 (1185/1283, 32286秒)
+  成功 GBPUSD 2012-11 (1186/1283, 32295秒)
+  失敗 GBPUSD 2012-12 (1187/1283, 32303秒): afeed/GBPUSD/2012/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-02 (1188/1283, 32349秒): afeed/GBPUSD/2013/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-01 (1189/1283, 32365秒): afeed/GBPUSD/2013/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-03 (1190/1283, 32386秒): afeed/GBPUSD/2013/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-04 (1191/1283, 32418秒): afeed/GBPUSD/2013/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-06 (1192/1283, 32442秒): afeed/GBPUSD/2013/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2013-08 (1193/1283, 32499秒)
+  失敗 GBPUSD 2013-05 (1194/1283, 32503秒): py.com/datafeed/GBPUSD/2013/04/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2013-10 (1195/1283, 32595秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2013-07 (1196/1283, 32637秒): py.com/datafeed/GBPUSD/2013/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2013-09 (1197/1283, 32668秒): py.com/datafeed/GBPUSD/2013/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2013-12 (1198/1283, 32744秒)
+  失敗 GBPUSD 2013-11 (1199/1283, 32780秒): py.com/datafeed/GBPUSD/2013/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2014-01 (1200/1283, 32834秒)
+  失敗 GBPUSD 2014-02 (1201/1283, 32847秒): afeed/GBPUSD/2014/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2014-03 (1202/1283, 32853秒): afeed/GBPUSD/2014/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2014-04 (1203/1283, 32889秒)
+  成功 GBPUSD 2014-07 (1204/1283, 32891秒)
+  成功 GBPUSD 2014-08 (1205/1283, 32893秒)
+  成功 GBPUSD 2014-09 (1206/1283, 32894秒)
+  成功 GBPUSD 2014-10 (1207/1283, 32897秒)
+  成功 GBPUSD 2014-06 (1208/1283, 32900秒)
+  成功 GBPUSD 2014-11 (1209/1283, 32901秒)
+  成功 GBPUSD 2014-12 (1210/1283, 32907秒)
+  成功 GBPUSD 2015-01 (1211/1283, 32908秒)
+  成功 GBPUSD 2015-02 (1212/1283, 32930秒)
+  失敗 GBPUSD 2014-05 (1213/1283, 32937秒): afeed/GBPUSD/2014/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2015-03 (1214/1283, 32939秒)
+  成功 GBPUSD 2015-06 (1215/1283, 32985秒)
+  成功 GBPUSD 2015-05 (1216/1283, 33102秒)
+  成功 GBPUSD 2015-04 (1217/1283, 33129秒)
+  成功 GBPUSD 2015-08 (1218/1283, 33133秒)
+  成功 GBPUSD 2015-09 (1219/1283, 33189秒)
+  成功 GBPUSD 2015-10 (1220/1283, 33189秒)
+  成功 GBPUSD 2015-07 (1221/1283, 33193秒)
+  成功 GBPUSD 2015-11 (1222/1283, 33212秒)
+  成功 GBPUSD 2015-12 (1223/1283, 33215秒)
+  失敗 GBPUSD 2016-03 (1224/1283, 33270秒): afeed/GBPUSD/2016/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2016-02 (1225/1283, 33270秒): afeed/GBPUSD/2016/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2016-01 (1226/1283, 33294秒): afeed/GBPUSD/2016/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2016-04 (1227/1283, 33313秒)
+  失敗 GBPUSD 2016-06 (1228/1283, 33360秒): afeed/GBPUSD/2016/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2016-05 (1229/1283, 33360秒): afeed/GBPUSD/2016/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2016-07 (1230/1283, 33386秒): afeed/GBPUSD/2016/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2016-09 (1231/1283, 33407秒)
+  失敗 GBPUSD 2016-08 (1232/1283, 33458秒): com/datafeed/GBPUSD/2016/07/BID_candles_hour_1.bi5: The read operation timed out
+  成功 GBPUSD 2016-11 (1233/1283, 33464秒)
+  失敗 GBPUSD 2016-10 (1234/1283, 33512秒): py.com/datafeed/GBPUSD/2016/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2016-12 (1235/1283, 33576秒)
+  失敗 GBPUSD 2017-01 (1236/1283, 33623秒): py.com/datafeed/GBPUSD/2017/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2017-02 (1237/1283, 33662秒): py.com/datafeed/GBPUSD/2017/01/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2017-03 (1238/1283, 33750秒): py.com/datafeed/GBPUSD/2017/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2017-05 (1239/1283, 33764秒)
+  失敗 GBPUSD 2017-04 (1240/1283, 33764秒): /03/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2017-07 (1241/1283, 33833秒): afeed/GBPUSD/2017/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2017-08 (1242/1283, 33866秒): afeed/GBPUSD/2017/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2017-06 (1243/1283, 33866秒): afeed/GBPUSD/2017/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2017-09 (1244/1283, 33887秒): afeed/GBPUSD/2017/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2017-12 (1245/1283, 33938秒)
+  失敗 GBPUSD 2017-11 (1246/1283, 33952秒): /10/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2018-02 (1247/1283, 34017秒)
+  成功 GBPUSD 2018-01 (1248/1283, 34050秒)
+  成功 GBPUSD 2018-03 (1249/1283, 34062秒)
+  成功 GBPUSD 2017-10 (1250/1283, 34073秒)
+  成功 GBPUSD 2018-04 (1251/1283, 34087秒)
+  成功 GBPUSD 2018-05 (1252/1283, 34098秒)
+  成功 GBPUSD 2018-06 (1253/1283, 34119秒)
+  成功 GBPUSD 2018-08 (1254/1283, 34138秒)
+  成功 GBPUSD 2018-09 (1255/1283, 34250秒)
+  失敗 GBPUSD 2018-07 (1256/1283, 34270秒): afeed/GBPUSD/2018/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2018-10 (1257/1283, 34287秒)
+  成功 GBPUSD 2018-11 (1258/1283, 34314秒)
+  成功 GBPUSD 2018-12 (1259/1283, 34339秒)
+  失敗 GBPUSD 2019-01 (1260/1283, 34380秒): afeed/GBPUSD/2019/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2019-03 (1261/1283, 34403秒)
+  失敗 GBPUSD 2019-02 (1262/1283, 34445秒): afeed/GBPUSD/2019/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2019-04 (1263/1283, 34492秒)
+  失敗 GBPUSD 2019-05 (1264/1283, 34513秒): /04/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2019-06 (1265/1283, 34571秒)
+  成功 GBPUSD 2019-09 (1266/1283, 34665秒)
+  失敗 GBPUSD 2019-07 (1267/1283, 34665秒): py.com/datafeed/GBPUSD/2019/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2019-08 (1268/1283, 34699秒): py.com/datafeed/GBPUSD/2019/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2019-10 (1269/1283, 34715秒)
+  成功 GBPUSD 2019-11 (1270/1283, 34730秒)
+  失敗 GBPUSD 2019-12 (1271/1283, 34757秒): afeed/GBPUSD/2019/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-02 (1272/1283, 34829秒): afeed/GBPUSD/2020/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-01 (1273/1283, 34829秒): afeed/GBPUSD/2020/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-03 (1274/1283, 34856秒): afeed/GBPUSD/2020/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2020-05 (1275/1283, 34871秒)
+  成功 GBPUSD 2020-06 (1276/1283, 34881秒)
+  失敗 GBPUSD 2020-04 (1277/1283, 34882秒): afeed/GBPUSD/2020/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2020-07 (1278/1283, 34892秒)
+  成功 GBPUSD 2020-08 (1279/1283, 34918秒)
+  成功 GBPUSD 2020-10 (1280/1283, 34945秒)
+  成功 GBPUSD 2020-09 (1281/1283, 34957秒)
+  成功 GBPUSD 2020-12 (1282/1283, 35125秒)
+  成功 GBPUSD 2020-11 (1283/1283, 35140秒)
+[USDJPY] 終了: 取得 150か月 / 失敗 53か月
+[EURJPY] 終了: 取得 141か月 / 失敗 75か月
+[GBPJPY] 終了: 取得 149か月 / 失敗 67か月
+[AUDJPY] 終了: 取得 133か月 / 失敗 83か月
+[EURUSD] 終了: 取得 132か月 / 失敗 84か月
+[GBPUSD] 終了: 取得 118か月 / 失敗 98か月
+未取得 460か月(同時3本)
+  失敗 USDJPY 2005-01 (1/460, 85秒): afeed/USDJPY/2005/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2004-08 (2/460, 121秒): afeed/USDJPY/2004/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2003-02 (3/460, 121秒): afeed/USDJPY/2003/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2005-10 (4/460, 159秒): afeed/USDJPY/2005/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2006-01 (5/460, 175秒)
+  失敗 USDJPY 2005-12 (6/460, 267秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2006-09 (7/460, 290秒)
+  失敗 USDJPY 2006-03 (8/460, 325秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2006-11 (9/460, 349秒)
+  成功 USDJPY 2009-04 (10/460, 358秒)
+  失敗 USDJPY 2009-03 (11/460, 374秒): afeed/USDJPY/2009/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2009-06 (12/460, 396秒)
+  成功 USDJPY 2009-10 (13/460, 400秒)
+  成功 USDJPY 2010-03 (14/460, 427秒)
+  成功 USDJPY 2009-05 (15/460, 427秒)
+  成功 USDJPY 2010-02 (16/460, 434秒)
+  成功 USDJPY 2010-05 (17/460, 458秒)
+  成功 USDJPY 2010-10 (18/460, 469秒)
+  成功 USDJPY 2010-06 (19/460, 473秒)
+  失敗 USDJPY 2012-05 (20/460, 535秒): afeed/USDJPY/2012/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2012-02 (21/460, 564秒): afeed/USDJPY/2012/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-09 (22/460, 580秒): afeed/USDJPY/2013/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-10 (23/460, 612秒): afeed/USDJPY/2013/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-11 (24/460, 670秒): afeed/USDJPY/2013/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-12 (25/460, 670秒): afeed/USDJPY/2013/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2014-01 (26/460, 692秒): afeed/USDJPY/2014/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2014-06 (27/460, 766秒)
+  失敗 USDJPY 2014-05 (28/460, 818秒): py.com/datafeed/USDJPY/2014/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2014-09 (29/460, 858秒)
+  失敗 USDJPY 2014-07 (30/460, 862秒): py.com/datafeed/USDJPY/2014/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2014-08 (31/460, 882秒)
+  成功 USDJPY 2015-02 (32/460, 904秒)
+  成功 USDJPY 2016-07 (33/460, 935秒)
+  成功 USDJPY 2016-08 (34/460, 946秒)
+  失敗 USDJPY 2016-06 (35/460, 946秒): afeed/USDJPY/2016/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-05 (36/460, 1019秒): afeed/USDJPY/2017/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2016-12 (37/460, 1019秒): afeed/USDJPY/2016/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-08 (38/460, 1107秒): afeed/USDJPY/2017/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2016-09 (39/460, 1107秒): afeed/USDJPY/2016/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-09 (40/460, 1133秒): afeed/USDJPY/2017/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-11 (41/460, 1211秒): py.com/datafeed/USDJPY/2017/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2018-01 (42/460, 1257秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2017-10 (43/460, 1292秒): py.com/datafeed/USDJPY/2017/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2019-01 (44/460, 1363秒)
+  失敗 USDJPY 2018-06 (45/460, 1383秒): py.com/datafeed/USDJPY/2018/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2018-12 (46/460, 1389秒): py.com/datafeed/USDJPY/2018/11/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2019-10 (47/460, 1508秒): afeed/USDJPY/2019/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2019-03 (48/460, 1566秒)
+  失敗 USDJPY 2019-02 (49/460, 1570秒): afeed/USDJPY/2019/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2020-04 (50/460, 1617秒): afeed/USDJPY/2020/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2020-07 (51/460, 1708秒)
+  失敗 USDJPY 2020-08 (52/460, 1789秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2020-09 (53/460, 1851秒): py.com/datafeed/USDJPY/2020/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2003-09 (54/460, 1855秒)
+  成功 EURJPY 2003-12 (55/460, 1880秒)
+  失敗 EURJPY 2004-01 (56/460, 1924秒): afeed/EURJPY/2004/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2004-03 (57/460, 1931秒): afeed/EURJPY/2004/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-04 (58/460, 1932秒): afeed/EURJPY/2005/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-06 (59/460, 1992秒): afeed/EURJPY/2005/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-05 (60/460, 1996秒): afeed/EURJPY/2005/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2006-10 (61/460, 2050秒): afeed/EURJPY/2006/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2006-06 (62/460, 2053秒): afeed/EURJPY/2006/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2007-02 (63/460, 2113秒): afeed/EURJPY/2007/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2007-03 (64/460, 2189秒)
+  成功 EURJPY 2007-04 (65/460, 2200秒)
+  成功 EURJPY 2007-05 (66/460, 2271秒)
+  成功 EURJPY 2007-09 (67/460, 2295秒)
+  成功 EURJPY 2008-06 (68/460, 2337秒)
+  成功 EURJPY 2008-08 (69/460, 2379秒)
+  失敗 EURJPY 2008-07 (70/460, 2447秒): py.com/datafeed/EURJPY/2008/06/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2008-09 (71/460, 2501秒): afeed/EURJPY/2008/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2008-10 (72/460, 2509秒)
+  失敗 EURJPY 2008-11 (73/460, 2583秒): afeed/EURJPY/2008/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2009-10 (74/460, 2619秒): afeed/EURJPY/2009/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2009-01 (75/460, 2619秒): afeed/EURJPY/2009/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2009-12 (76/460, 2640秒): afeed/EURJPY/2009/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2010-01 (77/460, 2731秒): py.com/datafeed/EURJPY/2010/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2010-02 (78/460, 2750秒): /01/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURJPY 2010-10 (79/460, 2770秒)
+  失敗 EURJPY 2010-03 (80/460, 2811秒): py.com/datafeed/EURJPY/2010/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2011-01 (81/460, 2915秒)
+  成功 EURJPY 2011-02 (82/460, 2942秒)
+  成功 EURJPY 2011-03 (83/460, 2959秒)
+  成功 EURJPY 2010-12 (84/460, 2972秒)
+  失敗 EURJPY 2011-08 (85/460, 3045秒): afeed/EURJPY/2011/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2011-05 (86/460, 3047秒): afeed/EURJPY/2011/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2011-06 (87/460, 3047秒): afeed/EURJPY/2011/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2011-11 (88/460, 3097秒)
+  成功 EURJPY 2011-10 (89/460, 3127秒)
+  失敗 EURJPY 2012-06 (90/460, 3160秒): afeed/EURJPY/2012/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2012-08 (91/460, 3176秒)
+  失敗 EURJPY 2012-10 (92/460, 3281秒): py.com/datafeed/EURJPY/2012/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2012-11 (93/460, 3347秒): py.com/datafeed/EURJPY/2012/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURJPY 2012-09 (94/460, 3357秒): py.com/datafeed/EURJPY/2012/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2013-10 (95/460, 3395秒)
+  成功 EURJPY 2013-07 (96/460, 3405秒)
+  成功 EURJPY 2014-03 (97/460, 3432秒)
+  失敗 EURJPY 2013-03 (98/460, 3486秒): afeed/EURJPY/2013/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-12 (99/460, 3487秒): afeed/EURJPY/2013/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-04 (100/460, 3507秒): afeed/EURJPY/2014/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-06 (101/460, 3561秒): afeed/EURJPY/2014/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-07 (102/460, 3561秒): afeed/EURJPY/2014/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-09 (103/460, 3577秒): afeed/EURJPY/2014/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-11 (104/460, 3642秒): afeed/EURJPY/2014/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2014-10 (105/460, 3649秒)
+  失敗 EURJPY 2014-12 (106/460, 3650秒): afeed/EURJPY/2014/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2016-01 (107/460, 3799秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2015-12 (108/460, 3803秒): py.com/datafeed/EURJPY/2015/11/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2016-03 (109/460, 3826秒)
+  失敗 EURJPY 2015-05 (110/460, 3827秒): py.com/datafeed/EURJPY/2015/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2016-10 (111/460, 3851秒)
+  成功 EURJPY 2016-04 (112/460, 3855秒)
+  成功 EURJPY 2016-12 (113/460, 3878秒)
+  成功 EURJPY 2017-05 (114/460, 3930秒)
+  失敗 EURJPY 2017-02 (115/460, 3944秒): afeed/EURJPY/2017/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-01 (116/460, 3949秒): afeed/EURJPY/2017/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-06 (117/460, 4003秒)
+  失敗 EURJPY 2017-08 (118/460, 4005秒): afeed/EURJPY/2017/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-09 (119/460, 4027秒): afeed/EURJPY/2017/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2018-04 (120/460, 4073秒): afeed/EURJPY/2018/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2019-06 (121/460, 4101秒): afeed/EURJPY/2019/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2019-07 (122/460, 4150秒): afeed/EURJPY/2019/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2018-03 (123/460, 4161秒)
+  失敗 EURJPY 2019-08 (124/460, 4190秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2020-08 (125/460, 4321秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2019-09 (126/460, 4338秒): py.com/datafeed/EURJPY/2019/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2020-10 (127/460, 4344秒)
+  成功 GBPJPY 2004-06 (128/460, 4403秒)
+  失敗 EURJPY 2020-11 (129/460, 4452秒): py.com/datafeed/EURJPY/2020/10/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2003-01 (130/460, 4479秒): afeed/GBPJPY/2003/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2004-08 (131/460, 4521秒): afeed/GBPJPY/2004/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2004-10 (132/460, 4535秒)
+  失敗 GBPJPY 2004-07 (133/460, 4613秒): afeed/GBPJPY/2004/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2005-02 (134/460, 4646秒)
+  失敗 GBPJPY 2005-03 (135/460, 4650秒): afeed/GBPJPY/2005/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2006-03 (136/460, 4672秒): afeed/GBPJPY/2006/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2007-05 (137/460, 4693秒)
+  失敗 GBPJPY 2007-06 (138/460, 4791秒): py.com/datafeed/GBPJPY/2007/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2007-08 (139/460, 4803秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2008-08 (140/460, 4816秒)
+  成功 GBPJPY 2008-11 (141/460, 4838秒)
+  失敗 GBPJPY 2007-09 (142/460, 4847秒): /08/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2008-12 (143/460, 4855秒)
+  成功 GBPJPY 2009-02 (144/460, 4877秒)
+  失敗 GBPJPY 2009-03 (145/460, 4949秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2009-06 (146/460, 4981秒)
+  成功 GBPJPY 2009-07 (147/460, 4981秒)
+  成功 GBPJPY 2009-04 (148/460, 4995秒)
+  成功 GBPJPY 2010-08 (149/460, 5002秒)
+  成功 GBPJPY 2010-10 (150/460, 5003秒)
+  失敗 GBPJPY 2011-03 (151/460, 5098秒): afeed/GBPJPY/2011/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2011-01 (152/460, 5100秒): afeed/GBPJPY/2011/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2010-12 (153/460, 5102秒): afeed/GBPJPY/2010/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2012-05 (154/460, 5221秒): py.com/datafeed/GBPJPY/2012/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2012-12 (155/460, 5265秒)
+  成功 GBPJPY 2012-11 (156/460, 5283秒)
+  成功 GBPJPY 2013-03 (157/460, 5284秒)
+  失敗 GBPJPY 2013-04 (158/460, 5367秒): afeed/GBPJPY/2013/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2014-09 (159/460, 5369秒)
+  成功 GBPJPY 2015-01 (160/460, 5395秒)
+  成功 GBPJPY 2013-05 (161/460, 5399秒)
+  成功 GBPJPY 2015-02 (162/460, 5402秒)
+  成功 GBPJPY 2015-07 (163/460, 5443秒)
+  成功 GBPJPY 2015-03 (164/460, 5454秒)
+  失敗 GBPJPY 2015-04 (165/460, 5488秒): afeed/GBPJPY/2015/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2015-11 (166/460, 5532秒): afeed/GBPJPY/2015/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-04 (167/460, 5575秒): afeed/GBPJPY/2016/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-03 (168/460, 5575秒): afeed/GBPJPY/2016/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-05 (169/460, 5629秒): afeed/GBPJPY/2016/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2016-06 (170/460, 5642秒)
+  失敗 GBPJPY 2016-07 (171/460, 5758秒): /06/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2016-08 (172/460, 5773秒)
+  成功 GBPJPY 2017-01 (173/460, 5847秒)
+  成功 GBPJPY 2016-10 (174/460, 5881秒)
+  成功 GBPJPY 2017-05 (175/460, 5891秒)
+  失敗 GBPJPY 2016-12 (176/460, 5942秒): afeed/GBPJPY/2016/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2017-06 (177/460, 5953秒)
+  失敗 GBPJPY 2017-07 (178/460, 5971秒): afeed/GBPJPY/2017/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2017-11 (179/460, 6012秒)
+  成功 GBPJPY 2017-10 (180/460, 6012秒)
+  失敗 GBPJPY 2017-08 (181/460, 6016秒): afeed/GBPJPY/2017/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-08 (182/460, 6087秒): afeed/GBPJPY/2018/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-09 (183/460, 6087秒): afeed/GBPJPY/2018/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2017-12 (184/460, 6109秒): afeed/GBPJPY/2017/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-11 (185/460, 6219秒): /10/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2018-10 (186/460, 6227秒): py.com/datafeed/GBPJPY/2018/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2018-12 (187/460, 6272秒)
+  成功 GBPJPY 2020-03 (188/460, 6367秒)
+  失敗 GBPJPY 2019-11 (189/460, 6374秒): /10/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2019-02 (190/460, 6385秒)
+  成功 GBPJPY 2020-06 (191/460, 6476秒)
+  失敗 GBPJPY 2020-07 (192/460, 6477秒): afeed/GBPJPY/2020/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-08 (193/460, 6505秒): afeed/GBPJPY/2020/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-09 (194/460, 6554秒): afeed/GBPJPY/2020/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2003-02 (195/460, 6574秒)
+  失敗 GBPJPY 2020-10 (196/460, 6575秒): afeed/GBPJPY/2020/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2003-03 (197/460, 6622秒): afeed/AUDJPY/2003/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2003-05 (198/460, 6682秒): py.com/datafeed/AUDJPY/2003/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2003-07 (199/460, 6705秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2003-08 (200/460, 6782秒)
+  成功 AUDJPY 2003-09 (201/460, 6887秒)
+  失敗 AUDJPY 2003-10 (202/460, 6890秒): py.com/datafeed/AUDJPY/2003/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2004-01 (203/460, 6891秒): /00/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2004-05 (204/460, 6940秒)
+  失敗 AUDJPY 2004-02 (205/460, 6983秒): afeed/AUDJPY/2004/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-04 (206/460, 6987秒): afeed/AUDJPY/2004/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-07 (207/460, 7000秒): afeed/AUDJPY/2004/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-09 (208/460, 7050秒): afeed/AUDJPY/2004/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-08 (209/460, 7050秒): afeed/AUDJPY/2004/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2004-11 (210/460, 7062秒)
+  失敗 AUDJPY 2005-01 (211/460, 7115秒): afeed/AUDJPY/2005/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-05 (212/460, 7173秒): /04/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2004-12 (213/460, 7193秒): py.com/datafeed/AUDJPY/2004/11/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2006-08 (214/460, 7295秒)
+  失敗 AUDJPY 2006-04 (215/460, 7325秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2006-09 (216/460, 7336秒)
+  失敗 AUDJPY 2006-07 (217/460, 7343秒): afeed/AUDJPY/2006/06/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2007-01 (218/460, 7389秒): afeed/AUDJPY/2007/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2006-10 (219/460, 7409秒)
+  失敗 AUDJPY 2008-06 (220/460, 7432秒): afeed/AUDJPY/2008/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2009-02 (221/460, 7447秒)
+  成功 AUDJPY 2009-03 (222/460, 7483秒)
+  失敗 AUDJPY 2008-10 (223/460, 7486秒): afeed/AUDJPY/2008/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2009-06 (224/460, 7537秒): afeed/AUDJPY/2009/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2009-08 (225/460, 7539秒): afeed/AUDJPY/2009/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2009-07 (226/460, 7576秒): afeed/AUDJPY/2009/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2010-06 (227/460, 7712秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2010-02 (228/460, 7732秒)
+  成功 AUDJPY 2011-12 (229/460, 7752秒)
+  失敗 AUDJPY 2010-05 (230/460, 7766秒): py.com/datafeed/AUDJPY/2010/04/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2012-02 (231/460, 7877秒)
+  失敗 AUDJPY 2012-03 (232/460, 7912秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2012-04 (233/460, 7974秒): afeed/AUDJPY/2012/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2012-08 (234/460, 7986秒): afeed/AUDJPY/2012/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2013-03 (235/460, 7986秒): afeed/AUDJPY/2013/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2013-07 (236/460, 8043秒)
+  成功 AUDJPY 2013-10 (237/460, 8045秒)
+  成功 AUDJPY 2013-06 (238/460, 8045秒)
+  成功 AUDJPY 2014-04 (239/460, 8048秒)
+  成功 AUDJPY 2013-11 (240/460, 8049秒)
+  成功 AUDJPY 2014-09 (241/460, 8067秒)
+  成功 AUDJPY 2014-10 (242/460, 8072秒)
+  失敗 AUDJPY 2013-08 (243/460, 8164秒): py.com/datafeed/AUDJPY/2013/07/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2015-01 (244/460, 8235秒)
+  成功 AUDJPY 2014-11 (245/460, 8238秒)
+  成功 AUDJPY 2015-02 (246/460, 8246秒)
+  成功 AUDJPY 2015-08 (247/460, 8278秒)
+  成功 AUDJPY 2015-07 (248/460, 8287秒)
+  成功 AUDJPY 2015-10 (249/460, 8319秒)
+  成功 AUDJPY 2015-09 (250/460, 8321秒)
+  成功 AUDJPY 2015-03 (251/460, 8328秒)
+  成功 AUDJPY 2016-04 (252/460, 8366秒)
+  成功 AUDJPY 2016-03 (253/460, 8409秒)
+  失敗 AUDJPY 2016-09 (254/460, 8439秒): afeed/AUDJPY/2016/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-02 (255/460, 8446秒): afeed/AUDJPY/2016/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-10 (256/460, 8464秒): afeed/AUDJPY/2016/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-01 (257/460, 8516秒): afeed/AUDJPY/2017/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-03 (258/460, 8533秒): afeed/AUDJPY/2017/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2017-04 (259/460, 8558秒)
+  失敗 AUDJPY 2017-06 (260/460, 8615秒): afeed/AUDJPY/2017/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-05 (261/460, 8615秒): afeed/AUDJPY/2017/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2017-07 (262/460, 8704秒)
+  失敗 AUDJPY 2017-09 (263/460, 8740秒): py.com/datafeed/AUDJPY/2017/08/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2017-08 (264/460, 8777秒): py.com/datafeed/AUDJPY/2017/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2017-12 (265/460, 8777秒)
+  成功 AUDJPY 2018-04 (266/460, 8869秒)
+  失敗 AUDJPY 2018-08 (267/460, 8929秒): py.com/datafeed/AUDJPY/2018/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2018-11 (268/460, 8939秒)
+  失敗 AUDJPY 2018-07 (269/460, 8966秒): py.com/datafeed/AUDJPY/2018/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2018-12 (270/460, 9036秒): com/datafeed/AUDJPY/2018/11/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 AUDJPY 2019-01 (271/460, 9052秒): afeed/AUDJPY/2019/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2019-06 (272/460, 9099秒): afeed/AUDJPY/2019/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2019-08 (273/460, 9153秒)
+  失敗 AUDJPY 2019-09 (274/460, 9159秒): py.com/datafeed/AUDJPY/2019/08/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2019-10 (275/460, 9205秒)
+  失敗 AUDJPY 2019-12 (276/460, 9288秒): /11/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2020-07 (277/460, 9330秒): /06/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2019-11 (278/460, 9338秒): py.com/datafeed/AUDJPY/2019/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2003-08 (279/460, 9361秒)
+  成功 EURUSD 2003-09 (280/460, 9363秒)
+  成功 EURUSD 2003-10 (281/460, 9376秒)
+  失敗 EURUSD 2004-04 (282/460, 9475秒): afeed/EURUSD/2004/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-01 (283/460, 9486秒): com/datafeed/EURUSD/2004/00/ASK_candles_hour_1.bi5: The read operation timed out
+  失敗 EURUSD 2004-08 (284/460, 9504秒): afeed/EURUSD/2004/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-10 (285/460, 9528秒): afeed/EURUSD/2004/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2004-11 (286/460, 9556秒)
+  失敗 EURUSD 2005-04 (287/460, 9618秒): afeed/EURUSD/2005/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2005-07 (288/460, 9653秒): com/datafeed/EURUSD/2005/06/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 EURUSD 2005-03 (289/460, 9678秒): py.com/datafeed/EURUSD/2005/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2005-08 (290/460, 9735秒)
+  成功 EURUSD 2005-11 (291/460, 9771秒)
+  失敗 EURUSD 2005-10 (292/460, 9771秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2006-02 (293/460, 9867秒)
+  成功 EURUSD 2006-03 (294/460, 9899秒)
+  失敗 EURUSD 2006-01 (295/460, 9932秒): afeed/EURUSD/2006/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2006-04 (296/460, 9957秒): afeed/EURUSD/2006/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2006-11 (297/460, 9978秒): afeed/EURUSD/2006/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2006-12 (298/460, 10011秒): afeed/EURUSD/2006/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2007-01 (299/460, 10029秒): afeed/EURUSD/2007/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2007-02 (300/460, 10052秒): afeed/EURUSD/2007/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2007-10 (301/460, 10053秒)
+  成功 EURUSD 2007-08 (302/460, 10090秒)
+  成功 EURUSD 2008-02 (303/460, 10148秒)
+  成功 EURUSD 2008-03 (304/460, 10188秒)
+  成功 EURUSD 2007-12 (305/460, 10229秒)
+  失敗 EURUSD 2008-01 (306/460, 10254秒): py.com/datafeed/EURUSD/2008/00/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2008-05 (307/460, 10304秒)
+  成功 EURUSD 2008-04 (308/460, 10333秒)
+  失敗 EURUSD 2008-08 (309/460, 10411秒): afeed/EURUSD/2008/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-07 (310/460, 10411秒): afeed/EURUSD/2008/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-06 (311/460, 10415秒): py.com/datafeed/EURUSD/2008/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2009-03 (312/460, 10494秒): afeed/EURUSD/2009/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2009-11 (313/460, 10549秒): afeed/EURUSD/2009/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2009-10 (314/460, 10549秒): afeed/EURUSD/2009/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2009-12 (315/460, 10568秒)
+  成功 EURUSD 2010-07 (316/460, 10614秒)
+  失敗 EURUSD 2010-03 (317/460, 10635秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2011-05 (318/460, 10666秒)
+  失敗 EURUSD 2011-04 (319/460, 10720秒): py.com/datafeed/EURUSD/2011/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2011-08 (320/460, 10785秒)
+  成功 EURUSD 2011-09 (321/460, 10808秒)
+  失敗 EURUSD 2011-07 (322/460, 10829秒): /06/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2011-10 (323/460, 10923秒): candles_hour_1.bi5: <urlopen error [Errno 103] Software caused connection abort>
+  失敗 EURUSD 2012-02 (324/460, 10951秒): afeed/EURUSD/2012/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-01 (325/460, 10951秒): afeed/EURUSD/2012/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-04 (326/460, 10983秒): afeed/EURUSD/2012/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-05 (327/460, 11005秒): afeed/EURUSD/2012/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-06 (328/460, 11005秒): afeed/EURUSD/2012/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2012-08 (329/460, 11089秒)
+  失敗 EURUSD 2012-09 (330/460, 11156秒): py.com/datafeed/EURUSD/2012/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2013-04 (331/460, 11156秒): py.com/datafeed/EURUSD/2013/03/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2013-06 (332/460, 11243秒): py.com/datafeed/EURUSD/2013/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2013-08 (333/460, 11274秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2013-09 (334/460, 11351秒)
+  成功 EURUSD 2014-04 (335/460, 11361秒)
+  失敗 EURUSD 2013-12 (336/460, 11399秒): py.com/datafeed/EURUSD/2013/11/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2014-11 (337/460, 11401秒)
+  失敗 EURUSD 2014-12 (338/460, 11425秒): afeed/EURUSD/2014/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-04 (339/460, 11504秒): afeed/EURUSD/2015/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-02 (340/460, 11504秒): afeed/EURUSD/2015/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-06 (341/460, 11504秒): afeed/EURUSD/2015/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-11 (342/460, 11602秒): com/datafeed/EURUSD/2015/10/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 EURUSD 2015-07 (343/460, 11602秒): com/datafeed/EURUSD/2015/06/BID_candles_hour_1.bi5: The read operation timed out
+  成功 EURUSD 2016-02 (344/460, 11604秒)
+  成功 EURUSD 2016-04 (345/460, 11741秒)
+  失敗 EURUSD 2017-08 (346/460, 11757秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2016-03 (347/460, 11762秒): py.com/datafeed/EURUSD/2016/02/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2018-05 (348/460, 11814秒)
+  失敗 EURUSD 2017-09 (349/460, 11882秒): /08/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2018-06 (350/460, 11911秒)
+  失敗 EURUSD 2018-08 (351/460, 11949秒): afeed/EURUSD/2018/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2017-10 (352/460, 11958秒)
+  成功 EURUSD 2019-02 (353/460, 11979秒)
+  失敗 EURUSD 2019-08 (354/460, 12041秒): afeed/EURUSD/2019/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2020-05 (355/460, 12068秒): afeed/EURUSD/2020/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2019-10 (356/460, 12068秒): afeed/EURUSD/2019/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2020-07 (357/460, 12103秒)
+  成功 EURUSD 2020-09 (358/460, 12129秒)
+  成功 EURUSD 2020-10 (359/460, 12143秒)
+  成功 EURUSD 2020-08 (360/460, 12165秒)
+  成功 EURUSD 2020-12 (361/460, 12233秒)
+  成功 EURUSD 2020-11 (362/460, 12320秒)
+  失敗 GBPUSD 2003-02 (363/460, 12351秒): /01/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2003-06 (364/460, 12391秒): /05/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2003-08 (365/460, 12393秒)
+  成功 GBPUSD 2003-07 (366/460, 12394秒)
+  失敗 GBPUSD 2003-11 (367/460, 12456秒): afeed/GBPUSD/2003/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-09 (368/460, 12481秒): afeed/GBPUSD/2003/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2003-10 (369/460, 12514秒): afeed/GBPUSD/2003/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2004-10 (370/460, 12520秒)
+  成功 GBPUSD 2005-03 (371/460, 12526秒)
+  成功 GBPUSD 2005-09 (372/460, 12538秒)
+  成功 GBPUSD 2005-07 (373/460, 12544秒)
+  成功 GBPUSD 2005-10 (374/460, 12610秒)
+  成功 GBPUSD 2006-01 (375/460, 12631秒)
+  成功 GBPUSD 2005-11 (376/460, 12639秒)
+  成功 GBPUSD 2006-03 (377/460, 12775秒)
+  失敗 GBPUSD 2006-02 (378/460, 12821秒): py.com/datafeed/GBPUSD/2006/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2006-04 (379/460, 12843秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2006-05 (380/460, 12855秒)
+  成功 GBPUSD 2006-08 (381/460, 12892秒)
+  失敗 GBPUSD 2006-07 (382/460, 12893秒): afeed/GBPUSD/2006/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2006-09 (383/460, 12918秒): afeed/GBPUSD/2006/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2006-10 (384/460, 12977秒)
+  失敗 GBPUSD 2006-12 (385/460, 13000秒): afeed/GBPUSD/2006/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2007-06 (386/460, 13021秒): afeed/GBPUSD/2007/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2007-07 (387/460, 13037秒): afeed/GBPUSD/2007/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2007-10 (388/460, 13040秒)
+  成功 GBPUSD 2008-01 (389/460, 13070秒)
+  成功 GBPUSD 2008-02 (390/460, 13083秒)
+  成功 GBPUSD 2007-08 (391/460, 13094秒)
+  成功 GBPUSD 2008-04 (392/460, 13128秒)
+  失敗 GBPUSD 2008-03 (393/460, 13205秒): /02/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2008-06 (394/460, 13333秒)
+  失敗 GBPUSD 2008-08 (395/460, 13368秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2008-07 (396/460, 13370秒): py.com/datafeed/GBPUSD/2008/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2008-11 (397/460, 13372秒)
+  失敗 GBPUSD 2009-01 (398/460, 13454秒): afeed/GBPUSD/2009/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2009-02 (399/460, 13454秒): afeed/GBPUSD/2009/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2009-03 (400/460, 13533秒)
+  失敗 GBPUSD 2009-06 (401/460, 13550秒): afeed/GBPUSD/2009/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2009-07 (402/460, 13588秒)
+  失敗 GBPUSD 2009-08 (403/460, 13705秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2010-02 (404/460, 13747秒): py.com/datafeed/GBPUSD/2010/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2010-05 (405/460, 13774秒): py.com/datafeed/GBPUSD/2010/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2010-07 (406/460, 13794秒)
+  成功 GBPUSD 2010-06 (407/460, 13802秒)
+  成功 GBPUSD 2010-08 (408/460, 13847秒)
+  成功 GBPUSD 2010-09 (409/460, 13848秒)
+  成功 GBPUSD 2011-09 (410/460, 13900秒)
+  成功 GBPUSD 2011-11 (411/460, 13924秒)
+  失敗 GBPUSD 2010-11 (412/460, 13937秒): afeed/GBPUSD/2010/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2011-12 (413/460, 13975秒)
+  失敗 GBPUSD 2012-01 (414/460, 13993秒): afeed/GBPUSD/2012/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2012-02 (415/460, 13994秒): afeed/GBPUSD/2012/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2012-08 (416/460, 14023秒)
+  成功 GBPUSD 2012-05 (417/460, 14024秒)
+  成功 GBPUSD 2013-01 (418/460, 14061秒)
+  成功 GBPUSD 2012-03 (419/460, 14088秒)
+  失敗 GBPUSD 2012-12 (420/460, 14154秒): /11/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2013-02 (421/460, 14161秒)
+  成功 GBPUSD 2013-03 (422/460, 14288秒)
+  失敗 GBPUSD 2013-05 (423/460, 14340秒): afeed/GBPUSD/2013/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-04 (424/460, 14358秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2013-07 (425/460, 14367秒)
+  成功 GBPUSD 2013-06 (426/460, 14372秒)
+  成功 GBPUSD 2013-10 (427/460, 14427秒)
+  失敗 GBPUSD 2013-11 (428/460, 14472秒): afeed/GBPUSD/2013/10/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2013-09 (429/460, 14488秒): afeed/GBPUSD/2013/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2014-02 (430/460, 14510秒): afeed/GBPUSD/2014/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2014-05 (431/460, 14520秒)
+  成功 GBPUSD 2014-03 (432/460, 14550秒)
+  失敗 GBPUSD 2016-01 (433/460, 14650秒): py.com/datafeed/GBPUSD/2016/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2016-02 (434/460, 14652秒): /01/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPUSD 2016-03 (435/460, 14680秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2016-06 (436/460, 14734秒)
+  成功 GBPUSD 2016-05 (437/460, 14737秒)
+  成功 GBPUSD 2016-08 (438/460, 14771秒)
+  成功 GBPUSD 2016-07 (439/460, 14773秒)
+  成功 GBPUSD 2016-10 (440/460, 14781秒)
+  成功 GBPUSD 2017-01 (441/460, 14797秒)
+  成功 GBPUSD 2017-02 (442/460, 14811秒)
+  成功 GBPUSD 2017-03 (443/460, 14819秒)
+  成功 GBPUSD 2017-04 (444/460, 14855秒)
+  成功 GBPUSD 2017-07 (445/460, 14903秒)
+  失敗 GBPUSD 2017-08 (446/460, 14930秒): afeed/GBPUSD/2017/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2017-06 (447/460, 14934秒): afeed/GBPUSD/2017/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2017-09 (448/460, 15001秒): com/datafeed/GBPUSD/2017/08/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 GBPUSD 2017-11 (449/460, 15077秒): py.com/datafeed/GBPUSD/2017/10/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2018-07 (450/460, 15135秒)
+  成功 GBPUSD 2019-01 (451/460, 15188秒)
+  失敗 GBPUSD 2019-02 (452/460, 15198秒): /01/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2019-07 (453/460, 15258秒)
+  成功 GBPUSD 2019-05 (454/460, 15266秒)
+  失敗 GBPUSD 2019-08 (455/460, 15354秒): py.com/datafeed/GBPUSD/2019/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2020-01 (456/460, 15365秒): afeed/GBPUSD/2020/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2019-12 (457/460, 15380秒): afeed/GBPUSD/2019/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-02 (458/460, 15411秒): afeed/GBPUSD/2020/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-03 (459/460, 15446秒): afeed/GBPUSD/2020/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPUSD 2020-04 (460/460, 15446秒): afeed/GBPUSD/2020/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 21か月 / 失敗 32か月
+[EURJPY] 終了: 取得 29か月 / 失敗 46か月
+[GBPJPY] 終了: 取得 34か月 / 失敗 33か月
+[AUDJPY] 終了: 取得 37か月 / 失敗 46か月
+[EURUSD] 終了: 取得 36か月 / 失敗 48か月
+[GBPUSD] 終了: 取得 54か月 / 失敗 44か月
+未取得 249か月(同時3本)
+  失敗 USDJPY 2004-08 (1/249, 154秒): /07/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2005-01 (2/249, 174秒): py.com/datafeed/USDJPY/2005/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2003-02 (3/249, 174秒): py.com/datafeed/USDJPY/2003/01/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2005-10 (4/249, 228秒)
+  成功 USDJPY 2005-12 (5/249, 239秒)
+  成功 USDJPY 2009-03 (6/249, 324秒)
+  失敗 USDJPY 2006-03 (7/249, 358秒): afeed/USDJPY/2006/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2012-02 (8/249, 402秒): afeed/USDJPY/2012/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2012-05 (9/249, 426秒): afeed/USDJPY/2012/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-09 (10/249, 427秒): afeed/USDJPY/2013/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2013-10 (11/249, 477秒)
+  失敗 USDJPY 2013-12 (12/249, 620秒): py.com/datafeed/USDJPY/2013/11/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 USDJPY 2013-11 (13/249, 621秒): /10/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2014-01 (14/249, 628秒): py.com/datafeed/USDJPY/2014/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2014-07 (15/249, 677秒)
+  成功 USDJPY 2016-06 (16/249, 741秒)
+  失敗 USDJPY 2016-09 (17/249, 765秒): afeed/USDJPY/2016/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2016-12 (18/249, 783秒)
+  成功 USDJPY 2014-05 (19/249, 798秒)
+  成功 USDJPY 2017-08 (20/249, 858秒)
+  失敗 USDJPY 2017-09 (21/249, 878秒): afeed/USDJPY/2017/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-05 (22/249, 898秒): afeed/USDJPY/2017/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2017-10 (23/249, 920秒): afeed/USDJPY/2017/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2017-11 (24/249, 985秒)
+  失敗 USDJPY 2018-01 (25/249, 1010秒): afeed/USDJPY/2018/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2018-06 (26/249, 1026秒)
+  成功 USDJPY 2018-12 (27/249, 1127秒)
+  失敗 USDJPY 2019-10 (28/249, 1137秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2019-02 (29/249, 1155秒): /01/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 USDJPY 2020-04 (30/249, 1262秒)
+  失敗 USDJPY 2020-09 (31/249, 1304秒): /08/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2020-08 (32/249, 1322秒): py.com/datafeed/USDJPY/2020/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2004-01 (33/249, 1361秒)
+  成功 EURJPY 2005-04 (34/249, 1389秒)
+  失敗 EURJPY 2004-03 (35/249, 1402秒): afeed/EURJPY/2004/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2005-05 (36/249, 1435秒): afeed/EURJPY/2005/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2005-06 (37/249, 1450秒)
+  成功 EURJPY 2006-06 (38/249, 1455秒)
+  成功 EURJPY 2006-10 (39/249, 1467秒)
+  成功 EURJPY 2007-02 (40/249, 1549秒)
+  成功 EURJPY 2008-09 (41/249, 1571秒)
+  成功 EURJPY 2008-07 (42/249, 1604秒)
+  成功 EURJPY 2009-01 (43/249, 1606秒)
+  成功 EURJPY 2009-10 (44/249, 1640秒)
+  成功 EURJPY 2008-11 (45/249, 1645秒)
+  失敗 EURJPY 2010-01 (46/249, 1693秒): afeed/EURJPY/2010/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2010-02 (47/249, 1696秒)
+  成功 EURJPY 2010-03 (48/249, 1715秒)
+  成功 EURJPY 2011-05 (49/249, 1731秒)
+  成功 EURJPY 2011-06 (50/249, 1746秒)
+  成功 EURJPY 2009-12 (51/249, 1751秒)
+  失敗 EURJPY 2011-08 (52/249, 1816秒): afeed/EURJPY/2011/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-06 (53/249, 1832秒): afeed/EURJPY/2012/05/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-09 (54/249, 1861秒): afeed/EURJPY/2012/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-10 (55/249, 1877秒): afeed/EURJPY/2012/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2012-11 (56/249, 1928秒): afeed/EURJPY/2012/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-03 (57/249, 1929秒): afeed/EURJPY/2013/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-12 (58/249, 1929秒): afeed/EURJPY/2013/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2014-06 (59/249, 2000秒)
+  成功 EURJPY 2014-07 (60/249, 2019秒)
+  成功 EURJPY 2014-11 (61/249, 2070秒)
+  失敗 EURJPY 2014-04 (62/249, 2184秒): /03/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2014-09 (63/249, 2260秒): /08/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURJPY 2014-12 (64/249, 2294秒): afeed/EURJPY/2014/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2015-05 (65/249, 2309秒)
+  失敗 EURJPY 2015-12 (66/249, 2315秒): afeed/EURJPY/2015/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2016-01 (67/249, 2347秒): afeed/EURJPY/2016/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-02 (68/249, 2413秒): afeed/EURJPY/2017/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2017-01 (69/249, 2414秒): afeed/EURJPY/2017/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-09 (70/249, 2415秒)
+  成功 EURJPY 2018-04 (71/249, 2415秒)
+  成功 EURJPY 2019-06 (72/249, 2417秒)
+  成功 EURJPY 2019-07 (73/249, 2417秒)
+  成功 EURJPY 2019-08 (74/249, 2419秒)
+  成功 EURJPY 2019-09 (75/249, 2420秒)
+  成功 EURJPY 2020-08 (76/249, 2422秒)
+  成功 EURJPY 2020-11 (77/249, 2424秒)
+  成功 EURJPY 2017-08 (78/249, 2427秒)
+  成功 GBPJPY 2003-01 (79/249, 2429秒)
+  成功 GBPJPY 2004-07 (80/249, 2434秒)
+  成功 GBPJPY 2004-08 (81/249, 2445秒)
+  成功 GBPJPY 2006-03 (82/249, 2500秒)
+  成功 GBPJPY 2005-03 (83/249, 2538秒)
+  失敗 GBPJPY 2007-06 (84/249, 2629秒): py.com/datafeed/GBPJPY/2007/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2007-08 (85/249, 2635秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2007-09 (86/249, 2697秒): py.com/datafeed/GBPJPY/2007/08/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPJPY 2010-12 (87/249, 2759秒): afeed/GBPJPY/2010/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2009-03 (88/249, 2774秒): afeed/GBPJPY/2009/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2011-01 (89/249, 2784秒)
+  成功 GBPJPY 2011-03 (90/249, 2807秒)
+  失敗 GBPJPY 2013-04 (91/249, 2847秒): afeed/GBPJPY/2013/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2012-05 (92/249, 2850秒): afeed/GBPJPY/2012/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2015-11 (93/249, 2932秒)
+  失敗 GBPJPY 2015-04 (94/249, 2969秒): com/datafeed/GBPJPY/2015/03/ASK_candles_hour_1.bi5: The read operation timed out
+  失敗 GBPJPY 2016-03 (95/249, 2969秒): com/datafeed/GBPJPY/2016/02/BID_candles_hour_1.bi5: The read operation timed out
+  成功 GBPJPY 2016-04 (96/249, 2980秒)
+  成功 GBPJPY 2016-12 (97/249, 3021秒)
+  成功 GBPJPY 2017-07 (98/249, 3100秒)
+  成功 GBPJPY 2016-05 (99/249, 3119秒)
+  失敗 GBPJPY 2016-07 (100/249, 3142秒): py.com/datafeed/GBPJPY/2016/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2017-08 (101/249, 3150秒)
+  成功 GBPJPY 2017-12 (102/249, 3163秒)
+  失敗 GBPJPY 2018-09 (103/249, 3252秒): /08/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 GBPJPY 2018-08 (104/249, 3299秒): afeed/GBPJPY/2018/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-10 (105/249, 3304秒): afeed/GBPJPY/2018/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2018-11 (106/249, 3315秒): afeed/GBPJPY/2018/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2019-11 (107/249, 3361秒): afeed/GBPJPY/2019/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-08 (108/249, 3378秒): afeed/GBPJPY/2020/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-07 (109/249, 3382秒): afeed/GBPJPY/2020/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2020-09 (110/249, 3411秒)
+  失敗 AUDJPY 2003-03 (111/249, 3452秒): afeed/AUDJPY/2003/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2020-10 (112/249, 3528秒): py.com/datafeed/GBPJPY/2020/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2003-05 (113/249, 3529秒): py.com/datafeed/AUDJPY/2003/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2003-07 (114/249, 3642秒)
+  成功 AUDJPY 2004-02 (115/249, 3669秒)
+  成功 AUDJPY 2003-10 (116/249, 3674秒)
+  成功 AUDJPY 2004-01 (117/249, 3678秒)
+  成功 AUDJPY 2004-08 (118/249, 3733秒)
+  成功 AUDJPY 2004-04 (119/249, 3739秒)
+  成功 AUDJPY 2004-07 (120/249, 3758秒)
+  失敗 AUDJPY 2004-12 (121/249, 3815秒): afeed/AUDJPY/2004/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-01 (122/249, 3815秒): afeed/AUDJPY/2005/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-09 (123/249, 3815秒): afeed/AUDJPY/2004/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-05 (124/249, 3875秒): afeed/AUDJPY/2005/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2006-07 (125/249, 3877秒): afeed/AUDJPY/2006/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2008-06 (126/249, 3908秒)
+  失敗 AUDJPY 2006-04 (127/249, 3908秒): afeed/AUDJPY/2006/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2007-01 (128/249, 3908秒)
+  成功 AUDJPY 2009-06 (129/249, 3946秒)
+  失敗 AUDJPY 2008-10 (130/249, 4062秒): py.com/datafeed/AUDJPY/2008/09/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2009-07 (131/249, 4074秒): /06/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2009-08 (132/249, 4094秒)
+  成功 AUDJPY 2010-06 (133/249, 4160秒)
+  成功 AUDJPY 2010-05 (134/249, 4221秒)
+  成功 AUDJPY 2012-03 (135/249, 4261秒)
+  成功 AUDJPY 2012-04 (136/249, 4264秒)
+  成功 AUDJPY 2012-08 (137/249, 4284秒)
+  成功 AUDJPY 2013-03 (138/249, 4284秒)
+  成功 AUDJPY 2013-08 (139/249, 4285秒)
+  失敗 AUDJPY 2016-09 (140/249, 4354秒): afeed/AUDJPY/2016/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-02 (141/249, 4354秒): afeed/AUDJPY/2016/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-10 (142/249, 4381秒): afeed/AUDJPY/2016/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-03 (143/249, 4436秒): afeed/AUDJPY/2017/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2017-01 (144/249, 4502秒): py.com/datafeed/AUDJPY/2017/00/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2017-05 (145/249, 4567秒): py.com/datafeed/AUDJPY/2017/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2017-09 (146/249, 4609秒)
+  成功 AUDJPY 2017-06 (147/249, 4610秒)
+  失敗 AUDJPY 2017-08 (148/249, 4629秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 AUDJPY 2018-07 (149/249, 4639秒)
+  成功 AUDJPY 2018-12 (150/249, 4664秒)
+  成功 AUDJPY 2018-08 (151/249, 4676秒)
+  成功 AUDJPY 2019-01 (152/249, 4693秒)
+  成功 AUDJPY 2019-09 (153/249, 4711秒)
+  成功 AUDJPY 2019-11 (154/249, 4731秒)
+  成功 AUDJPY 2019-06 (155/249, 4764秒)
+  成功 AUDJPY 2020-07 (156/249, 4791秒)
+  失敗 AUDJPY 2019-12 (157/249, 4815秒): afeed/AUDJPY/2019/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-08 (158/249, 4895秒): afeed/EURUSD/2004/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-01 (159/249, 4904秒): afeed/EURUSD/2004/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2004-04 (160/249, 4917秒)
+  成功 EURUSD 2005-04 (161/249, 4961秒)
+  失敗 EURUSD 2004-10 (162/249, 4974秒): /09/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2005-07 (163/249, 5016秒)
+  失敗 EURUSD 2005-03 (164/249, 5096秒): py.com/datafeed/EURUSD/2005/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2005-10 (165/249, 5124秒)
+  成功 EURUSD 2006-01 (166/249, 5204秒)
+  成功 EURUSD 2006-11 (167/249, 5205秒)
+  成功 EURUSD 2006-12 (168/249, 5243秒)
+  成功 EURUSD 2006-04 (169/249, 5244秒)
+  成功 EURUSD 2007-01 (170/249, 5255秒)
+  失敗 EURUSD 2007-02 (171/249, 5385秒): afeed/EURUSD/2007/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-01 (172/249, 5387秒): afeed/EURUSD/2008/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2008-06 (173/249, 5404秒): afeed/EURUSD/2008/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2008-07 (174/249, 5540秒)
+  失敗 EURUSD 2008-08 (175/249, 5617秒): py.com/datafeed/EURUSD/2008/07/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2009-03 (176/249, 5637秒): py.com/datafeed/EURUSD/2009/02/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2009-11 (177/249, 5653秒)
+  成功 EURUSD 2009-10 (178/249, 5655秒)
+  成功 EURUSD 2011-07 (179/249, 5702秒)
+  成功 EURUSD 2010-03 (180/249, 5818秒)
+  失敗 EURUSD 2011-10 (181/249, 5829秒): afeed/EURUSD/2011/09/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2011-04 (182/249, 5829秒): afeed/EURUSD/2011/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-01 (183/249, 5893秒): afeed/EURUSD/2012/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-04 (184/249, 5893秒): afeed/EURUSD/2012/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2012-02 (185/249, 5928秒)
+  成功 EURUSD 2012-06 (186/249, 5929秒)
+  成功 EURUSD 2012-05 (187/249, 6023秒)
+  成功 EURUSD 2012-09 (188/249, 6023秒)
+  成功 EURUSD 2013-04 (189/249, 6071秒)
+  成功 EURUSD 2013-06 (190/249, 6082秒)
+  失敗 EURUSD 2013-08 (191/249, 6155秒): py.com/datafeed/EURUSD/2013/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2013-12 (192/249, 6173秒)
+  失敗 EURUSD 2014-12 (193/249, 6307秒): afeed/EURUSD/2014/11/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-04 (194/249, 6307秒): afeed/EURUSD/2015/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-02 (195/249, 6349秒): afeed/EURUSD/2015/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-06 (196/249, 6369秒): afeed/EURUSD/2015/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2015-07 (197/249, 6371秒): afeed/EURUSD/2015/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2015-11 (198/249, 6425秒)
+  成功 EURUSD 2017-08 (199/249, 6444秒)
+  失敗 EURUSD 2016-03 (200/249, 6454秒): /02/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2018-08 (201/249, 6526秒)
+  成功 EURUSD 2017-09 (202/249, 6545秒)
+  成功 EURUSD 2019-10 (203/249, 6557秒)
+  成功 EURUSD 2020-05 (204/249, 6579秒)
+  失敗 EURUSD 2019-08 (205/249, 6585秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2003-02 (206/249, 6597秒)
+  成功 GBPUSD 2003-06 (207/249, 6617秒)
+  成功 GBPUSD 2003-09 (208/249, 6619秒)
+  成功 GBPUSD 2003-10 (209/249, 6624秒)
+  成功 GBPUSD 2006-02 (210/249, 6642秒)
+  成功 GBPUSD 2003-11 (211/249, 6665秒)
+  成功 GBPUSD 2006-04 (212/249, 6672秒)
+  成功 GBPUSD 2006-07 (213/249, 6697秒)
+  成功 GBPUSD 2006-12 (214/249, 6720秒)
+  失敗 GBPUSD 2006-09 (215/249, 6756秒): afeed/GBPUSD/2006/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2007-06 (216/249, 6763秒)
+  失敗 GBPUSD 2008-07 (217/249, 6820秒): afeed/GBPUSD/2008/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2007-07 (218/249, 6823秒)
+  成功 GBPUSD 2008-03 (219/249, 6867秒)
+  成功 GBPUSD 2009-01 (220/249, 6881秒)
+  成功 GBPUSD 2008-08 (221/249, 6908秒)
+  成功 GBPUSD 2009-06 (222/249, 6983秒)
+  失敗 GBPUSD 2009-08 (223/249, 7033秒): py.com/datafeed/GBPUSD/2009/07/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 GBPUSD 2009-02 (224/249, 7099秒): py.com/datafeed/GBPUSD/2009/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2010-05 (225/249, 7100秒)
+  成功 GBPUSD 2010-02 (226/249, 7108秒)
+  成功 GBPUSD 2012-02 (227/249, 7146秒)
+  成功 GBPUSD 2012-01 (228/249, 7150秒)
+  成功 GBPUSD 2010-11 (229/249, 7193秒)
+  成功 GBPUSD 2013-05 (230/249, 7227秒)
+  成功 GBPUSD 2013-04 (231/249, 7271秒)
+  失敗 GBPUSD 2012-12 (232/249, 7307秒): com/datafeed/GBPUSD/2012/11/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 GBPUSD 2013-11 (233/249, 7374秒): com/datafeed/GBPUSD/2013/10/BID_candles_hour_1.bi5: The read operation timed out
+  失敗 GBPUSD 2013-09 (234/249, 7374秒): com/datafeed/GBPUSD/2013/08/ASK_candles_hour_1.bi5: The read operation timed out
+  成功 GBPUSD 2014-02 (235/249, 7458秒)
+  成功 GBPUSD 2016-01 (236/249, 7478秒)
+  成功 GBPUSD 2016-03 (237/249, 7533秒)
+  失敗 GBPUSD 2016-02 (238/249, 7547秒): afeed/GBPUSD/2016/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPUSD 2017-06 (239/249, 7560秒)
+  成功 GBPUSD 2017-08 (240/249, 7567秒)
+  成功 GBPUSD 2017-09 (241/249, 7581秒)
+  成功 GBPUSD 2017-11 (242/249, 7584秒)
+  成功 GBPUSD 2019-02 (243/249, 7615秒)
+  成功 GBPUSD 2019-08 (244/249, 7618秒)
+  成功 GBPUSD 2019-12 (245/249, 7632秒)
+  成功 GBPUSD 2020-02 (246/249, 7657秒)
+  成功 GBPUSD 2020-03 (247/249, 7660秒)
+  成功 GBPUSD 2020-01 (248/249, 7691秒)
+  失敗 GBPUSD 2020-04 (249/249, 7788秒): afeed/GBPUSD/2020/03/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 13か月 / 失敗 19か月
+[EURJPY] 終了: 取得 29か月 / 失敗 17か月
+[GBPJPY] 終了: 取得 15か月 / 失敗 18か月
+[AUDJPY] 終了: 取得 28か月 / 失敗 18か月
+[EURUSD] 終了: 取得 27か月 / 失敗 21か月
+[GBPUSD] 終了: 取得 35か月 / 失敗 9か月
+未取得 102か月(同時3本)
+  成功 USDJPY 2004-08 (1/102, 82秒)
+  失敗 USDJPY 2003-02 (2/102, 178秒): /01/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 USDJPY 2005-01 (3/102, 193秒): py.com/datafeed/USDJPY/2005/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 USDJPY 2006-03 (4/102, 227秒)
+  成功 USDJPY 2012-02 (5/102, 266秒)
+  成功 USDJPY 2013-09 (6/102, 268秒)
+  失敗 USDJPY 2012-05 (7/102, 304秒): afeed/USDJPY/2012/04/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 USDJPY 2013-12 (8/102, 335秒): afeed/USDJPY/2013/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2013-11 (9/102, 337秒)
+  成功 USDJPY 2014-01 (10/102, 367秒)
+  成功 USDJPY 2017-05 (11/102, 377秒)
+  成功 USDJPY 2017-09 (12/102, 427秒)
+  成功 USDJPY 2016-09 (13/102, 432秒)
+  失敗 USDJPY 2017-10 (14/102, 456秒): afeed/USDJPY/2017/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 USDJPY 2019-02 (15/102, 467秒)
+  成功 USDJPY 2018-01 (16/102, 485秒)
+  成功 USDJPY 2019-10 (17/102, 500秒)
+  成功 EURJPY 2004-03 (18/102, 542秒)
+  失敗 USDJPY 2020-08 (19/102, 582秒): /07/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURJPY 2005-05 (20/102, 628秒)
+  失敗 USDJPY 2020-09 (21/102, 670秒): py.com/datafeed/USDJPY/2020/08/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2011-08 (22/102, 674秒)
+  成功 EURJPY 2010-01 (23/102, 682秒)
+  成功 EURJPY 2012-06 (24/102, 717秒)
+  成功 EURJPY 2012-09 (25/102, 719秒)
+  成功 EURJPY 2012-10 (26/102, 741秒)
+  成功 EURJPY 2012-11 (27/102, 755秒)
+  失敗 EURJPY 2013-03 (28/102, 784秒): afeed/EURJPY/2013/02/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2013-12 (29/102, 823秒): afeed/EURJPY/2013/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-04 (30/102, 824秒): afeed/EURJPY/2014/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-09 (31/102, 846秒): afeed/EURJPY/2014/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2014-12 (32/102, 879秒): afeed/EURJPY/2014/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURJPY 2016-01 (33/102, 900秒): afeed/EURJPY/2016/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2015-12 (34/102, 903秒)
+  失敗 EURJPY 2017-02 (35/102, 979秒): afeed/EURJPY/2017/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2007-06 (36/102, 979秒): afeed/GBPJPY/2007/05/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURJPY 2017-01 (37/102, 983秒)
+  成功 GBPJPY 2007-08 (38/102, 1125秒)
+  成功 GBPJPY 2009-03 (39/102, 1161秒)
+  失敗 GBPJPY 2007-09 (40/102, 1189秒): py.com/datafeed/GBPJPY/2007/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPJPY 2010-12 (41/102, 1232秒)
+  成功 GBPJPY 2012-05 (42/102, 1238秒)
+  成功 GBPJPY 2013-04 (43/102, 1270秒)
+  成功 GBPJPY 2015-04 (44/102, 1322秒)
+  失敗 GBPJPY 2016-07 (45/102, 1323秒): afeed/GBPJPY/2016/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 GBPJPY 2016-03 (46/102, 1338秒): afeed/GBPJPY/2016/02/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2018-08 (47/102, 1421秒)
+  失敗 GBPJPY 2018-09 (48/102, 1461秒): afeed/GBPJPY/2018/08/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2018-10 (49/102, 1472秒)
+  失敗 GBPJPY 2018-11 (50/102, 1485秒): afeed/GBPJPY/2018/10/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 GBPJPY 2020-07 (51/102, 1622秒)
+  失敗 GBPJPY 2019-11 (52/102, 1633秒): /10/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPJPY 2020-10 (53/102, 1672秒)
+  成功 GBPJPY 2020-08 (54/102, 1757秒)
+  成功 AUDJPY 2003-05 (55/102, 1762秒)
+  成功 AUDJPY 2003-03 (56/102, 1766秒)
+  失敗 AUDJPY 2004-09 (57/102, 1810秒): afeed/AUDJPY/2004/08/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2004-12 (58/102, 1835秒): afeed/AUDJPY/2004/11/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-05 (59/102, 1874秒): afeed/AUDJPY/2005/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-01 (60/102, 1885秒): afeed/AUDJPY/2005/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2006-04 (61/102, 1886秒)
+  失敗 AUDJPY 2009-07 (62/102, 1938秒): afeed/AUDJPY/2009/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2008-10 (63/102, 1945秒): afeed/AUDJPY/2008/09/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2016-02 (64/102, 2098秒): /01/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2006-07 (65/102, 2120秒): py.com/datafeed/AUDJPY/2006/06/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 AUDJPY 2016-09 (66/102, 2166秒): py.com/datafeed/AUDJPY/2016/08/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 AUDJPY 2017-01 (67/102, 2250秒)
+  成功 AUDJPY 2016-10 (68/102, 2251秒)
+  成功 AUDJPY 2017-03 (69/102, 2287秒)
+  失敗 AUDJPY 2017-05 (70/102, 2389秒): com/datafeed/AUDJPY/2017/04/ASK_candles_hour_1.bi5: The read operation timed out
+  失敗 AUDJPY 2017-08 (71/102, 2389秒): com/datafeed/AUDJPY/2017/07/ASK_candles_hour_1.bi5: The read operation timed out
+  成功 AUDJPY 2019-12 (72/102, 2430秒)
+  失敗 EURUSD 2004-08 (73/102, 2452秒): afeed/EURUSD/2004/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2004-01 (74/102, 2455秒): afeed/EURUSD/2004/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2004-10 (75/102, 2492秒)
+  失敗 EURUSD 2005-03 (76/102, 2612秒): py.com/datafeed/EURUSD/2005/02/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2007-02 (77/102, 2635秒): /01/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 EURUSD 2008-01 (78/102, 2679秒): /00/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 EURUSD 2008-06 (79/102, 2703秒)
+  成功 EURUSD 2009-03 (80/102, 2766秒)
+  成功 EURUSD 2011-10 (81/102, 2828秒)
+  失敗 EURUSD 2008-08 (82/102, 2833秒): afeed/EURUSD/2008/07/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2011-04 (83/102, 2836秒)
+  失敗 EURUSD 2012-01 (84/102, 2912秒): afeed/EURUSD/2012/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2013-08 (85/102, 2912秒): afeed/EURUSD/2013/07/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 EURUSD 2012-04 (86/102, 2936秒): afeed/EURUSD/2012/03/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2015-02 (87/102, 2955秒)
+  成功 EURUSD 2014-12 (88/102, 2960秒)
+  失敗 EURUSD 2015-04 (89/102, 3097秒): py.com/datafeed/EURUSD/2015/03/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2015-07 (90/102, 3097秒)
+  失敗 EURUSD 2015-06 (91/102, 3097秒): py.com/datafeed/EURUSD/2015/05/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 GBPUSD 2006-09 (92/102, 3124秒)
+  成功 EURUSD 2019-08 (93/102, 3127秒)
+  成功 EURUSD 2016-03 (94/102, 3128秒)
+  失敗 GBPUSD 2008-07 (95/102, 3235秒): /06/ASK_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  成功 GBPUSD 2012-12 (96/102, 3264秒)
+  成功 GBPUSD 2009-08 (97/102, 3280秒)
+  成功 GBPUSD 2013-09 (98/102, 3290秒)
+  成功 GBPUSD 2009-02 (99/102, 3299秒)
+  成功 GBPUSD 2013-11 (100/102, 3336秒)
+  成功 GBPUSD 2020-04 (101/102, 3376秒)
+  失敗 GBPUSD 2016-02 (102/102, 3387秒): afeed/GBPUSD/2016/01/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 12か月 / 失敗 7か月
+[EURJPY] 終了: 取得 10か月 / 失敗 7か月
+[GBPJPY] 終了: 取得 11か月 / 失敗 7か月
+[AUDJPY] 終了: 取得 7か月 / 失敗 11か月
+[EURUSD] 終了: 取得 10か月 / 失敗 11か月
+[GBPUSD] 終了: 取得 7か月 / 失敗 2か月
+未取得 45か月(同時3本)
+  成功 USDJPY 2003-02 (1/45, 50秒)
+  成功 USDJPY 2005-01 (2/45, 107秒)
+  成功 USDJPY 2012-05 (3/45, 148秒)
+  成功 USDJPY 2020-08 (4/45, 188秒)
+  成功 USDJPY 2013-12 (5/45, 259秒)
+  成功 USDJPY 2020-09 (6/45, 260秒)
+  失敗 USDJPY 2017-10 (7/45, 272秒): py.com/datafeed/USDJPY/2017/09/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURJPY 2013-03 (8/45, 274秒)
+  成功 EURJPY 2013-12 (9/45, 276秒)
+  成功 EURJPY 2014-04 (10/45, 283秒)
+  成功 EURJPY 2014-09 (11/45, 284秒)
+  成功 EURJPY 2014-12 (12/45, 285秒)
+  成功 EURJPY 2017-02 (13/45, 291秒)
+  成功 EURJPY 2016-01 (14/45, 291秒)
+  成功 GBPJPY 2007-06 (15/45, 291秒)
+  成功 GBPJPY 2007-09 (16/45, 295秒)
+  成功 GBPJPY 2016-03 (17/45, 296秒)
+  成功 GBPJPY 2016-07 (18/45, 296秒)
+  成功 GBPJPY 2018-09 (19/45, 298秒)
+  成功 GBPJPY 2019-11 (20/45, 298秒)
+  成功 GBPJPY 2018-11 (21/45, 300秒)
+  成功 AUDJPY 2004-09 (22/45, 301秒)
+  成功 AUDJPY 2004-12 (23/45, 301秒)
+  失敗 AUDJPY 2006-07 (24/45, 365秒): afeed/AUDJPY/2006/06/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-01 (25/45, 365秒): afeed/AUDJPY/2005/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  失敗 AUDJPY 2005-05 (26/45, 365秒): afeed/AUDJPY/2005/04/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 AUDJPY 2016-02 (27/45, 368秒)
+  成功 AUDJPY 2008-10 (28/45, 368秒)
+  成功 AUDJPY 2009-07 (29/45, 368秒)
+  成功 AUDJPY 2017-05 (30/45, 372秒)
+  成功 AUDJPY 2017-08 (31/45, 373秒)
+  成功 AUDJPY 2016-09 (32/45, 373秒)
+  成功 EURUSD 2004-01 (33/45, 381秒)
+  成功 EURUSD 2004-08 (34/45, 387秒)
+  成功 EURUSD 2005-03 (35/45, 389秒)
+  成功 EURUSD 2008-01 (36/45, 420秒)
+  成功 EURUSD 2008-08 (37/45, 430秒)
+  成功 EURUSD 2012-04 (38/45, 527秒)
+  失敗 EURUSD 2012-01 (39/45, 580秒): py.com/datafeed/EURUSD/2012/00/BID_candles_hour_1.bi5: <urlopen error timed out>
+  失敗 EURUSD 2007-02 (40/45, 582秒): py.com/datafeed/EURUSD/2007/01/ASK_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2013-08 (41/45, 635秒)
+  成功 EURUSD 2015-04 (42/45, 662秒)
+  成功 GBPUSD 2008-07 (43/45, 685秒)
+  成功 EURUSD 2015-06 (44/45, 712秒)
+  失敗 GBPUSD 2016-02 (45/45, 755秒): afeed/GBPUSD/2016/01/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 6か月 / 失敗 1か月
+[EURJPY] 終了: 取得 7か月 / 失敗 0か月
+[GBPJPY] 終了: 取得 7か月 / 失敗 0か月
+[AUDJPY] 終了: 取得 8か月 / 失敗 3か月
+[EURUSD] 終了: 取得 9か月 / 失敗 2か月
+[GBPUSD] 終了: 取得 1か月 / 失敗 1か月
