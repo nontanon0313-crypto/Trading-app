@@ -2172,3 +2172,43 @@
 [AUDJPY] 終了: 取得 8か月 / 失敗 3か月
 [EURUSD] 終了: 取得 9か月 / 失敗 2か月
 [GBPUSD] 終了: 取得 1か月 / 失敗 1か月
+未取得 7か月(同時3本)
+  成功 USDJPY 2017-10 (1/7, 118秒)
+  成功 AUDJPY 2006-07 (2/7, 160秒)
+  失敗 AUDJPY 2005-01 (3/7, 174秒): /00/BID_candles_hour_1.bi5: <urlopen error [Errno 104] Connection reset by peer>
+  失敗 AUDJPY 2005-05 (4/7, 185秒): py.com/datafeed/AUDJPY/2005/04/BID_candles_hour_1.bi5: <urlopen error timed out>
+  成功 EURUSD 2007-02 (5/7, 200秒)
+  成功 GBPUSD 2016-02 (6/7, 329秒)
+  失敗 EURUSD 2012-01 (7/7, 385秒): afeed/EURUSD/2012/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 1か月 / 失敗 0か月
+[EURJPY] 終了: 取得 0か月 / 失敗 0か月
+[GBPJPY] 終了: 取得 0か月 / 失敗 0か月
+[AUDJPY] 終了: 取得 1か月 / 失敗 2か月
+[EURUSD] 終了: 取得 1か月 / 失敗 1か月
+[GBPUSD] 終了: 取得 1か月 / 失敗 0か月
+未取得 3か月(同時3本)
+  成功 AUDJPY 2005-05 (1/3, 76秒)
+  失敗 AUDJPY 2005-01 (2/3, 136秒): afeed/AUDJPY/2005/00/ASK_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+  成功 EURUSD 2012-01 (3/3, 171秒)
+[USDJPY] 終了: 取得 0か月 / 失敗 0か月
+[EURJPY] 終了: 取得 0か月 / 失敗 0か月
+[GBPJPY] 終了: 取得 0か月 / 失敗 0か月
+[AUDJPY] 終了: 取得 1か月 / 失敗 1か月
+[EURUSD] 終了: 取得 1か月 / 失敗 0か月
+[GBPUSD] 終了: 取得 0か月 / 失敗 0か月
+未取得 1か月(同時3本)
+  失敗 AUDJPY 2005-01 (1/1, 87秒): afeed/AUDJPY/2005/00/BID_candles_hour_1.bi5: HTTP Error 503: Service Unavailable
+[USDJPY] 終了: 取得 0か月 / 失敗 0か月
+[EURJPY] 終了: 取得 0か月 / 失敗 0か月
+[GBPJPY] 終了: 取得 0か月 / 失敗 0か月
+[AUDJPY] 終了: 取得 0か月 / 失敗 1か月
+[EURUSD] 終了: 取得 0か月 / 失敗 0か月
+[GBPUSD] 終了: 取得 0か月 / 失敗 0か月
+未取得 1か月(同時3本)
+  成功 AUDJPY 2005-01 (1/1, 197秒)
+[USDJPY] 終了: 取得 0か月 / 失敗 0か月
+[EURJPY] 終了: 取得 0か月 / 失敗 0か月
+[GBPJPY] 終了: 取得 0か月 / 失敗 0か月
+[AUDJPY] 終了: 取得 1か月 / 失敗 0か月
+[EURUSD] 終了: 取得 0か月 / 失敗 0か月
+[GBPUSD] 終了: 取得 0か月 / 失敗 0か月
