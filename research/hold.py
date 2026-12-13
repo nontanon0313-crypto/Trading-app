@@ -61,12 +61,26 @@ BASE2 = ([("逆の合図", None)] +
          [("追いかけ", k) for k in (1, 2, 3)] + [("平均", L) for L in (5, 10, 20)] + [("安値", N) for N in (5, 10, 20)])
 EXITS2 = [("日数", n) for n in (30, 40, 60)] + BASE2 + [("最長", (ex, X)) for ex in BASE2 for X in CAPS]
 NTOP = 6            # --set 2 のランダムとの比較は、探索の年率の上位6つの決済
+# 損切りと利確(--set 3、2026-12-13に確認): 値に触れた時点で決済(1時間足で判定)。利確 = 入った値から損切りまでの幅のR倍
+STOPS = ([("包み足", 0)] + [("直近", N) for N in (5, 10, 20)] + [("谷", 0), ("週足", 0)])
+STOPS3 = [(k, v, buf) for k, v in STOPS for buf in (False, True)] + [("資金", x, False) for x in (5, 10, 15, 20)]
+RRS = (1.0, 1.5, 2.0, 3.0, 5.0, None)
+EXITS3 = [("RR", (st, rr)) for st in STOPS3 for rr in RRS]
 MIN_N = 60
 NRAND = 200
 
 
+def stop_label(st):
+    k, v, buf = st
+    t = {"包み足": "包み足の安値", "直近": f"直近{v}日の安値", "谷": "直前の谷", "週足": "前の週の安値",
+         "資金": f"資金の{v}%"}[k]
+    return t + ("−幅の10%" if buf else "")
+
+
 def label(ex):
     kind, v = ex
+    if kind == "RR":
+        return f"損切り {stop_label(v[0])}・" + (f"利確 {v[1]:g}R" if v[1] else "利確なし")
     if kind == "最長":
         return f"{label(v[0])}(最長{v[1]}日)"
     if kind == "逆の合図":
@@ -127,7 +141,27 @@ def prepare(con, t0, t1, cfg, inputs, evh):
         ma = {L: X_rolling_mean(mc, L) for L in (5, 10, 20)}
         lowp = {N: np.r_[np.full(N, np.nan), np.lib.stride_tricks.sliding_window_view(ml, N).min(axis=1)[:-1]] for N in (5, 10, 20)}
         highp = {N: np.r_[np.full(N, np.nan), np.lib.stride_tricks.sliding_window_view(mh, N).max(axis=1)[:-1]] for N in (5, 10, 20)}
-        out[sym] = {"mc": mc, "atr": atr, "ma": ma, "lowp": lowp, "highp": highp,
+        # 損切りの材料: 直前の谷・山(前後2本より安い安値・高い高値。2本後に確定)、前の週の安値・高値
+        frl, frh = np.full(n, np.nan), np.full(n, np.nan)             # 足iの終わりまでに確定した、最も新しい谷・山
+        lastl = lasth = np.nan
+        for i in range(n):
+            j = i - 2
+            if j >= 2:
+                if ml[j] < ml[j - 1] and ml[j] < ml[j - 2] and ml[j] < ml[j + 1] and ml[j] < ml[j + 2]:
+                    lastl = ml[j]
+                if mh[j] > mh[j - 1] and mh[j] > mh[j - 2] and mh[j] > mh[j + 1] and mh[j] > mh[j + 2]:
+                    lasth = mh[j]
+            frl[i], frh[i] = lastl, lasth
+        wkid = (bd + 3) // 7                                          # 月曜始まりの週
+        wl, wh = {}, {}
+        for i in range(n):
+            wl[wkid[i]] = min(wl.get(wkid[i], np.inf), ml[i])
+            wh[wkid[i]] = max(wh.get(wkid[i], -np.inf), mh[i])
+        pwl = np.array([wl.get(w - 1, np.nan) for w in wkid])        # 前の週(足iの週の1つ前)の安値
+        pwh = np.array([wh.get(w - 1, np.nan) for w in wkid])
+        out[sym] = {"ml": ml, "mh": mh, "frl": frl, "frh": frh, "pwl": pwl, "pwh": pwh, "hs_idx": s,
+                    "hbo": h["bo"], "hbh": h["bh"], "hbl": h["bl"], "hao": h["ao"], "hah": h["ah"], "hal": h["al"],
+                    "mc": mc, "atr": atr, "ma": ma, "lowp": lowp, "highp": highp,
                     "bd": bd, "ban": tm["ban"] | ye, "flat": np.r_[~ye[:-1] & ye[1:], False], "mid": tm["mid"],
                     "lg": lg, "sh": sh, "brk": cx.brk, "carry": carry, "vix": vix, "tb": tb, "diff": diff,
                     "hs": TR.OANDA[sym] / 2, "ext_hi": ext_hi, "ext_lo": ext_lo, "wdir": wdir, "pre": pre}
@@ -142,9 +176,53 @@ def X_rolling_mean(x, L):
     return out
 
 
+def stop_price(st, D, d, e, entry, nav_units_q):
+    """損切りの値(入りの約定足e、入った値entry)。損切りが入った値より不利な側になければ None(入らない)。
+    nav_units_q: (資金, 建玉の量, 円への換算) — 資金の%の損切り用"""
+    k, v, buf = st
+    j = e - 1                                                          # 合図の足
+    if k == "資金":
+        nav, units, q = nav_units_q
+        if units <= 0:
+            return None
+        return entry - d * (v / 100) * nav / (units * q)
+    if k == "包み足":
+        ref = D["ml"][j] if d == 1 else D["mh"][j]
+    elif k == "直近":
+        ref = D["ml"][max(0, j - v + 1):j + 1].min() if d == 1 else D["mh"][max(0, j - v + 1):j + 1].max()
+    elif k == "谷":
+        ref = D["frl"][j] if d == 1 else D["frh"][j]
+    else:
+        ref = D["pwl"][e] if d == 1 else D["pwh"][e]
+    if not np.isfinite(ref) or d * (entry - ref) <= 0:
+        return None
+    return ref - d * 0.1 * abs(entry - ref) if buf else ref
+
+
+def intrabar_exit(D, d, h0, h1, stop, tp):
+    """1時間足 h0..h1-1 の中で損切り・利確に触れた最初の値(売値・買値。窓を開けたら始値)。なければ None。
+    同じ足で両方に触れたら損切りが先とする(不利な側)"""
+    for t in range(h0, h1):
+        if d == 1:
+            o, lo, hi = D["hbo"][t], D["hbl"][t], D["hbh"][t]            # 買いは売値で決済
+            if lo <= stop:
+                return min(o, stop)
+            if tp is not None and hi >= tp:
+                return max(o, tp)
+        else:
+            o, lo, hi = D["hao"][t], D["hal"][t], D["hah"][t]            # 売りは買値で決済
+            if hi >= stop:
+                return max(o, stop)
+            if tp is not None and lo <= tp:
+                return min(o, tp)
+    return None
+
+
 def exit_due(ex, D, d, e, i):
     """手法A(向きd、約定足e)を、約定日iに決済するか(足i-1までの情報で)"""
     kind, v = ex
+    if kind == "RR":
+        return False                                                  # 値に触れた時点で決済(simulate の中)
     if kind == "最長":
         return i >= e + v[1] or exit_due(v[0], D, d, e, i)
     j = i - 1
@@ -188,8 +266,12 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
     jpy_of = {s: (s if s.endswith("JPY") else s[:3] + "JPY") for s in syms}
     usd = "USDJPY"
     last_mid = {s: None for s in syms}
-    st = {s: {"a_dir": 0, "a_u": 0, "a_e": -1, "last_exit": -1, "b_dir": 0, "b_u": 0} for s in syms}
+    st = {s: {"a_dir": 0, "a_u": 0, "a_e": -1, "last_exit": -1, "b_dir": 0, "b_u": 0, "stop": None, "tp": None, "kp": None}
+          for s in syms}
+    rr = ex[0] == "RR"
     eq, eqs, worst, n_lc, n_a = 1e7, [], 0.0, 0, 0
+    n_skip = n_stop = n_tp = 0
+    gl, al = [], []                                                    # 日ごとの 建玉の大きさ÷資金、不利な動き÷資金(リスクの計算用)
     lim = cfg["清算割合の上限"]
     for x in allx:
         x = int(x)
@@ -206,6 +288,16 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                 ku = idx.get(usd, {}).get(x)
                 q = data[usd]["mid"][ku] if ku is not None else None
             qjpy[s] = q
+            S0 = st[s]
+            if rr and S0["a_dir"] and S0["kp"] is not None and q is not None and last_mid[s] is not None:
+                px = intrabar_exit(D, S0["a_dir"], D["hs_idx"][S0["kp"]], D["hs_idx"][k], S0["stop"], S0["tp"])
+                if px is not None:
+                    eq += S0["a_dir"] * S0["a_u"] * (px - last_mid[s][0]) * q     # 決済の値まで(売値・買値なのでスプレッド込み)
+                    hit_tp = S0["tp"] is not None and S0["a_dir"] * (px - S0["tp"]) >= 0
+                    n_tp += int(hit_tp)
+                    n_stop += int(not hit_tp)
+                    S0["a_dir"], S0["a_u"], S0["last_exit"] = 0, 0, k
+            S0["kp"] = k
             if last_mid[s] is not None and q is not None:
                 u = st[s]["a_dir"] * st[s]["a_u"] + st[s]["b_dir"] * st[s]["b_u"]
                 eq += u * (mid - last_mid[s][0]) * q
@@ -265,6 +357,16 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                         if a_u == 0:
                             a_dir, a_new = 0, 0
                     new = a_dir * a_u + b_dir * b_u
+            if a_new and rr:
+                stp = stop_price(ex[1][0], D, a_dir, k, D["mid"][k], (nav, a_u, qjpy[s]))
+                if stp is None:
+                    n_skip += 1
+                    a_dir = a_new = 0
+                    a_u = 0
+                    new = b_dir * b_u
+                else:
+                    S["stop"] = stp
+                    S["tp"] = None if ex[1][1] is None else D["mid"][k] + a_dir * ex[1][1] * abs(D["mid"][k] - stp)
             if a_new:
                 S["a_e"] = k
                 n_a += 1
@@ -288,10 +390,13 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
             ratio = cfg["証拠金率"] * gross / den if den > 0 else np.inf
             worst = max(worst, ratio)
             n_lc += int(ratio >= 1)
+        gl.append(gross / eq if eq > 0 else 0.0)
+        al.append(adv / eq if eq > 0 else 0.0)
         eqs.append(eq)
     eqs = np.array(eqs)
     r = np.r_[eqs[0] / 1e7 - 1, eqs[1:] / eqs[:-1] - 1]
-    return {"days": allx, "r": r, "worst": worst, "n_lc": n_lc, "n_a": n_a}
+    return {"days": allx, "r": r, "worst": worst, "n_lc": n_lc, "n_a": n_a, "gross": np.array(gl), "adv": np.array(al),
+            "n_skip": n_skip, "n_stop": n_stop, "n_tp": n_tp}
 
 
 # ---------- 状況ごと(1回ごと) ----------
@@ -417,9 +522,9 @@ def cmd_random(a):
     rng = np.random.default_rng(0)
     sh_data = [{p: shuffled(data[p], rng) for p in pers} for _ in range(NRAND)]
     exits = EXITS
-    if a.set == 2:
+    if a.set in (2, 3):
         sc = []
-        for ex in EXITS2:
+        for ex in (EXITS2 if a.set == 2 else EXITS3):
             b = pick_L(data[ex_p], ex, cfg)
             if b is not None:
                 sc.append((b[0], ex))
@@ -456,7 +561,7 @@ def cmd_run(a):
         print("データが足りません")
         return 1
     ex_p, cf_p = pers
-    exits = EXITS2 if a.set == 2 else EXITS
+    exits = {1: EXITS, 2: EXITS2, 3: EXITS3}[a.set]
     print("\n【決済ごと】倍率は、探索で最悪の清算割合が50%以下のうち複利が最も高いもの。スワップあり。探索 | 確認(同じ倍率)")
     best_all = []
     t_s = time.time()
@@ -475,7 +580,9 @@ def cmd_run(a):
         best_all.append((st0["cagr"], ex, L, st0, st1))
         print(f"  {label(ex)}: 倍率{L} 年率{st0['cagr'] * 100:+.1f}% 最大下落{st0['maxdd'] * 100:.0f}% 最悪の清算割合{s0['worst'] * 100:.0f}% "
               f"Aの新規{s0['n_a']}回 | 年率{st1['cagr'] * 100:+.1f}% 最大下落{st1['maxdd'] * 100:.0f}% 最悪の清算割合{s1['worst'] * 100:.0f}% "
-              f"ロスカット{s1['n_lc']}日  (倍率1・スワップなし: {sn0['cagr'] * 100:+.2f}% | {sn1['cagr'] * 100:+.2f}%)", flush=True)
+              f"ロスカット{s1['n_lc']}日  (倍率1・スワップなし: {sn0['cagr'] * 100:+.2f}% | {sn1['cagr'] * 100:+.2f}%)"
+              + (f" 損切り{s0['n_stop']}・利確{s0['n_tp']}・入らず{s0['n_skip']} | {s1['n_stop']}・{s1['n_tp']}・{s1['n_skip']}" if ex[0] == "RR" else ""),
+              flush=True)
     print(f"  (計算 {time.time() - t_s:.0f}秒)")
     if best_all:
         cagr, ex, L, st0, st1 = max(best_all, key=lambda z: z[0])
@@ -483,10 +590,13 @@ def cmd_run(a):
         print(f"  {ex_p}: {C.line(st0)}")
         print(f"  {cf_p}: {C.line(st1)}")
         print("  年ごと: " + "、".join(f"{y}年 {v * 100:+.1f}%" for y, v in sorted({**st0['years'], **st1['years']}.items()) if y < 2026))
-    if a.set == 2:
+    if a.set in (2, 3):
         fam = {}
         for z in best_all:
-            k = z[1][0] if z[1][0] != "最長" else "最長:" + z[1][1][0][0]
+            if a.set == 3:
+                k = stop_label(z[1][1][0])
+            else:
+                k = z[1][0] if z[1][0] != "最長" else "最長:" + z[1][1][0][0]
             fam.setdefault(k, []).append(z)
         print("\n【種類ごとの最も良い決済】(探索の年率で選び、確認は同じ倍率)")
         for k, zs in fam.items():
@@ -520,7 +630,7 @@ def main():
     for nm in ("run", "random"):
         r = sub.add_parser(nm)
         r.add_argument("--old", action="store_true")
-        r.add_argument("--set", type=int, default=1, choices=(1, 2), help="2: 追加の決済の候補(EXITS2)")
+        r.add_argument("--set", type=int, default=1, choices=(1, 2, 3), help="2: 追加の決済の候補(EXITS2)、3: 損切りと利確(EXITS3)")
     a = p.parse_args()
     sys.exit({"run": cmd_run, "random": cmd_random}[a.cmd](a))
 

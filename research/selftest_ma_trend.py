@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""trend.py の自己テスト(模擬データ)。
+"""ma_trend.py の自己テスト(模擬データ)。
 
-  python selftest_trend.py
+  python selftest_ma_trend.py
 
 確かめること:
   1. 合図(まとめて計算)が1本ずつの判定と一致し、先読みがない
@@ -14,7 +14,7 @@ import sys
 import numpy as np
 
 import dip as X
-import trend as T
+import ma_trend as T
 
 
 def naive(c, ma, D, sig, d, end):
