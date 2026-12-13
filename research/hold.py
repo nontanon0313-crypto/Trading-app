@@ -159,7 +159,7 @@ def prepare(con, t0, t1, cfg, inputs, evh):
             wh[wkid[i]] = max(wh.get(wkid[i], -np.inf), mh[i])
         pwl = np.array([wl.get(w - 1, np.nan) for w in wkid])        # 前の週(足iの週の1つ前)の安値
         pwh = np.array([wh.get(w - 1, np.nan) for w in wkid])
-        out[sym] = {"ml": ml, "mh": mh, "frl": frl, "frh": frh, "pwl": pwl, "pwh": pwh, "hs_idx": s,
+        out[sym] = {"ml": ml, "mh": mh, "frl": frl, "frh": frh, "pwl": pwl, "pwh": pwh, "hs_idx": s, "xt": tm["t0"].astype(np.int64), "ht0": h["t0"].astype(np.int64),
                     "hbo": h["bo"], "hbh": h["bh"], "hbl": h["bl"], "hao": h["ao"], "hah": h["ah"], "hal": h["al"],
                     "mc": mc, "atr": atr, "ma": ma, "lowp": lowp, "highp": highp,
                     "bd": bd, "ban": tm["ban"] | ye, "flat": np.r_[~ye[:-1] & ye[1:], False], "mid": tm["mid"],
@@ -266,8 +266,10 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
     jpy_of = {s: (s if s.endswith("JPY") else s[:3] + "JPY") for s in syms}
     usd = "USDJPY"
     last_mid = {s: None for s in syms}
-    st = {s: {"a_dir": 0, "a_u": 0, "a_e": -1, "last_exit": -1, "b_dir": 0, "b_u": 0, "stop": None, "tp": None, "kp": None}
-          for s in syms}
+    st = {s: {"a_dir": 0, "a_u": 0, "a_e": -1, "last_exit": -1, "b_dir": 0, "b_u": 0, "stop": None, "tp": None, "kp": None,
+              "xp": None, "block": -1} for s in syms}
+    shock = cfg.get("_shock")                                          # (急な円高の時刻の配列, 手法Bの円売りを持たない秒数)
+    n_shock = 0
     rr = ex[0] == "RR"
     eq, eqs, worst, n_lc, n_a = 1e7, [], 0.0, 0, 0
     n_skip = n_stop = n_tp = 0
@@ -298,6 +300,19 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                     n_stop += int(not hit_tp)
                     S0["a_dir"], S0["a_u"], S0["last_exit"] = 0, 0, k
             S0["kp"] = k
+            if shock is not None and s.endswith("JPY") and S0["xp"] is not None:
+                ev, blk = shock
+                j0 = np.searchsorted(ev, S0["xp"], side="right")
+                if j0 < len(ev) and ev[j0] <= D["xt"][k]:                 # 前の約定から今の約定までに急な円高
+                    e0 = int(ev[j0])
+                    S0["block"] = max(S0["block"], int(ev[np.searchsorted(ev, D["xt"][k], side="right") - 1]) + blk)
+                    if S0["b_dir"] == 1 and S0["b_u"] and q is not None and last_mid[s] is not None:
+                        hi = int(np.searchsorted(D["ht0"], e0))               # 急な円高を見た次の1時間足の始値(売値)で手法Bを決済
+                        if hi < D["hs_idx"][k]:
+                            eq += S0["b_u"] * (D["hbo"][hi] - last_mid[s][0]) * q
+                            S0["b_dir"], S0["b_u"] = 0, 0
+                            n_shock += 1
+            S0["xp"] = int(D["xt"][k])
             if last_mid[s] is not None and q is not None:
                 u = st[s]["a_dir"] * st[s]["a_u"] + st[s]["b_dir"] * st[s]["b_u"]
                 eq += u * (mid - last_mid[s][0]) * q
@@ -329,6 +344,8 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                 tb = int(D["tb"][k])
             if S["a_dir"] and tb == -S["a_dir"]:
                 tb = 0
+            if shock is not None and s.endswith("JPY") and tb == 1 and D["xt"][k] < S["block"]:
+                tb = 0                                                    # 急な円高の後は、手法Bの円売りを持たない
             unit = nav * L / 6 / conv
             want = int(unit * cfg["B"]["重み"])
             if tb == 0:
@@ -400,7 +417,7 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
     eqs = np.array(eqs)
     r = np.r_[eqs[0] / 1e7 - 1, eqs[1:] / eqs[:-1] - 1]
     return {"days": allx, "r": r, "worst": worst, "n_lc": n_lc, "n_a": n_a, "gross": np.array(gl), "adv": np.array(al),
-            "n_skip": n_skip, "n_stop": n_stop, "n_tp": n_tp}
+            "n_skip": n_skip, "n_stop": n_stop, "n_tp": n_tp, "n_shock": n_shock}
 
 
 # ---------- 状況ごと(1回ごと) ----------
