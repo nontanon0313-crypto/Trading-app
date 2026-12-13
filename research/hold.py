@@ -343,6 +343,10 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                 if sig and D["carry"][k] == sig and b_dir != -sig:
                     a_new = sig
             a_u = int(unit * cfg["A"]["重み"]) if a_new else S["a_u"]
+            if a_new and rr and cfg.get("_risk") and ex[1][0][0] != "資金":
+                # 1回の損を資金の _risk にそろえる: 量 = 資金×_risk ÷(入った値から損切りまでの幅×円への換算)
+                stp0 = stop_price(ex[1][0], D, a_new, k, D["mid"][k], None)
+                a_u = int(cfg["_risk"] * nav / (abs(D["mid"][k] - stp0) * qjpy[s])) if stp0 is not None else 0
             a_dir = a_new or S["a_dir"]
             new = a_dir * a_u + b_dir * b_u
             if abs(new) > abs(old):                                       # 清算割合の上限
@@ -359,7 +363,7 @@ def simulate(data, ex, L, cfg, swap=True, trace=None):
                     new = a_dir * a_u + b_dir * b_u
             if a_new and rr:
                 stp = stop_price(ex[1][0], D, a_dir, k, D["mid"][k], (nav, a_u, qjpy[s]))
-                if stp is None:
+                if stp is None or a_u <= 0:
                     n_skip += 1
                     a_dir = a_new = 0
                     a_u = 0
