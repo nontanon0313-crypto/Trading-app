@@ -8,7 +8,8 @@
   2. 山・谷が1本ずつの判定と一致(確定は2本後の足の終わり)
   3. 分け方(反発・割った後に伸びる・割った後に戻る・揉み合い)が手で作った値動きで正しい
   4. 線に来た足は、線を使い始めた後に始まった足だけ(先読みしない)
-  5. ランダムウォーク(線に意味がない価格)では、並べ替えた価格と比べて★(偏り)が出すぎない
+  5. ランダムウォーク(線に意味がない価格。値動きの大きさが一定のものと、静かな時期・荒れる時期があるもの)では、
+     近い時期の同じ向き・同じ距離の偽の線と比べて★(偏り)が出すぎない
   6. 模擬DBで最後まで動く
 """
 import io
@@ -24,13 +25,20 @@ import research as R
 import selftest_sides as SS
 
 
-def rw_hours(n, seed, t_start=R.epoch(2010, 1, 4)):
+def rw_hours(n, seed, t_start=R.epoch(2010, 1, 4), cluster=False):
+    """ランダムウォーク(線に意味がない価格)。cluster=True: 静かな時期・荒れる時期がある(値動きの大きさが続く)"""
     r = np.random.default_rng(seed)
     t0 = t_start + np.arange(n, dtype=np.int64) * 3600
     wd = ((t0 // 86400) + 3) % 7
     t0 = t0[wd < 5]
     m = len(t0)
-    c = 1.0 * np.exp(np.cumsum(r.normal(0, 0.001, m)))
+    vol = np.full(m, 0.001)
+    if cluster:
+        lv = np.zeros(m)
+        for i in range(1, m):
+            lv[i] = 0.995 * lv[i - 1] + r.normal(0, 0.07)
+        vol = 0.001 * np.exp(lv)
+    c = 1.0 * np.exp(np.cumsum(r.normal(0, 1, m) * vol))
     o = np.r_[c[0], c[:-1]]
     h = np.maximum(o, c) * (1 + np.abs(r.normal(0, 0.0007, m)))
     lo = np.minimum(o, c) * (1 - np.abs(r.normal(0, 0.0007, m)))
@@ -67,7 +75,7 @@ def main():
         good &= X.pivots(B, typ) == exp
     check("山・谷が1本ずつの判定と一致(確定は2本後の足の終わり)", good)
     # 分け方: 水平の線 1.0、下から来た(s=1)。幅 0.01
-    ln = (0, 10 ** 9, 0, 1.0, 1, 1.0)
+    ln = (0, 10 ** 9, 0, 1.0, 1, 1.0, 10 ** 9)
     te = np.arange(10, dtype=np.int64) * 3600 + 3600
 
     def cls(closes):
@@ -86,27 +94,23 @@ def main():
         first.append(Rb["t0"][i0] >= ln2[0] if i0 < len(Rb["t0"]) else True)
     check("線に来たかを見るのは、線を使い始めた後に始まった足から(日足の線・4時間足)", all(first))
 
-    # ランダムウォークでの偏り
-    stars, tot = 0, 0
-    for sd in range(12):
-        Hw = rw_hours(24 * 700, 100 + sd, R.epoch(2004, 1, 5))
-        act = X.all_counts(Hw)
-        rng = np.random.default_rng(sd)
-        nul = [X.all_counts(X.shuffled(Hw, rng)) for _ in range(20)]
-        for key in act:
-            if key[0] in ("月足", "週足"):
-                continue
-            v = act[key]["2003〜2013年"]
-            if v.sum() < 30:
-                continue
-            sh = v / v.sum()
-            ns = np.array([z[key]["2003〜2013年"] / max(z[key]["2003〜2013年"].sum(), 1) for z in nul])
-            for o in range(4):
-                hi = ((ns[:, o] >= sh[o]).sum() + 1) / 21
-                lo = ((ns[:, o] <= sh[o]).sum() + 1) / 21
-                tot += 2
-                stars += int(hi <= 0.05) + int(lo <= 0.05)
-    check(f"ランダムウォークで★の割合 {stars / max(tot, 1) * 100:.1f}%({tot}通り。目安は約5%、10%以下なら合格)", stars / max(tot, 1) <= 0.10)
+    # ランダムウォークでの偏り(比べる相手 = 同じ価格で線をずらした偽の線)
+    for cl, nm in ((False, "値動きの大きさが一定"), (True, "静かな時期・荒れる時期がある")):
+        stars, tot = 0, 0
+        for sd in range(12):
+            Hw = rw_hours(24 * 700, 100 + sd, R.epoch(2004, 1, 5), cluster=cl)
+            rng = np.random.default_rng(sd)
+            res = X.all_counts(Hw, 20, rng)
+            for key, v in res.items():
+                st = v["2003〜2013年"]
+                if st["n"] < 30:
+                    continue
+                for o in range(4):
+                    tv = X.t_value(st, o)
+                    tot += 1
+                    stars += int(abs(tv) >= 2)
+        check(f"ランダムウォーク({nm})で★の割合 {stars / max(tot, 1) * 100:.1f}%({tot}通り。目安は約5%、10%以下なら合格)",
+              stars / max(tot, 1) <= 0.10)
 
     tmp = tempfile.mkdtemp()
     R.DB_PATH = os.path.join(tmp, "c.sqlite")
