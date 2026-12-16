@@ -26,6 +26,7 @@
   - 意味があるかの判断: 兆候の並びを、時期をずらした(循環させた)もの200回と比べ、差の絶対値が上位5%を上回るものを「探索で残った」とする。
     大きく動いた日は、同じ数のランダムな日200回と比べる。各状態が12か月(回)に満たないものは測らない
   - 確認: 探索で残ったものだけを確認期間で測り、同じ向きか、確認期間でも上位5%を上回るかを示す
+  - 記録のない分割(1日で価格が1/k、kは2〜50の整数)は、それより前の価格をkで割って直す(1306.T の2015年1月の1/10など)
   - 組み合わせが多いため、偶然の当たりが混ざる(探索で残るものの約5%は偶然)。確認期間で同じ向きに出るものを重視する
 """
 import argparse
@@ -112,6 +113,25 @@ def months(a="1990-01", b="2025-12"):
     return out
 
 
+def fix_splits(v):
+    """記録のない分割(や併合)を直す。1日で価格が 1/k(または k 倍)になり、k が2〜50の整数に近い(5%以内)日は、
+    分割とみなして、それより前の価格を k で割る(併合なら掛ける)。戻り値: (直した価格, [(位置, k)])"""
+    v = v.copy()
+    out = []
+    for i in range(1, len(v)):
+        r = v[i] / v[i - 1]
+        for k in range(2, 51):
+            if abs(r * k - 1) < 0.05:
+                v[:i] /= k
+                out.append((i, k))
+                break
+            if abs(r / k - 1) < 0.05:
+                v[:i] *= k
+                out.append((i, 1.0 / k))
+                break
+    return v, out
+
+
 class Store:
     """月末の値(配当込みの価格・市場の値)と、月次の指標(発表の遅れを入れた値)"""
 
@@ -119,13 +139,16 @@ class Store:
         self.M = months()
         self.mi = {m: i for i, m in enumerate(self.M)}
         n = len(self.M)
-        self.tr, self.daily = {}, {}
+        self.tr, self.daily, self.fixed = {}, {}, {}
         for s in list(US) + list(JP) + list(BENCH.values()):
             rows = con.execute("SELECT date, adjclose FROM bars WHERE symbol=? AND date<=? AND adjclose>0 "
                                "ORDER BY date", (s, end)).fetchall()
             if rows:
-                self.daily[s] = ([d for d, _ in rows], np.array([v for _, v in rows], float))
-                self.tr[s] = self._month_end(rows, n)
+                ds = [d for d, _ in rows]
+                v, fixed = fix_splits(np.array([x for _, x in rows], float))
+                self.fixed[s] = [(ds[i], k) for i, k in fixed]
+                self.daily[s] = (ds, v)
+                self.tr[s] = self._month_end(list(zip(ds, v)), n)
         self.mk = {}
         for s, name in (("DX-Y.NYB", "DOLLAR"), ("JPY=X", "USDJPY")):
             rows = con.execute("SELECT date, close FROM bars WHERE symbol=? AND date<=? AND close>0 ORDER BY date",
@@ -381,6 +404,10 @@ def show_signals(rows, title, limit=60):
 
 def cmd_check(a):
     con = sqlite3.connect(a.db)
+    st = Store(con)
+    for s, f in st.fixed.items():
+        for d, k in f:
+            print(f"[記録のない分割を直しました] {s} {d}: 1株 → {k:g}株とみなす")
     for s in list(US) + list(JP) + YAHOO_EXTRA:
         r = con.execute("SELECT COUNT(*), MIN(date), MAX(date) FROM bars WHERE symbol=?", (s,)).fetchone()
         print(f"{s:<9} {US.get(s) or JP.get(s) or '':<12} {r[0]:6d}行 {r[1] or '-'}〜{r[2] or '-'}")

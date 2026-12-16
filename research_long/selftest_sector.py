@@ -78,7 +78,8 @@ def make_db(path, after2015=1.0, cfnai_last=None):
                 ext[j + 1:j + 6] += 0.004
         put(s, ext)
     FP.save(con, "SPY", [(d, x, x, x, x, x, 1) for d, x in zip(days, spy)], [])
-    FP.save(con, "1306.T", [(d, x, x, x, x, x, 1) for d, x in zip(days, spy)], [])
+    tpx = np.where(np.array(days) >= "2015-01-07", spy / 10, spy)          # 記録のない 1/10 の分割
+    FP.save(con, "1306.T", [(d, x, x, x, x, x, 1) for d, x in zip(days, tpx)], [])
     FP.save(con, "DX-Y.NYB", [(d, x, x, x, x, x, 1) for d, x in zip(days, 90 * np.exp(np.cumsum(g.normal(0, 0.004, n))))], [])
     FP.save(con, "JPY=X", [(d, x, x, x, x, x, 1) for d, x in zip(days, 110 * np.exp(np.cumsum(g.normal(0, 0.005, n))))], [])
     rows = [("F:OIL", d, float(v)) for d, v in zip(days, oil)]
@@ -112,6 +113,17 @@ stc = SS.Store(sqlite3.connect(pc))
 expect(np.array_equal(np.nan_to_num(SS.signals(st, "US")["景気の水準"][0][:-2], nan=-1),
                       np.nan_to_num(SS.signals(stc, "US")["景気の水準"][0][:-2], nan=-1)),
        "最後の月の景気の値を変えても、それより前の月末の兆候は変わらない(先の情報を使わない)")
+# 1b) 記録のない分割を直す
+fx, f = SS.fix_splits(np.array([100.0, 101, 102, 10.25, 10.3, 20.6, 21.0]))
+expect([(i, k) for i, k in f] == [(3, 10), (5, 0.5)] and abs(fx[2] / fx[3] - 102 / 102.5) < 1e-9,
+       "1日で 1/10(分割)・2倍(併合)になった日を見つけ、前の価格を直す")
+fx2, f2 = SS.fix_splits(np.array([100.0, 70, 75, 60]))
+expect(f2 == [], "−30%などの普通の大きな動きは直さない")
+expect(st.fixed.get("1306.T") and st.fixed["1306.T"][0][1] == 10 and not st.fixed.get("SPY"),
+       "TOPIX(1306)の記録のない分割を直す")
+jan = [r for r in SS.seasonal(st, "explore") if r["市場"] == "JP" and r["月"] == 1]
+expect(jan and max(abs(r["差%"]) for r in jan) < 10, "分割を直すと、日本の1月だけ極端に強いという結果は出ない")
+
 # 2) 上乗せの計算と期間
 y = SS.excess_fwd(st, "XLE", "SPY", 3)
 k = st.mi["2005-06"]
