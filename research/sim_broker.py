@@ -561,7 +561,12 @@ def cmd_check(a):
     day0 = int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp())
     ok = True
     for sym in ("USDJPY", "EURUSD"):
-        rows = fetch_day_rows(sym, day)
+        try:
+            rows = fetch_day_rows(sym, day)
+        except Exception as e:  # noqa
+            print(f"  {sym} {day}: 取得できません({e})")
+            ok = False
+            continue
         if not rows:
             print(f"  {sym} {day}: 1分足のファイルがありません")
             ok = False
@@ -570,7 +575,12 @@ def cmd_check(a):
         n_same = 0
         for hh in (2, 9, 14):
             t = day0 + hh * 3600
-            tk = decode_ticks(GET(tick_url(sym, t)))
+            try:
+                tk = decode_ticks(GET(tick_url(sym, t)))
+            except Exception as e:  # noqa
+                print(f"  {sym} {day} {hh}時(UTC): 取得できません({e})")
+                ok = False
+                continue
             if not tk or t not in hm:
                 print(f"  {sym} {day} {hh}時(UTC): データがありません")
                 ok = False
@@ -613,7 +623,10 @@ def cmd_serve(a):
         return 1
     log_print("価格の取り込み(初回は数分かかります)")
     for s in SYMS:
-        update_feed(con, s, time.time(), log_print)
+        try:
+            update_feed(con, s, time.time(), log_print)
+        except Exception as e:  # noqa
+            log_print(f"{s}: 取り込みの失敗(5分後に続きから): {e!r}")
     br = Broker(con)
     br.swap(log_print)
     stop = threading.Event()
