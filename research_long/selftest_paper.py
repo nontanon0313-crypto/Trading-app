@@ -49,6 +49,7 @@ con.close()
 P.CONFIG = os.path.join(tmp, "data", "paper_config.json")
 P.TRADES = os.path.join(tmp, "data", "paper_trades.csv")
 P.EQUITY = os.path.join(tmp, "data", "paper_equity.csv")
+P.CHART = os.path.join(tmp, "data", "paper_chart.html")
 
 # 1) 開始日の終値で判断し、翌営業日の始値で 資産×3倍 を買う
 start = D[i0 - 10]
@@ -127,6 +128,31 @@ N.run_once(FP.open_db(db), today=dt.date.fromisoformat(D[-1]), sender=lambda t, 
            do_update=False, paper_db=db)
 expect(any(s.startswith("【仮の売買】") for s in sent) and any("仮の口座:" in s for s in sent),
        "通知に【仮の売買】と仮の口座の資産が入る")
+last_eq = float(list(csv.DictReader(open(P.EQUITY, encoding="utf-8")))[-1]["資産(円)"])
+main_msg = [t for t in sent if not t.startswith("【仮の売買】")][0]
+expect(f"仮の口座の資産{last_eq:,.0f}円" in main_msg,
+       "実際の資産(.long_equity)がない時は、仮の口座の資産で数量を計算する")
+open(N.EQUITY, "w").write("300000")
+N.STATE = os.path.join(tmp, "state2.json")
+sent2 = []
+N.run_once(FP.open_db(db), today=dt.date.fromisoformat(D[-1]), sender=lambda t, important=False: sent2.append(t),
+           do_update=False, paper_db=db)
+expect(any("資産300,000円" in t for t in sent2), ".long_equity がある時は、その値で数量を計算する")
+os.remove(N.EQUITY)
+
+# 6) グラフ: 横軸は日付、毎日の資産の折れ線と、売買の印。run のたびに作り直す
+html = open(P.CHART, encoding="utf-8").read()
+eq_rows = list(csv.DictReader(open(P.EQUITY, encoding="utf-8")))
+tr_rows = list(csv.DictReader(open(P.TRADES, encoding="utf-8")))
+pts = html.split("<polyline points='")[1].split("'")[0].split()
+expect(len(pts) == len(eq_rows) and html.count("<polygon") == len(tr_rows),
+       f"グラフの点の数 = 資産の記録の日数({len(eq_rows)})、印の数 = 売買の数({len(tr_rows)})")
+xs = [float(p.split(",")[0]) for p in pts]
+expect(xs == sorted(xs) and eq_rows[0]["日付"][5:] in html and "開始資金" in html, "横軸は日付の順、開始資金の線がある")
+hv = [float(p.split(",")[1]) for p in pts]
+vals = [float(r["資産(円)"]) for r in eq_rows]
+expect(hv.index(min(hv)) == vals.index(max(vals)) and hv.index(max(hv)) == vals.index(min(vals)),
+       "資産が最も高い日が一番上、最も低い日が一番下")
 
 print("自己テスト(仮の自動売買): " + ("すべてOK" if ok else "NGあり"))
 sys.exit(0 if ok else 1)

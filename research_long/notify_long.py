@@ -147,6 +147,7 @@ def quantity(equity, price, fx, lev=LEV):
 
 
 def read_equity():
+    """数量の計算に使う資産。.long_equity があればその値(実際の口座)、なければ None(仮の口座の資産を使う)"""
     if os.path.exists(EQUITY):
         try:
             return float(open(EQUITY, encoding="utf-8").read().strip().replace(",", ""))
@@ -155,13 +156,13 @@ def read_equity():
     return None
 
 
-def decide(j, prev, fx, equity):
+def decide(j, prev, fx, equity, src="資産"):
     """前回の状態 prev と今回の判定 j から、送る通知の一覧を返す。[(文, 重要か)]"""
     dip = bool(j.get("押し目")) and not j["予兆"]
     lev = DIP_LEV if dip else LEV
     q = quantity(equity, j["終値"], fx, lev)
-    qtxt = (f"{q:.1f}枚(資産{equity:,.0f}円 × {lev:.0f}倍 ÷ 終値{j['終値']:,.0f} × {fx:.2f}円)" if q is not None
-            else "資産が未設定のため数量を出せません(.long_equity に資産を書いてください)")
+    qtxt = (f"{q:.1f}枚({src}{equity:,.0f}円 × {lev:.0f}倍 ÷ 終値{j['終値']:,.0f} × {fx:.2f}円)" if q is not None
+            else "資産が分からないため数量を出せません(.long_equity に資産を書くか、仮の口座を始めてください)")
     when = "次の取引開始(日本時間23:30、夏は22:30)の始値で"
     head = f"{j['日付']} 終値 {j['終値']:,.2f} / 250日高値 {j['高値']:,.2f} から {100 * j['下げ']:+.1f}%"
     state = ("予兆あり(持たない)" if j["予兆"] else
@@ -218,11 +219,13 @@ def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
     fxr = closes(con, "JPY=X", 1)
     fx = fxr[-1][1] if fxr else None
     paper_line = ""
+    paper_eq = None
     try:
         import paper_long as PP
         res = PP.run(paper_db or PP.DB_PATH)
         if res is not None:
             new, eq, cap, viol, last, qty = res
+            paper_eq = eq
             for t in new:
                 msg = "【仮の売買】" + PP.describe(t)
                 print(msg)
@@ -231,7 +234,9 @@ def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
                           + (f"・違反 {viol}" if viol else ""))
     except Exception as e:  # noqa
         paper_line = f"\n仮の口座: 計算できませんでした({e})"
-    for text, imp in decide(j, prev, fx, read_equity()):
+    real = read_equity()
+    equity, src = (real, "資産") if real is not None else (paper_eq, "仮の口座の資産")
+    for text, imp in decide(j, prev, fx, equity, src):
         text += paper_line
         print(text)
         sender(text, important=imp)
