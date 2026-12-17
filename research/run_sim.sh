@@ -7,8 +7,8 @@ while true; do
   if ! pgrep -f "sim_broker.py serve" > /dev/null; then
     echo "$(date +%m/%d_%H:%M) 模擬の証券会社を起動"
     nohup python sim_broker.py serve >> data/sim_broker.log 2>&1 &
-    for i in $(seq 1 120); do
-      grep -q "待ち受け開始" data/sim_broker.log && break
+    for i in $(seq 1 60); do                # 待ち受けが始まるまで(最長10分)
+      python -c 'import socket,sys;s=socket.socket();s.settimeout(2);sys.exit(0 if s.connect_ex(("127.0.0.1",8765))==0 else 1)' && break
       sleep 10
     done
   fi

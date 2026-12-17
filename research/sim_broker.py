@@ -543,10 +543,10 @@ def make_handler(br):
     return H
 
 
-def refresher(br, stop, log):
+def refresher(br, stop, log, db=None):
     while not stop.is_set():
         try:
-            con = open_db(R.DB_PATH)
+            con = open_db(db or R.DB_PATH)
             for s in SYMS:
                 try:
                     update_feed(con, s, time.time(), log)
@@ -632,17 +632,11 @@ def cmd_serve(a):
     if acc_get(con, "balance") is None:
         print("先に python sim_broker.py init --cash 300000 を実行してください")
         return 1
-    log_print("価格の取り込み(初回は数分かかります)")
-    for s in SYMS:
-        try:
-            update_feed(con, s, time.time(), log_print)
-        except Exception as e:  # noqa
-            log_print(f"{s}: 取り込みの失敗(5分後に続きから): {e!r}")
     br = Broker(con)
-    br.swap(log_print)
-    stop = threading.Event()
-    threading.Thread(target=refresher, args=(br, stop, log_print), daemon=True).start()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(br))
+    stop = threading.Event()
+    log_print("価格の取り込みを始めます(初回は数分〜数十分。取り込みが追いつくまでは、価格が古いため取引できない扱い)")
+    threading.Thread(target=refresher, args=(br, stop, log_print, a.db), daemon=True).start()
     write_conf(a.port)
     log_print(f"待ち受け開始 http://127.0.0.1:{a.port}")
     try:

@@ -265,6 +265,56 @@ def main():
                        capture_output=True, text=True)
     check(f"起動の手順: run_sim.sh のボットの指定({cmd})を受け付ける", r.returncode == 0 and "--once" in r.stdout)
 
+    # 起動: 価格の取り込みが終わる前から待ち受ける(取り込みが遅くても、ボットがつながる)
+    import argparse
+    import socket
+    import time as _t
+    gate = threading.Event()
+
+    def slow(u):
+        gate.wait(30)
+        raise RuntimeError("取得失敗 timed out")
+    SB.GET = slow
+    db3 = os.path.join(tmp, "c3.sqlite")
+    con3 = make_db(db3, world, ep(2025, 12, 1))
+    SB.acc_set(con3, "balance", 300000.0)
+    con3.commit()
+    con3.close()
+    sk = socket.socket()
+    sk.bind(("127.0.0.1", 0))
+    port = sk.getsockname()[1]
+    sk.close()
+    old_conf = SB.SIM_CONF
+    SB.REFRESH = 10 ** 6                                  # この模擬の証券会社の取り込みは1回だけ(テストの間に動かさない)
+    SB.SIM_CONF = os.path.join(tmp, "sim.json")
+    threading.Thread(target=SB.cmd_serve, args=(argparse.Namespace(db=db3, port=port),), daemon=True).start()
+    t0 = _t.time()
+    up = False
+    while _t.time() - t0 < 10:
+        c = socket.socket()
+        c.settimeout(1)
+        if c.connect_ex(("127.0.0.1", port)) == 0:
+            up = True
+            c.close()
+            break
+        c.close()
+        _t.sleep(0.2)
+    api3 = O.Oanda(json.load(open(SB.SIM_CONF)), None)
+    try:
+        nav3 = float(api3.summary()["NAV"])
+        px3 = api3.pricing(["USDJPY"])["USDJPY"]
+    except Exception as e:  # noqa
+        nav3, px3 = None, {"tradeable": None, "err": e}
+    check(f"起動: 取り込みが終わる前に待ち受けを始め({_t.time() - t0:.1f}秒)、価格が古い間は取引できない扱い",
+          up and nav3 == 300000.0 and px3.get("tradeable") is False)
+    SB.SIM_CONF = old_conf
+
+    def main_only(u):                                     # この後は、テストの本体(主のスレッド)だけが取得できる
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("取得失敗(テスト: 待ち受けの確認用の模擬の証券会社)")
+        return fake(u)
+    SB.GET = main_only
+
     # 2. 足と注文
     con.execute("DELETE FROM sim_h1 WHERE ts>=?", (ep(2026, 3, 9),))
     for s in SB.SYMS:
