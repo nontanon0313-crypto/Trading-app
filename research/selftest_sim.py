@@ -219,6 +219,52 @@ def main():
     hz2 = SB.acc_get(con, "horizon_USDJPY")
     check(f"取り込み: 週末は取引のない時間を飛ばす(土曜12時UTCで 取り込み済み {SB.fmt(hz2)})", ep(2026, 3, 14, 5) <= hz2 <= ep(2026, 3, 14, 12))
 
+    # 通信の失敗: 2月の月のファイルが取れない → 日ごとのファイルで取り込む。日のファイルが取れない → そこで止まり、
+    # それまでの分は確定していて、データベースを使ったままにしない
+    db2 = os.path.join(tmp, "c2.sqlite")
+    con2 = make_db(db2, world, ep(2025, 12, 1))
+    fail = {"month": FH.month_url("USDJPY", 2026, 2, "BID"), "day": FD.url("USDJPY", dt.date(2026, 3, 4), "BID")}
+
+    def failing(u):
+        if u in fail.values():
+            raise RuntimeError(f"取得失敗 {u}: HTTP Error 503")
+        return fake(u)
+    SB.GET = failing
+    msgs = []
+    clock[0] = ep(2026, 3, 9, 1) + 1200
+    err = None
+    try:
+        SB.update_feed(con2, "USDJPY", clock[0], log=msgs.append)
+    except RuntimeError as e:
+        err = e
+    hz3 = SB.acc_get(con2, "horizon_USDJPY")
+    other = SB.open_db(db2)
+    try:
+        other.execute("INSERT OR REPLACE INTO sim_acc VALUES('test', 1)")
+        other.commit()
+        free = True
+    except Exception:  # noqa
+        free = False
+    other.close()
+    got2 = {t: v for t, *v in con2.execute("SELECT ts, bo,bh,bl,bc,ao,ah,al,ac FROM sim_h1 WHERE symbol='USDJPY'")}
+    want2 = {t: world.hour("USDJPY", t) for t in world.ticks["USDJPY"] if t < hz3}
+    check(f"通信の失敗: 月のファイルが取れない月は日ごとのファイルで取り込み、日のファイルが取れない日で止まる"
+          f"(取り込み済み {SB.fmt(hz3)}、{len(got2)}時間が一致)",
+          err is not None and hz3 == ep(2026, 3, 4) and set(got2) == set(want2)
+          and all(tuple(got2[k]) == tuple(want2[k]) for k in want2) and any("日ごとのファイル" in m for m in msgs))
+    check("通信の失敗: それまでの分は確定し、データベースを使ったままにしない(別の接続から書き込める)", free)
+    SB.GET = fake
+    SB.update_feed(con2, "USDJPY", clock[0], log=lambda t: None)
+    check("通信の失敗: 次の取り込みで続きから", SB.acc_get(con2, "horizon_USDJPY") == ep(2026, 3, 9))
+    con2.close()
+    # 起動の手順(run_sim.sh)のボットの指定を、ボットが受け付ける
+    import subprocess
+    sh = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_sim.sh"), encoding="utf-8").read()
+    cmd = next(l.split("nohup python ")[1].split(" >>")[0] for l in sh.splitlines() if "nohup python bot.py" in l)
+    r = subprocess.run([sys.executable] + cmd.split() + ["--help"], cwd=os.path.dirname(os.path.abspath(__file__)),
+                       capture_output=True, text=True)
+    check(f"起動の手順: run_sim.sh のボットの指定({cmd})を受け付ける", r.returncode == 0 and "--once" in r.stdout)
+
     # 2. 足と注文
     con.execute("DELETE FROM sim_h1 WHERE ts>=?", (ep(2026, 3, 9),))
     for s in SB.SYMS:

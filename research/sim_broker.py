@@ -6,7 +6,7 @@
   python sim_broker.py serve                  # 価格を取り込みながら、模擬の証券会社として待ち受ける(止めるまで動く)
   python sim_broker.py status                 # 口座・保有・取引・価格の取り込み状況
 
-ボットの起動: python bot.py run --conf .sim.json (strategies.json の mode は live。注文はこの模擬の証券会社へ送られる)
+ボットの起動: python bot.py --conf .sim.json run (strategies.json の mode は live。注文はこの模擬の証券会社へ送られる)
 
 決まり:
   - 価格: Dukascopy(研究と同じ取得先)の1時間足。2025年までは研究用の h1 表、2026年以降はこの模擬用の sim_h1 表(研究用の表とは別。
@@ -159,55 +159,63 @@ def fetch_month_rows(sym, y, m):
 
 
 def update_feed(con, sym, now, log=print):
-    """取り込み済みの時刻(horizon)から、取り込める分を取り込む。戻り値: 新しい取り込み済みの時刻"""
+    """取り込み済みの時刻(horizon)から、取り込める分を取り込む。戻り値: 新しい取り込み済みの時刻。
+    1つ進むごとに書き込みを確定する(途中で通信に失敗しても、そこまでの分は残り、データベースを使ったままにしない)"""
     key = f"horizon_{sym}"
     h = int(acc_get(con, key, START))
     limit = int(now) // 3600 * 3600                       # 今の時間の始まり(この時間はまだ終わっていない)
     added = 0
 
-    def put(rows):
-        nonlocal added
-        con.executemany("INSERT OR REPLACE INTO sim_h1 VALUES(?,?,?,?,?,?,?,?,?,?)",
-                        [(sym, int(t)) + tuple(int(x) for x in v) for t, v in sorted(rows.items())])
-        added += len(rows)
+    def step(rows, nh):
+        nonlocal added, h
+        if rows:
+            con.executemany("INSERT OR REPLACE INTO sim_h1 VALUES(?,?,?,?,?,?,?,?,?,?)",
+                            [(sym, int(t)) + tuple(int(x) for x in v) for t, v in sorted(rows.items())])
+            added += len(rows)
+        h = nh
+        acc_set(con, key, h)
+        con.commit()
 
-    while h < limit:
-        d = dt.datetime.fromtimestamp(h, dt.timezone.utc)
-        if d.day == 1 and d.hour == 0:
-            m_end = FH.month_range(d.year, d.month)[1]
-            if m_end <= now - 2 * 86400:
-                rows = fetch_month_rows(sym, d.year, d.month)
-                if rows:
-                    put(rows)
-                    h = m_end
-                    continue
-        if d.hour == 0:
-            d_end = h + 86400
-            if d_end <= now - 3 * 3600:
-                rows = fetch_day_rows(sym, d.date())
-                if rows is not None:
-                    put(hours_from_minutes(rows, h))
-                    h = d_end
-                    continue
-                if d.weekday() == 5 or d_end <= now - 2 * 86400:
-                    h = d_end                                 # 土曜・古い日でファイルがない: 取引なし
-                    continue
-        if not market_open(h + 1800):
-            h += 3600                                         # 市場が閉まっている時間(週末)
-            continue
-        raw = GET(tick_url(sym, h))
-        ticks = decode_ticks(raw)
-        if ticks:
-            put({h: hour_from_ticks(ticks)})
-            h += 3600
-        elif h + 3600 <= now - 6 * 3600:
-            h += 3600                                         # 6時間たってもない: 取引のない時間
-        else:
-            break                                             # まだ公開されていない
-    acc_set(con, key, h)
-    con.commit()
-    if added:
-        log(f"{sym}: {added}時間分を取り込み(取り込み済み {fmt(h)})")
+    try:
+        while h < limit:
+            d = dt.datetime.fromtimestamp(h, dt.timezone.utc)
+            if d.day == 1 and d.hour == 0:
+                m_end = FH.month_range(d.year, d.month)[1]
+                if m_end <= now - 2 * 86400:
+                    try:
+                        rows = fetch_month_rows(sym, d.year, d.month)
+                    except Exception as e:  # noqa
+                        log(f"{sym}: {d.year}年{d.month}月のファイルを取得できないため、日ごとのファイルで取り込みます({e})")
+                        rows = None
+                    if rows:
+                        step(rows, m_end)
+                        continue
+            if d.hour == 0:
+                d_end = h + 86400
+                if d_end <= now - 3 * 3600:
+                    rows = fetch_day_rows(sym, d.date())
+                    if rows is not None:
+                        step(hours_from_minutes(rows, h), d_end)
+                        continue
+                    if d.weekday() == 5 or d_end <= now - 2 * 86400:
+                        step(None, d_end)                     # 土曜・古い日でファイルがない: 取引なし
+                        continue
+            if not market_open(h + 1800):
+                step(None, h + 3600)                          # 市場が閉まっている時間(週末)
+                continue
+            ticks = decode_ticks(GET(tick_url(sym, h)))
+            if ticks:
+                step({h: hour_from_ticks(ticks)}, h + 3600)
+            elif h + 3600 <= now - 6 * 3600:
+                step(None, h + 3600)                          # 6時間たってもない: 取引のない時間
+            else:
+                break                                         # まだ公開されていない
+    except Exception:
+        con.rollback()
+        raise
+    finally:
+        if added:
+            log(f"{sym}: {added}時間分を取り込み(取り込み済み {fmt(h)})")
     return h
 
 
@@ -540,7 +548,10 @@ def refresher(br, stop, log):
         try:
             con = open_db(R.DB_PATH)
             for s in SYMS:
-                update_feed(con, s, time.time(), log)
+                try:
+                    update_feed(con, s, time.time(), log)
+                except Exception as e:  # noqa
+                    log(f"{s}: 取り込みの失敗(5分後に続きから): {e!r}")
             con.close()
             br.swap(log)
         except Exception as e:  # noqa

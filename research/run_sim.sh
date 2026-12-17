@@ -12,9 +12,9 @@ while true; do
       sleep 10
     done
   fi
-  if ! pgrep -f "bot.py run --conf .sim.json" > /dev/null; then
+  if ! pgrep -f "bot.py --conf .sim.json run" > /dev/null; then
     echo "$(date +%m/%d_%H:%M) ボットを起動"
-    nohup python bot.py run --conf .sim.json >> data/bot_sim.log 2>&1 &
+    nohup python bot.py --conf .sim.json run >> data/bot_sim.log 2>&1 &
   fi
   sleep 300
 done
