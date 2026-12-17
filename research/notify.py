@@ -7,10 +7,11 @@
 通知の種類(bot.py から使う):
   重要(音・振動あり): エラー・失敗・注文が約定しない・決済できない・設定を読めない・緊急停止
   通常: ボットの開始・約定・決済、毎日9時半の状況報告
-同じ内容(先頭40文字)は1時間に1回まで。送れなくてもボットは止めない。
+同じ内容(先頭の日時を除いた先頭40文字)は1時間に1回まで。送れなくてもボットは止めない。
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -36,7 +37,7 @@ def send(text, title="FXボット", important=False, now=None):
     if not t:
         return False
     now = time.time() if now is None else now
-    key = text[:40]
+    key = re.sub(r"^\d\d/\d\d \d\d:\d\d ", "", text)[:40]      # 先頭の日時は除く(毎分の同じエラーをまとめる)
     if now - _sent.get(key, -1e18) < 3600:
         return False
     _sent[key] = now

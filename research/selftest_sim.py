@@ -4,6 +4,7 @@
   python selftest_sim.py
 
 確かめること:
+  0. 通知: 同じエラーが毎分出ても、通知は1時間に1回まで
   1. Dukascopyの3種類のファイル(月の1時間足・日の1分足・1時間ごとのティック)のどれから取り込んでも、同じ1時間足になる。
      公開の遅れ(まだないファイル)では先に進まず、取引のない時間は飛ばす
   2. 注文: 差し引きの建玉(決済を先に当てる)・平均価格・確定した損益・時価評価額が手計算と一致。市場が閉まっていれば約定しない
@@ -185,6 +186,28 @@ def main():
         nonlocal ok
         ok &= bool(cond)
         print(f"  {'OK' if cond else 'NG'} {name}", flush=True)
+
+    # 0. 通知: 毎分同じエラーが出ても、通知は1時間に1回まで(先頭の日時は除いて比べる)
+    import notify as NT
+    sent = []
+
+    class _R:
+        def read(self):
+            return b""
+    o_open, o_topic, o_sent = NT.urllib.request.urlopen, NT.topic, dict(NT._sent)
+    NT.urllib.request.urlopen = lambda req, timeout=10: (sent.append(req.data), _R())[1]
+    NT.topic = lambda: "t"
+    NT._sent.clear()
+    t0 = 1_800_000_000
+    for k in range(120):
+        NT.send(f"12/17 {9 + k // 60:02d}:{k % 60:02d} エラー(続けます): URLError(ConnectionRefusedError(111))", now=t0 + 60 * k)
+    n_err = len(sent)
+    NT.send("12/17 11:00 約定 USDJPY 買い", now=t0 + 7200)
+    NT.send("12/17 11:01 約定 EURJPY 買い", now=t0 + 7260)
+    check(f"通知: 毎分同じエラーが2時間続いても{n_err}件(1時間に1回)、別の内容は送る", n_err == 2 and len(sent) == 4)
+    NT.urllib.request.urlopen, NT.topic = o_open, o_topic
+    NT._sent.clear()
+    NT._sent.update(o_sent)
 
     tmp = tempfile.mkdtemp()
     db = os.path.join(tmp, "c.sqlite")
