@@ -47,7 +47,9 @@ FEEDS = [
     ("CNBC 金融", "US", "https://www.cnbc.com/id/10000664/device/rss/rss.html"),
     ("CNBC 世界", "US", "https://www.cnbc.com/id/100727362/device/rss/rss.html"),
     ("MarketWatch", "US", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
-    ("Yahoo Finance", "US", "https://finance.yahoo.com/news/rssindex"),
+    ("WSJ マーケット", "US", "https://feeds.a.dj.com/rss/RSSMarketsMain.xml"),
+    ("WSJ 経済", "US", "https://feeds.a.dj.com/rss/WSJcomUSBusiness.xml"),
+    ("Investing.com", "US", "https://www.investing.com/rss/news.rss"),
     ("FRB 発表", "US", "https://www.federalreserve.gov/feeds/press_all.xml"),
 ]
 PRICE_SYMS = list(SS.US) + list(SS.JP) + ["SPY", "1306.T"]
