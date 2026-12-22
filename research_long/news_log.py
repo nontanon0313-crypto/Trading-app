@@ -32,6 +32,7 @@ import sector_study as SS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "data", "news.sqlite")
+HEARTBEAT = os.path.join(HERE, "data", "news_bot.heartbeat")   # 動いている印(1分ごと。見張り役が見る)
 JST = dt.timezone(dt.timedelta(hours=9))
 # (名前, 地域, URL)。地域は反応の日を決めるのに使う
 FEEDS = [
@@ -312,12 +313,18 @@ def main():
     elif a.cmd == "run":
         cmd_run(con)
     elif a.cmd == "loop":
-        while True:
-            try:
-                cmd_run(con)
-            except Exception as e:  # noqa
-                print(f"{dt.datetime.now(JST):%Y-%m-%d %H:%M} 失敗 {e}", flush=True)
-            time.sleep(3600)
+        last = None
+        while True:              # 1分ごとに動いている印を書き、前回の取得から1時間たったら取得する
+            now = time.time()
+            with open(HEARTBEAT, "w") as fh:
+                fh.write(dt.datetime.now(JST).isoformat(timespec="seconds"))
+            if last is None or now - last >= 3600:
+                last = now
+                try:
+                    cmd_run(con)
+                except Exception as e:  # noqa
+                    print(f"{dt.datetime.now(JST):%Y-%m-%d %H:%M} 失敗 {e}", flush=True)
+            time.sleep(60)
     elif a.cmd == "status":
         cmd_status(con, a.db)
     elif a.cmd == "show":

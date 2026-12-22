@@ -39,6 +39,8 @@ import sim as S
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "data", "notify_long_state.json")
+LAST_RUN = os.path.join(HERE, "data", "long_last_run")       # 最後に毎朝の実行を終えた日(日本時間)
+HEARTBEAT = os.path.join(HERE, "data", "long_bot.heartbeat")  # 動いている印(1分ごとに時刻を書く。見張り役が見る)
 EQUITY = os.path.join(HERE, ".long_equity")
 NTFY_PATHS = [os.path.join(HERE, ".ntfy"), os.path.expanduser("~/fx-research/.ntfy")]
 SYMS = ("^GSPC", "SPY", "JPY=X")
@@ -244,17 +246,40 @@ def run_once(con=None, today=None, sender=send, do_update=True, paper_db=None):
     return 0
 
 
-def cmd_loop(_a):
-    while True:
-        now = dt.datetime.now(JST)
-        nxt = now.replace(hour=RUN_AT[0], minute=RUN_AT[1], second=0, microsecond=0)
-        if nxt <= now:
-            nxt += dt.timedelta(days=1)
-        time.sleep((nxt - now).total_seconds())
-        try:
-            run_once()
-        except Exception as e:  # noqa
-            send(f"【エラー】株・CFDの通知に失敗しました: {e}", important=True)
+def due(now, last):
+    """毎朝の実行をすべきか: 日本時間 RUN_AT を過ぎていて、今日まだ実行していない(止まっていた後の取り戻しも含む)"""
+    return (now.hour, now.minute) >= RUN_AT and last != now.date().isoformat()
+
+
+def read_text(path):
+    try:
+        return open(path, encoding="utf-8").read().strip()
+    except OSError:
+        return ""
+
+
+def write_text(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def cmd_loop(_a, clock=lambda: dt.datetime.now(JST), sleep=time.sleep, runner=None, max_iter=None):
+    """1分ごとに時刻を確かめ、8:00を過ぎて今日まだなら実行する。止まって8:00を過ぎてから動き直した時も、すぐ実行する。
+    長い sleep は端末の省電力で遅れることがあるため、1分ずつ確かめる"""
+    runner = runner or run_once
+    i = 0
+    while max_iter is None or i < max_iter:
+        i += 1
+        now = clock()
+        write_text(HEARTBEAT, now.isoformat(timespec="seconds"))
+        if due(now, read_text(LAST_RUN)):
+            try:
+                runner()
+                write_text(LAST_RUN, now.date().isoformat())
+            except Exception as e:  # noqa
+                send(f"【エラー】株・CFDの通知に失敗しました(次の1分後にやり直します): {e}", important=True)
+        sleep(60)
 
 
 def main():

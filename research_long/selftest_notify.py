@@ -89,6 +89,47 @@ expect(m.startswith("【毎日】") and "5営業日目" in m, "押し目の間�
 N.USE_DIP = False
 expect(N.dip_state(rows_d[:411]) == (False, 0), "押し目を止めている間(既定)は、押し目の判定をしない")
 
+# 3c) 毎朝の実行: 8:00を過ぎて今日まだなら実行。止まって8:00を過ぎてから動き直した時もすぐ実行(取り戻し)
+import tempfile as _tf  # noqa: E402
+_d = _tf.mkdtemp()
+N.LAST_RUN, N.HEARTBEAT = os.path.join(_d, "last"), os.path.join(_d, "hb")
+_times = [dt.datetime(2026, 12, 22, 7, 58, tzinfo=N.JST), dt.datetime(2026, 12, 22, 7, 59, tzinfo=N.JST),
+          dt.datetime(2026, 12, 22, 8, 0, tzinfo=N.JST), dt.datetime(2026, 12, 22, 8, 1, tzinfo=N.JST),
+          dt.datetime(2026, 12, 23, 10, 37, tzinfo=N.JST), dt.datetime(2026, 12, 23, 10, 38, tzinfo=N.JST)]
+_it, _ran = iter(_times), []
+_now = {}
+
+
+def _clock():
+    _now["t"] = next(_it)
+    return _now["t"]
+
+
+N.cmd_loop(None, clock=_clock, sleep=lambda s: None, runner=lambda: _ran.append(_now["t"]), max_iter=len(_times))
+expect([t.strftime("%m-%d %H:%M") for t in _ran] == ["12-22 08:00", "12-23 10:37"],
+       "8:00に1回だけ実行。翌日は止まっていて10:37に動き直した時にすぐ実行(取り戻し)")
+expect(open(N.HEARTBEAT).read().startswith("2026-12-23T10:38"), "1分ごとに動いている印を書く")
+_fail = iter([RuntimeError("一時的な失敗"), None])
+_cnt = []
+
+
+def _runner():
+    _cnt.append(1)
+    e = next(_fail)
+    if e:
+        raise e
+
+
+_sent = []
+_orig_send = N.send
+N.send = lambda t, important=False: _sent.append(t)
+os.remove(N.LAST_RUN)
+_it = iter([dt.datetime(2026, 12, 24, 8, 0, tzinfo=N.JST), dt.datetime(2026, 12, 24, 8, 1, tzinfo=N.JST),
+            dt.datetime(2026, 12, 24, 8, 2, tzinfo=N.JST)])
+N.cmd_loop(None, clock=_clock, sleep=lambda s: None, runner=_runner, max_iter=3)
+N.send = _orig_send
+expect(len(_cnt) == 2 and any("やり直します" in t for t in _sent), "失敗したら知らせて、1分後にやり直す(成功したらその日は終わり)")
+
 # 4) 通しの実行: 同じ終値で2回通知しない。データの更新は過去の行を残す
 tmp = tempfile.mkdtemp()
 db = os.path.join(tmp, "data", "p.sqlite")

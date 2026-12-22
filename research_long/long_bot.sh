@@ -4,10 +4,15 @@
 #   bash ~/stock-research/long_bot.sh stop     # 止める
 #   bash ~/stock-research/long_bot.sh status   # 動いているか + 今の状態
 #   bash ~/stock-research/long_bot.sh log      # 直近の記録
+#   bash ~/stock-research/long_bot.sh ensure   # 止まっていれば動かし直す(見張り役 watchdog.sh から使う)
 D=$HOME/stock-research
 PIDF=$D/data/long_bot.pid
 LOG=$D/data/long_bot.log
-running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+running() {   # 記録した番号の処理が生きているか(止められて残骸(ゾンビ)になったものは止まっているとみなす)
+  [ -f "$PIDF" ] || return 1
+  p=$(cat "$PIDF"); kill -0 "$p" 2>/dev/null || return 1
+  [ "$(awk '{print $3}' "/proc/$p/stat" 2>/dev/null)" != "Z" ]
+}
 
 case "${1:-status}" in
 start)
@@ -30,6 +35,16 @@ stop)
   pkill -f "python notify_long.py loop" 2>/dev/null
   rm -f "$PIDF"
   echo "止めました(FXのボットが動いている場合、スリープ防止はそのままにします)"
+  ;;
+ensure)
+  # 見張り役から呼ぶ: 止まっている、または動いている印が10分以上古ければ、動かし直す
+  HB=$D/data/long_bot.heartbeat
+  age=999999
+  [ -f "$HB" ] && age=$(( $(date +%s) - $(date -d "$(cat "$HB")" +%s 2>/dev/null || echo 0) ))
+  if running && [ "$age" -lt 600 ]; then echo "OK"; exit 0; fi
+  echo "動かし直します(動いている: $(running && echo はい || echo いいえ)、印から ${age}秒)"
+  bash "$0" stop > /dev/null
+  bash "$0" start
   ;;
 status)
   running && echo "動いています" || echo "止まっています"
