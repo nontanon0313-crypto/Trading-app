@@ -209,6 +209,33 @@ def main():
     NT._sent.clear()
     NT._sent.update(o_sent)
 
+    # 0b. 見張り(watchdog_sim.py)
+    import watchdog_sim as WD
+    st_path = os.path.join(tempfile.mkdtemp(), "wd.json")
+
+    def wd(state):
+        calls = {"start": 0, "ping": [], "send": []}
+        fn = {"running": lambda pat: state[pat], "port_open": lambda: state["port"],
+              "start_run_sim": lambda: calls.__setitem__("start", calls["start"] + 1),
+              "ping": lambda ok, t: calls["ping"].append(ok), "send": lambda t, important=False: calls["send"].append(t)}
+        ok, text = WD.check_once(fn, st_path)
+        return ok, text, calls
+    base = {WD.PAT_RUN: True, WD.PAT_SIM: True, WD.PAT_BOT: True, "port": True}
+    down = dict(base, **{WD.PAT_RUN: False, WD.PAT_SIM: False, WD.PAT_BOT: False, "port": False})
+    ok1, t1, c1 = wd(base)
+    ok2, t2, c2 = wd(down)
+    ok3, t3, c3 = wd(base)
+    check("見張り: 全て動いていれば正常(見張りサービスへ正常を送る・通知しない)", ok1 and c1["ping"] == [True] and not c1["send"] and not c1["start"])
+    check(f"見張り: 止まっていたら起動し直すだけで、1回目は通知しない({t2})", not ok2 and c2["start"] == 1 and not c2["ping"] and not c2["send"])
+    check("見張り: 次の確認で直っていれば正常に戻る(通知なし)", ok3 and c3["ping"] == [True] and not c3["send"])
+    ok4, t4, c4 = wd(dict(base, **{WD.PAT_BOT: False}))
+    ok5, t5, c5 = wd(dict(base, **{WD.PAT_BOT: False}))
+    check(f"見張り: 2回続けて異常なら、見張りサービスへ異常を送り、通知する({t5})",
+          not ok4 and not c4["send"] and not ok5 and c5["ping"] == [False] and len(c5["send"]) == 1 and "ボット" in c5["send"][0])
+    ok6, t6, c6 = wd(dict(base, port=False))
+    check(f"見張り: 待ち受けにつながらないのも異常({t6})", not ok6 and "待ち受け" in t6)
+    check("見張り: 自分自身を「動いている」と数えない", not WD.running("watchdog_selftest_" + str(os.getpid())))
+
     tmp = tempfile.mkdtemp()
     db = os.path.join(tmp, "c.sqlite")
     t_end = ep(2026, 3, 21)

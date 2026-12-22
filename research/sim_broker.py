@@ -11,7 +11,7 @@
 決まり:
   - 価格: Dukascopy(研究と同じ取得先)の1時間足。2025年までは研究用の h1 表、2026年以降はこの模擬用の sim_h1 表(研究用の表とは別。
     研究のプログラムは sim_h1 を読まないため、最終テスト用の2026年のデータは研究に混ざらない)。
-    取り込み: 終わった月は月のファイル、終わった日は日の1分足ファイル、それ以外は1時間ごとのティックのファイル。5分ごとに新しい分を取り込む。
+    取り込み: 終わった月は月のファイル、終わった日は日の1分足ファイル、それ以外は1時間ごとのティックのファイル。5分ごとに新しい分を取り込む(6時間以上遅れている組があるときは1分ごと)。
     市場が閉まっている時間(週末)は飛ばす。ティックのない時間は、6時間たってもなければ取引のない時間として飛ばす。
     Dukascopyのファイルは1時間ごとにまとまるため、価格は1〜2時間遅れる(全ての時間を取り込み終えた時刻まで=「取り込み済みの時刻」)。
   - 足: 取り込み済みの時刻までに終わった足だけを、確定した足として返す(4時間足・日足はニューヨーク市場の終了で区切る。研究と同じ)。
@@ -58,6 +58,7 @@ TICK = struct.Struct(">IIIff")          # ミリ秒, 買値(ask), 売値(bid), �
 GET = FH._get                            # テストで差し替える
 LAG_OK = 4 * 3600
 REFRESH = 300
+REFRESH_BEHIND = 60                       # 6時間以上遅れている組があるときは、1分ごとに続きを取り込む
 TOKEN = "SIM"
 ACCOUNT = "SIM-001"
 
@@ -552,11 +553,13 @@ def refresher(br, stop, log, db=None):
                     update_feed(con, s, time.time(), log)
                 except Exception as e:  # noqa
                     log(f"{s}: 取り込みの失敗(5分後に続きから): {e!r}")
+            behind = any(time.time() - int(acc_get(con, f"horizon_{s}", START)) > 6 * 3600 for s in SYMS)
             con.close()
             br.swap(log)
         except Exception as e:  # noqa
             log(f"取り込みの失敗(続けます): {e!r}")
-        stop.wait(REFRESH)
+            behind = False
+        stop.wait(REFRESH_BEHIND if behind else REFRESH)
 
 
 # ---------- コマンド ----------
