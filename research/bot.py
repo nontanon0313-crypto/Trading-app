@@ -609,6 +609,12 @@ class DailyPF:
 
 
 # ---------- 日々の更新(指標の日程・金利・VIX) ----------
+def report_day(j):
+    """毎日の報告を送る日か(j: 日本時間の日時)。土日と年末年始(12/24〜1/3)は売買しないため送らない"""
+    dn = (j.date() - dt.date(1970, 1, 1)).days
+    return j.weekday() < 5 and not bool(DP.is_ye(dn))
+
+
 def daily_report(bot, api, now):
     """毎日9時半の報告: 時価評価額・保有・この24時間の約定・失敗"""
     con = bot.con
@@ -670,7 +676,8 @@ def cmd_run(a):
         j = jst(now)
         if (j.hour, j.minute) >= (9, 30) and last_report != j.date():                # 毎日の状況報告(届かなければ止まっている)
             last_report = j.date()
-            NT.send(daily_report(bot, api, now), title="FXボット 毎日の報告", now=now)
+            if report_day(j):                                              # 土日・年末年始は送らない
+                NT.send(daily_report(bot, api, now), title="FXボット 毎日の報告", now=now)
         if j.hour == 8 and j.minute >= 10 and last_refresh != j.date():      # 売買禁止の時間に、1日1回更新する
             last_refresh = j.date()
             daily_refresh(lambda t: bot.log(time.time(), t))
